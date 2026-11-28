@@ -161,3 +161,12 @@ describe('existing routes still work', () => {
     expect(await s.text()).toContain('<svg');
   });
 });
+
+test('favicon.ico serves the PNG icon', async () => {
+  const { handle } = await import('../src/index.js');
+  const r = await handle(new Request('https://search.flisk.si/favicon.ico'), {}, {});
+  expect(r.status).toBe(200);
+  expect(r.headers.get('content-type')).toBe('image/png');
+  const b = new Uint8Array(await r.arrayBuffer());
+  expect([...b.slice(0, 4)]).toEqual([0x89, 0x50, 0x4e, 0x47]);
+});

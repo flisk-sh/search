@@ -6,7 +6,7 @@
 //   GET /api/reverse      { place }                what is at ?lat=&lon=
 //   GET /api/overview     Server-Sent Events: the AI overview (steps, sources, streamed text) for ?q=
 //   POST /mcp             read-only MCP server (JSON-RPC 2.0): search_web, search_places, reverse_geocode, place_details
-//   GET /icon-512.png     the product icon (also /icon.svg)
+//   GET /icon-512.png     the product icon (also /icon.svg and /favicon.ico)
 //   GET /api/details      { website, phone, hours, photos, ... }  for the place card (?osm=W1&name=&town=&lat=&lon=)
 // No database, no keys: free public sources, answers cached in the Cache API.
 import { searchWeb, cleanQuery, searxFrom } from './web.js';
@@ -98,6 +98,7 @@ export async function handle(request, env = {}, deps = {}) {
       return r;
     }
     case '/icon-512.png':
+    case '/favicon.ico': // the PNG: browsers and the Claude directory read PNG data at this path
       return new Response(request.method === 'HEAD' ? null : Uint8Array.from(atob(ICON_PNG_BASE64), (c) => c.charCodeAt(0)), { headers: { ...BASE_HEADERS, 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' } });
     case '/icon.svg':
       return new Response(request.method === 'HEAD' ? null : ICON_SVG, { headers: { ...BASE_HEADERS, 'content-type': 'image/svg+xml', 'cache-control': 'public, max-age=86400' } });
