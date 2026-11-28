@@ -5,6 +5,8 @@
 //   GET /api/places       { q, places }            places only (fast, for typing)
 //   GET /api/reverse      { place }                what is at ?lat=&lon=
 //   GET /api/overview     Server-Sent Events: the AI overview (steps, sources, streamed text) for ?q=
+//   POST /mcp             read-only MCP server (JSON-RPC 2.0): search_web, search_places, reverse_geocode, place_details
+//   GET /icon-512.png     the product icon (also /icon.svg)
 //   GET /api/details      { website, phone, hours, photos, ... }  for the place card (?osm=W1&name=&town=&lat=&lon=)
 // No database, no keys: free public sources, answers cached in the Cache API.
 import { searchWeb, cleanQuery, searxFrom } from './web.js';
@@ -12,6 +14,9 @@ import { searchPlaces, reversePlace, coord, tileFor } from './places.js';
 import { homePage, resultsPage, embedPage } from './page.js';
 import { placeDetails } from './details.js';
 import { overviewResponse } from './overview.js';
+import { handleMcp } from './mcp.js';
+import { searchProduct } from './mcp-tools.js';
+import { ICON_SVG, ICON_PNG_BASE64 } from './icon.js';
 
 const origins = (env) => ({
   self: String(env.PUBLIC_ORIGIN || 'https://search.flisk.si').replace(/\/+$/, ''),
@@ -56,6 +61,7 @@ export async function handle(request, env = {}, deps = {}) {
   deps = { searx: searxFrom(env), ...deps };
   const url = new URL(request.url);
   const o = origins(env);
+  if (url.pathname === '/mcp') return handleMcp(request, searchProduct, deps);
   if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405, headers: { allow: 'GET, HEAD' } });
   const q = cleanQuery(url.searchParams.get('q'));
   switch (url.pathname) {
@@ -91,6 +97,10 @@ export async function handle(request, env = {}, deps = {}) {
       r.headers.set('cache-control', 'public, max-age=3600');
       return r;
     }
+    case '/icon-512.png':
+      return new Response(request.method === 'HEAD' ? null : Uint8Array.from(atob(ICON_PNG_BASE64), (c) => c.charCodeAt(0)), { headers: { ...BASE_HEADERS, 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' } });
+    case '/icon.svg':
+      return new Response(request.method === 'HEAD' ? null : ICON_SVG, { headers: { ...BASE_HEADERS, 'content-type': 'image/svg+xml', 'cache-control': 'public, max-age=86400' } });
     case '/robots.txt':
       return new Response('User-agent: *\nAllow: /$\nDisallow: /?\nDisallow: /api/\nDisallow: /embed\n', { headers: { 'content-type': 'text/plain' } });
     default:

@@ -9,6 +9,16 @@ Search the web and the map in one box. A Cloudflare Worker with no database, no 
 
 API: `/api/search?q=`, `/api/places?q=&lat=&lon=`, `/api/reverse?lat=&lon=` (public JSON, CORS open).
 
+## Use it from Claude
+
+A read-only remote MCP server at `https://search.flisk.si/mcp` (JSON-RPC 2.0 over HTTP POST, no account, no keys). Tools: `search_web`, `search_places`, `reverse_geocode`, `place_details`. Prompts: `search_the_web`, `find_a_place`.
+
+```bash
+claude mcp add --transport http flisk-search https://search.flisk.si/mcp
+```
+
+Or add it as a custom connector in Claude with that URL. The icon is at `/icon-512.png` (regenerate with `bun scripts/make-icon.js`).
+
 ```bash
 bun test
 bun run dev        # http://localhost:8798, expects maps on :8797
