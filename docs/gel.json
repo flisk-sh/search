@@ -45,5 +45,7 @@
     "workflow-checkout-safety": "report",
     "model-deprecation": "report",
     "llm-surface": "report"
-  }
+  },
+  "status": "active",
+  "owner": "@odykyi"
 }
