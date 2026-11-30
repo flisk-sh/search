@@ -29,7 +29,8 @@ const origins = (env) => ({
   chat: String(env.CHAT_ORIGIN || 'https://chat.flisk.si').replace(/\/+$/, ''),
 });
 
-export const csp = ({ framedBy = "'none'" } = {}) =>
+// Pages may be framed only by the Flisk analytics dashboard; /embed overrides this with maps.flisk.si.
+export const csp = ({ framedBy = 'https://analytics.flisk.si' } = {}) =>
   [
     "default-src 'none'",
     "style-src 'unsafe-inline' https://fonts.googleapis.com",

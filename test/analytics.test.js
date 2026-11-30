@@ -18,4 +18,7 @@ describe('Flisk analytics snippet', () => {
     expect(c).toMatch(/script-src[^;]*https:\/\/flisk\.sh/);
     expect(c).toMatch(/connect-src[^;]*https:\/\/flisk\.sh/);
   });
+  test('CSP lets only the analytics dashboard frame the pages', () => {
+    expect(csp()).toContain('frame-ancestors https://analytics.flisk.si;');
+  });
 });

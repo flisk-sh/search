@@ -43,7 +43,7 @@ describe('pages', () => {
   test('home has the box and the advanced-search link to chat', async () => {
     const r = await get('/');
     const h = await r.text();
-    expect(r.headers.get('content-security-policy')).toContain("frame-ancestors 'none'");
+    expect(r.headers.get('content-security-policy')).toContain('frame-ancestors https://analytics.flisk.si;');
     expect(h).toContain('name="q"');
     expect(h).toContain('https://chat.flisk.si/?mode=search');
   });
@@ -95,7 +95,7 @@ test('helpers escape', () => {
   expect(jsonScript({ a: '</script>' })).not.toContain('</script>');
   expect(chatLink('https://chat.flisk.si', 'a b')).toBe('https://chat.flisk.si/?mode=search&q=a%20b');
   expect(mapsPlaceLink('https://maps.flisk.si', { lat: 1, lon: 2, name: 'x' })).toBe('https://maps.flisk.si/?place=1,2&name=x');
-  expect(csp()).toContain("frame-ancestors 'none'");
+  expect(csp()).toContain('frame-ancestors https://analytics.flisk.si;');
 });
 
 // "Snow World netherlands" found nothing in the Netherlands (2026-11-28): the country was searched as part of the name,
