@@ -78,7 +78,24 @@ describe('set as default search', () => {
     const html = await (await get('/')).text();
     expect(html).toContain('id="setdef"');
     expect(html).toContain('Set as default search');
-    expect(html).toContain('chrome://settings/searchEngines');
+    expect(html).toContain('chrome://settings/searchEngines?search=flisk');
     expect(html).toContain('/?q=%s');
+  });
+});
+
+describe('the set-as-default script', () => {
+  test('it is valid JavaScript in every language (a regex in a template string once lost its backslashes)', async () => {
+    for (const l of ['en', 'fr', 'ja', 'uk']) {
+      const html = await (await get('/', { 'accept-language': l })).text();
+      const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).find((x) => x.includes('setdefdlg'));
+      expect(script).toBeTruthy();
+      expect(() => new Function(script)).not.toThrow();
+      expect(script).toContain('/Firefox\\//');
+    }
+  });
+  test('the browser-specific steps are all there: Chrome, Edge and Brave link the filtered settings page, Firefox and Safari have notes', async () => {
+    const html = await (await get('/')).text();
+    for (const u of ['chrome://settings/searchEngines?search=flisk', 'edge://settings/searchEngines?search=flisk', 'brave://settings/searchEngines?search=flisk']) expect(html).toContain(u);
+    for (const b of ['chrome', 'edge', 'brave', 'firefox', 'safari']) expect(html).toContain(`data-b="${b}"`);
   });
 });
