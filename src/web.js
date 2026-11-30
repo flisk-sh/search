@@ -181,20 +181,27 @@ async function cachePut(cache, q, results, seconds = CACHE_SECONDS) {
 // Settles when every job is done, or `grace` ms after the first job that brought results, whichever is first. A job still
 // running at that point is left out (its result is dropped, its own timeout ends it). Returns one array per job, [] for a late one.
 export const SOFT_GRACE_MS = 700;
-export function gather(jobs, grace) {
+// Our search engine gets this long before the quick sources may close the answer; a sleeping sandbox wakes in about a second.
+export const SEARX_GATE_MS = 3000;
+// `gate` is the index of a job that must settle before the grace period may start (our own search engine: it should not be cut
+// off because Wikipedia answered first). -1 means no gate.
+export function gather(jobs, grace, gate = -1) {
   return new Promise((resolve) => {
     const out = jobs.map(() => []);
     let left = jobs.length;
     let timer = null;
     let closed = false;
+    let gateDone = gate < 0;
     const finish = () => { if (!closed) { closed = true; clearTimeout(timer); const done = out.map((r) => r.slice()); done.partial = left > 0; resolve(done); } };
+    const arm = () => { if (timer === null && grace >= 0 && gateDone && out.some((r) => r.length)) timer = setTimeout(finish, grace); };
     if (!left) return finish();
     jobs.forEach((job, i) => job.then((rs) => {
       if (closed) return;
       out[i] = rs;
-      if (rs.length && timer === null && grace >= 0) timer = setTimeout(finish, grace);
+      if (i === gate) gateDone = true;
+      arm();
       if (--left === 0) finish();
-    }, () => { if (!closed && --left === 0) finish(); }));
+    }, () => { if (!closed) { if (i === gate) gateDone = true; arm(); if (--left === 0) finish(); } }));
   });
 }
 
@@ -211,13 +218,17 @@ export async function searchWeb(query, { fetch = globalThis.fetch, only = null, 
   // half a second. Once any source has useful results, the rest get SOFT_GRACE_MS more, then the answer goes out.
   // What each source did, for /api/search?debug=1: how many it returned, how many survived, or why it failed.
   const report = {};
-  const live = await gather(names.map((n) => SOURCES[n](q, timed(n === 'searxng' ? SEARX_TIMEOUT_MS : TIMEOUT_MS), searx).then((rs) => {
+  const gateIdx = searx ? names.indexOf('searxng') : -1;
+  const jobs = names.map((n) => SOURCES[n](q, timed(n === 'searxng' ? SEARX_TIMEOUT_MS : TIMEOUT_MS), searx).then((rs) => {
     // Full search engines (our SearXNG, DuckDuckGo) already rank by relevance: a good result for "pizza in Maribor" need not name both words
     // in its title and snippet. Sources that answer with their closest page (Wikipedia, GitHub...) still must.
     const kept = rs.filter((x) => x.url && x.title && (TRUSTED.has(n) || relevant(q, x))).map((x) => ({ ...x, source: n }));
     report[n] = { returned: rs.length, kept: kept.length };
     return kept;
-  }).catch((e) => { report[n] = { error: String(e?.name || e).slice(0, 60) }; return []; })), soft);
+  }).catch((e) => { report[n] = { error: String(e?.name || e).slice(0, 60) }; return []; }));
+  // The gate job stops holding the answer after SEARX_GATE_MS; it keeps running, and its late result is dropped like any late source.
+  if (gateIdx >= 0) { const slowJob = jobs[gateIdx]; jobs[gateIdx] = Promise.race([slowJob, new Promise((r) => setTimeout(() => r([]), SEARX_GATE_MS))]); }
+  const live = await gather(jobs, soft, gateIdx);
   const seen = new Set();
   // Unlike chat.flisk.si, every source must be on topic here: from Cloudflare, DuckDuckGo often answers nothing, and
   // then arXiv papers matching one word ("roller coaster permutations" for "alpine coaster landgraaf") were all that was left.

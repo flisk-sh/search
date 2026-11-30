@@ -138,3 +138,36 @@ describe('web sources', () => {
     expect(b.sources).toBeUndefined();
   });
 });
+
+describe('waiting for our own search engine', () => {
+  const searx = { url: 'https://searx.example', token: 't' };
+  const wiki = Response.json({ query: { search: [{ title: 'Pizza in Maribor', snippet: 'pizza in Maribor' }] } });
+  const make = (searxMs) => async (url) => {
+    const u = String(url);
+    if (u.startsWith('https://searx.example')) { await later(searxMs); return Response.json({ results: [{ title: 'Pizzerias', url: 'https://example.com/p', content: 'pizza' }] }); }
+    if (u.includes('wikipedia.org')) return wiki.clone();
+    return new Response('no', { status: 503 });
+  };
+
+  test('a quick source does not close the answer before our search engine has answered', async () => {
+    const { searchWeb } = await import('../src/web.js');
+    const r = await searchWeb('pizza maribor', { fetch: make(400), cache: null, searx, soft: 20 });
+    expect(r.results.some((x) => x.source === 'searxng')).toBe(true);
+  });
+
+  test('gather: with a gate, the grace period starts only once the gate job has settled', async () => {
+    const { gather } = await import('../src/web.js');
+    const fast = Promise.resolve([1]);
+    const slowGate = later(200).then(() => [2]);
+    const out = await gather([fast, slowGate], 10, 1);
+    expect(out[1]).toEqual([2]);
+  });
+
+  test('without our search engine nothing waits, as before', async () => {
+    const { searchWeb } = await import('../src/web.js');
+    const t0 = Date.now();
+    const r = await searchWeb('pizza maribor', { fetch: make(5000), cache: null, soft: 20 });
+    expect(Date.now() - t0).toBeLessThan(1500);
+    expect(r.results[0].source).toBe('wikipedia');
+  });
+});
