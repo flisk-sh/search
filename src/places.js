@@ -131,6 +131,22 @@ const onTopic = (topic, p) => {
   return topic.words.some((w) => hay.includes(w) || (ALSO[w] || []).some((a) => hay.includes(a)));
 };
 
+// "coffee near X": where X is a town, a village or a spelling Photon only half knows ("zaricchia" for Зарічча). Matching the
+// whole sentence finds streets named like X, not coffee near it. So X is looked up alone, and the topic is searched around
+// the point it names, nearest first.
+const km = (a, b) => {
+  const r = Math.PI / 180;
+  const h = Math.sin(((b.lat - a.lat) * r) / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(((b.lon - a.lon) * r) / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(h));
+};
+const AROUND_KM = 50;
+export const PLACE_KIND = /^place=(city|town|village|hamlet|suburb|municipality|neighbourhood|borough|locality|isolated_dwelling)$/;
+export const areaOf = (q) => {
+  const m = AREA.exec(String(q).trim());
+  return m ? { what: m[1].trim(), where: m[2].trim() } : null;
+};
+export const nearestTo = (at, places) => places.map((p) => ({ p, d: km(at, p) })).sort((a, b) => a.d - b.d).map(({ p }) => p);
+
 export function rankPlaces(q, places) {
   const sq = squash(q);
   const wantsStreet = STREETISH.test(q);
@@ -248,6 +264,10 @@ export async function searchPlaces(q, { lat = null, lon = null, limit = MAX_PLAC
       return parsePhoton(j, 15);
     });
   };
+  const askAround = (text, cc, at) => {
+    const url = `${PHOTON}/api/?lang=en&limit=15&q=${encodeURIComponent(text)}${cc ? `&countrycode=${cc}` : ''}&lat=${at.lat.toFixed(2)}&lon=${at.lon.toFixed(2)}&location_bias_scale=0.5&zoom=12`;
+    return cached(cache, `https://search.flisk.si/cache/places/v3?${url.split('?')[1].toLowerCase()}`, async () => parsePhoton(await photon(fetch, url), 15)).then((r) => r.map((p) => renamed(p)));
+  };
   const known = knownFor(words);
   const variants = [words, joined(words), ...known.map((k) => k.ask)].filter(Boolean);
   let found = (await Promise.all(variants.map((v) => ask(v, country)))).flat().map((p) => renamed(p));
@@ -273,7 +293,25 @@ export async function searchPlaces(q, { lat = null, lon = null, limit = MAX_PLAC
       }
     }
   }
-  return rankPlaces(words, found.map((p) => renamed(p))).slice(0, limit).map(publicPlace);
+  const ranked = rankPlaces(words, found.map((p) => renamed(p))).slice(0, limit);
+  // The whole sentence found streets or far-away cafes: look X up alone and search around it instead.
+  const ar = areaOf(words);
+  if (ar && ar.what && ar.where) {
+    const spots = (await ask(ar.where, country)).filter((p) => PLACE_KIND.test(p.tag));
+    const RANK = { city: 0, town: 1, municipality: 2, village: 3 };
+    const size = (p) => RANK[p.tag.split('=')[1]] ?? 4;
+    const same = spots.filter((p) => squash(p.name) === squash(ar.where));
+    const exact = [...(same.length ? same : spots)].sort((a, b) => size(a) - size(b))[0];
+    if (exact) {
+      const at = { lat: exact.lat, lon: exact.lon };
+      if (!ranked.some((p) => km(at, p) <= AROUND_KM && onTopic(topicOf(words), p))) {
+        const topic = topicOf(words);
+        const hits = (await askAround(ar.what, country, at)).filter((p) => km(at, p) <= AROUND_KM && (!topic.words.length || onTopic(topic, p)));
+        if (hits.length) return nearestTo(at, hits).slice(0, limit).map(publicPlace);
+      }
+    }
+  }
+  return ranked.map(publicPlace);
 }
 
 // What is at this point: the nearest named place.

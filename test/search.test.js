@@ -223,3 +223,30 @@ describe('places known by another name', () => {
     expect(r[0]).toMatchObject({ name: 'Recreatieboerderij De Kleine Biesbosch', address: 'Brugdam 17, 4926 CS Lage Zwaluwe, Netherlands', osm: 'W42' });
   });
 });
+
+describe('coffee near a town Photon only half knows', () => {
+  test('areaOf splits what from where, and nearestTo sorts by distance', async () => {
+    const { areaOf, nearestTo } = await import('../src/places.js');
+    expect(areaOf('coffee near zaricchia')).toEqual({ what: 'coffee', where: 'zaricchia' });
+    expect(areaOf('coffee')).toBeNull();
+    const at = { lat: 51, lon: 28 };
+    const far = { name: 'far', lat: 51.4, lon: 28 };
+    const close = { name: 'close', lat: 51.01, lon: 28 };
+    expect(nearestTo(at, [far, close]).map((p) => p.name)).toEqual(['close', 'far']);
+  });
+
+  test('when the sentence finds nothing near the town, the town is looked up alone and the topic searched around it', async () => {
+    const { searchPlaces } = await import('../src/places.js');
+    const feat = (name, value, key, lon, lat) => ({ properties: { name, osm_key: key, osm_value: value, osm_type: 'N', osm_id: Math.round(lon * 1000), countrycode: 'UA', country: 'Ukraine' }, geometry: { coordinates: [lon, lat] } });
+    const fetch = async (url) => {
+      const u = new URL(String(url));
+      const q = u.searchParams.get('q');
+      if (q === 'coffee near zaricchia') return Response.json({ features: [feat('Far Coffee', 'cafe', 'amenity', 35, 50)] });
+      if (q === 'zaricchia') return Response.json({ features: [feat('Zarichchia', 'village', 'place', 22.99, 48.28)] });
+      if (q === 'coffee' && u.searchParams.get('lat')) return Response.json({ features: [feat('Village Coffee', 'cafe', 'amenity', 23.0, 48.3)] });
+      return Response.json({ features: [] });
+    };
+    const r = await searchPlaces('coffee near zaricchia ukraine', { fetch, cache: null });
+    expect(r.map((p) => p.name)).toEqual(['Village Coffee']);
+  });
+});
