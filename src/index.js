@@ -13,6 +13,7 @@
 import { searchWeb, cleanQuery, searxFrom } from './web.js';
 import { searchPlaces, reversePlace, coord, tileFor } from './places.js';
 import { homePage, resultsPage, embedPage } from './page.js';
+import { pickLang, LANGS } from './i18n.js';
 import { placeDetails } from './details.js';
 import { overviewResponse } from './overview.js';
 import { handleMcp } from './mcp.js';
@@ -45,7 +46,7 @@ const BASE_HEADERS = { 'x-content-type-options': 'nosniff', 'referrer-policy': '
 export const html = (body, { status = 200, framedBy, cacheSeconds = 0 } = {}) =>
   new Response(body, {
     status,
-    headers: { ...BASE_HEADERS, 'content-type': 'text/html; charset=utf-8', 'content-security-policy': csp({ framedBy }), 'cache-control': cacheSeconds ? `public, max-age=${cacheSeconds}` : 'no-store' },
+    headers: { ...BASE_HEADERS, 'content-type': 'text/html; charset=utf-8', 'content-security-policy': csp({ framedBy }), 'cache-control': cacheSeconds ? `public, max-age=${cacheSeconds}` : 'no-store', vary: 'Accept-Language' },
   });
 
 // Public data and no cookies, so any page may read it.
@@ -76,10 +77,13 @@ export async function handle(request, env = {}, deps = {}) {
   const q = cleanQuery(url.searchParams.get('q'));
   switch (url.pathname) {
     case '/': {
-      if (!q) return html(homePage(o), { cacheSeconds: 300 });
+      const langParam = url.searchParams.get('lang') || '';
+      const lang = pickLang(request.headers.get('accept-language'), langParam);
+      const explicit = LANGS.includes(langParam.toLowerCase().slice(0, 2));
+      if (!q) return html(homePage({ ...o, lang, explicit }), { cacheSeconds: 300 });
       const { web, places, slow } = await both(q, url, deps);
       const tile = places[0] ? tileFor(places[0].lat, places[0].lon, 15) : null;
-      return html(resultsPage({ q, tab: url.searchParams.get('tab') || 'all', web, places, slow, tile, ...o }));
+      return html(resultsPage({ q, tab: url.searchParams.get('tab') || 'all', web, places, slow, tile, lang, explicit, ...o }));
     }
     case '/embed':
       return html(embedPage({ q, ...o }), { framedBy: o.maps, cacheSeconds: q ? 0 : 300 });

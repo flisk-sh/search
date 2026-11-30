@@ -1,6 +1,13 @@
 // The pages of search.flisk.si: the home page, the results page (web + places) and the mini search bar that
 // maps.flisk.si embeds (/embed). Server-rendered HTML, no framework, no build step.
 import { SEARCH_LINK } from './opensearch.js';
+import { translator, LANGS, NAMES } from './i18n.js';
+
+// The language of the page being built. Pages are built in one synchronous call, so a module variable cannot leak between requests.
+let t = translator('en');
+let explicitLang = '';
+const setLang = (lang, explicit) => { t = translator(lang); explicitLang = explicit ? t.lang : ''; };
+const langQ = (sep = '&') => (explicitLang ? `${sep}lang=${explicitLang}` : '');
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 // "1 web result", "2 web results".
@@ -78,24 +85,30 @@ dialog.setdef{border:0;border-radius:16px;padding:22px 24px;width:min(520px,calc
 dialog.setdef h2{margin:0 0 6px;font-size:18px}dialog.setdef p{margin:6px 0;color:#4d5156;font-size:14px}dialog.setdef ol{margin:8px 0 12px;padding-left:20px;font-size:14px;color:#3c4043}dialog.setdef li{margin:4px 0}
 dialog.setdef code{background:#f1f3f4;border-radius:6px;padding:2px 6px;font-size:13px;user-select:all}
 dialog.setdef .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}dialog.setdef button{font:inherit;font-size:14px;border:1px solid #dadce0;background:#fff;border-radius:18px;padding:6px 14px;cursor:pointer}dialog.setdef button.pri{background:#2563eb;border-color:#2563eb;color:#fff}
+.langs{display:flex;gap:6px 14px;justify-content:center;flex-wrap:wrap;margin-top:30px;font-size:13px}.langs a{color:#70757a}.langs a[aria-current]{color:#1f2328;font-weight:600}
 .empty{color:#4d5156}.empty b{color:#202124}
 `;
 
-const shell = (title, body, { bar = true, extraHead = '' } = {}) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="description" content="search.flisk.si: search the web and the map in one box. Free, no sign-in, no tracking ads."><link rel="icon" href="${FAVICON}">${bar ? SEARCH_LINK : ''}${FONTS}<style>${CSS}${bar ? OV_CSS : ''}</style>${extraHead}</head><body>${bar ? BAR : ''}${body}</body></html>`;
+const shell = (title, body, { bar = true, extraHead = '' } = {}) => `<!doctype html><html lang="${t.lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="description" content="search.flisk.si: search the web and the map in one box. Free, no sign-in, no tracking ads."><link rel="icon" href="${FAVICON}">${bar ? SEARCH_LINK : ''}${FONTS}<style>${CSS}${bar ? OV_CSS : ''}</style>${extraHead}</head><body>${bar ? BAR : ''}${body}</body></html>`;
 
-const searchBox = (q, chat, autofocus = false) => `<form class="box" action="/" method="get" role="search"><input name="q" value="${esc(q)}" aria-label="Search" placeholder="Search the web and the map" autocomplete="off"${autofocus ? ' autofocus' : ''}><a class="ib adv" href="${esc(chatLink(chat, q))}" title="Advanced search with chat.flisk.si" aria-label="Advanced search with chat.flisk.si" data-adv>${ICON.sparkle(20)}</a><button class="ib go" type="submit" aria-label="Search">${ICON.search(20)}</button></form>`;
+const searchBox = (q, chat, autofocus = false) => `<form class="box" action="/" method="get" role="search">${explicitLang ? `<input type="hidden" name="lang" value="${explicitLang}">` : ''}<input name="q" value="${esc(q)}" aria-label="${esc(t('Search'))}" placeholder="${esc(t('Search the web and the map'))}" autocomplete="off"${autofocus ? ' autofocus' : ''}><a class="ib adv" href="${esc(chatLink(chat, q))}" title="${esc(t('Advanced search with chat.flisk.si'))}" aria-label="${esc(t('Advanced search with chat.flisk.si'))}" data-adv>${ICON.sparkle(20)}</a><button class="ib go" type="submit" aria-label="${esc(t('Search'))}">${ICON.search(20)}</button></form>`;
 // The advanced-search link follows what is typed, so it always asks chat the current words.
 const ADV_SCRIPT = (chat) => `<script>document.querySelectorAll('form.box').forEach(f=>{const i=f.querySelector('input'),a=f.querySelector('[data-adv]');i.addEventListener('input',()=>{a.href=${jsonScript(chat)}+'/?mode=search'+(i.value.trim()?'&q='+encodeURIComponent(i.value.trim()):'')})})</script>`;
 
 // "Set as default search": a page cannot change the browser's search engine, so the button opens the steps and the URL to paste.
 // The browser has already found /opensearch.xml (the <link rel="search"> tag), so Chrome, Dia and Edge list the site on their own.
-const DEFAULT_DIALOG = `<dialog class="setdef" id="setdefdlg" aria-labelledby="setdeft"><h2 id="setdeft">Make flisk search your default</h2><p>Your browser keeps this setting, so a website cannot switch it for you. It takes three steps:</p><ol><li>Open <b>Settings → Search engine → Manage search engines</b> (in Chrome, Dia and Edge). Chrome: paste <code>chrome://settings/searchEngines</code> in the address bar.</li><li>Find <b>flisk search</b> under “Site search”. If it is missing, choose Add and use the URL below.</li><li>Choose <b>Make default</b>.</li></ol><div class="row"><code id="setdefurl">https://search.flisk.si/?q=%s</code><button type="button" id="setdefcopy">Copy URL</button></div><p>Firefox: use the address bar's “Add flisk search” entry, then pick it in Settings → Search.</p><div class="row"><button type="button" class="pri" id="setdefclose">Done</button></div></dialog><script>(()=>{const d=document.getElementById('setdefdlg'),u=document.getElementById('setdefurl');u.textContent=location.origin+'/?q=%s';document.getElementById('setdef').onclick=()=>d.showModal();document.getElementById('setdefclose').onclick=()=>d.close();document.getElementById('setdefcopy').onclick=e=>{navigator.clipboard&&navigator.clipboard.writeText(u.textContent);e.target.textContent='Copied'}})()</script>`;
+const defaultDialog = () => `<dialog class="setdef" id="setdefdlg" aria-labelledby="setdeft"><h2 id="setdeft">${t('Make flisk search your default')}</h2><p>${t('Your browser keeps this setting, so a website cannot switch it for you. It takes three steps:')}</p><ol><li>${t('Open <b>Settings → Search engine → Manage search engines</b> (in Chrome, Dia and Edge). Chrome: paste <code>chrome://settings/searchEngines</code> in the address bar.')}</li><li>${t('Find <b>flisk search</b> under “Site search”. If it is missing, choose Add and use the URL below.')}</li><li>${t('Choose <b>Make default</b>.')}</li></ol><div class="row"><code id="setdefurl">https://search.flisk.si/?q=%s</code><button type="button" id="setdefcopy">${t('Copy URL')}</button></div><p>${t('Firefox: use the address bar\'s “Add flisk search” entry, then pick it in Settings → Search.')}</p><div class="row"><button type="button" class="pri" id="setdefclose">${t('Done')}</button></div></dialog><script>(()=>{const d=document.getElementById('setdefdlg'),u=document.getElementById('setdefurl');u.textContent=location.origin+'/?q=%s';document.getElementById('setdef').onclick=()=>d.showModal();document.getElementById('setdefclose').onclick=()=>d.close();document.getElementById('setdefcopy').onclick=e=>{navigator.clipboard&&navigator.clipboard.writeText(u.textContent);e.target.textContent=${jsonScript(t('Copied'))}}})()</script>`;
 
-export const homePage = ({ chat, maps }) =>
-  shell(
-    'search.flisk.si: the web and the map in one box',
-    `<div class="home"><a class="logo" href="/">${ICON.search(40)}<b>search<span>.</span>flisk</b></a>${searchBox('', chat, true)}<div class="chips"><a class="chip" href="${esc(maps)}/">${ICON.map(16)}Maps</a><a class="chip" href="${esc(chatLink(chat, ''))}">${ICON.sparkle(16)}Advanced search</a><a class="chip" href="/?q=coffee+near+Ljubljana">${ICON.pin(16)}coffee near Ljubljana</a><button type="button" class="chip def" id="setdef">${ICON.search(16)}Set as default search</button></div></div>${DEFAULT_DIALOG}${ADV_SCRIPT(chat)}`,
+// A row of language links under the chips; ?lang= is the only state, so it works without cookies.
+const langSwitch = () => `<nav class="langs" aria-label="Language">${LANGS.map((l) => `<a href="/?lang=${l}"${l === t.lang ? ' aria-current="true"' : ''} hreflang="${l}" lang="${l}">${NAMES[l]}</a>`).join('')}</nav>`;
+
+export const homePage = ({ chat, maps, lang = 'en', explicit = false }) => {
+  setLang(lang, explicit);
+  return shell(
+    t('search.flisk.si: the web and the map in one box'),
+    `<div class="home"><a class="logo" href="/">${ICON.search(40)}<b>search<span>.</span>flisk</b></a>${searchBox('', chat, true)}<div class="chips"><a class="chip" href="${esc(maps)}/">${ICON.map(16)}${t('Maps')}</a><a class="chip" href="${esc(chatLink(chat, ''))}">${ICON.sparkle(16)}${t('Advanced search')}</a><a class="chip" href="/?q=coffee+near+Ljubljana">${ICON.pin(16)}coffee near Ljubljana</a><button type="button" class="chip def" id="setdef">${ICON.search(16)}${t('Set as default search')}</button></div>${langSwitch()}</div>${defaultDialog()}${ADV_SCRIPT(chat)}`,
   );
+};
 
 const TABS = [
   ['all', 'All', ICON.search(16)],
@@ -116,21 +129,21 @@ const preview = (p, tile, maps) => {
       imgs.push(`<img class="t" alt="" loading="lazy" src="https://tile.openstreetmap.org/${tile.z}/${tile.x + dx}/${tile.y + dy}.png" style="left:${left}px;top:${top}px">`);
     }
   }
-  return `<a class="preview" href="${esc(mapsPlaceLink(maps, p))}" aria-label="Open ${esc(p.name)} on the map">${imgs.join('')}<span class="p" style="left:${w / 2}px;top:${h / 2}px">${ICON.pin(34)}</span></a>`;
+  return `<a class="preview" href="${esc(mapsPlaceLink(maps, p))}" aria-label="${esc(t('Open {name} on the map', { name: p.name }))}">${imgs.join('')}<span class="p" style="left:${w / 2}px;top:${h / 2}px">${ICON.pin(34)}</span></a>`;
 };
 
 export const placesCard = ({ q, places, maps, tile, limit = 4 }) =>
   !places.length
     ? ''
-    : `<section class="card" aria-label="Places">${preview(places[0], tile, maps)}<h2>${ICON.pin(18)}Places</h2>${places
+    : `<section class="card" aria-label="${esc(t('Places'))}">${preview(places[0], tile, maps)}<h2>${ICON.pin(18)}${t('Places')}</h2>${places
         .slice(0, limit)
         .map((p) => `<a class="pl" href="${esc(mapsPlaceLink(maps, p))}"><span class="i">${ICON.pin(18)}</span><span><b>${esc(p.name)}</b><small>${esc([p.kind, p.address].filter(Boolean).join(' · '))}</small></span></a>`)
-        .join('')}<a class="more" href="${esc(mapsSearchLink(maps, q))}">${ICON.map(16)}See all on maps.flisk.si</a></section>`;
+        .join('')}<a class="more" href="${esc(mapsSearchLink(maps, q))}">${ICON.map(16)}${t('See all on maps.flisk.si')}</a></section>`;
 
 const webResult = (r) =>
-  `<div class="r"><div class="site"><img src="${esc(favicon(r.url))}" alt="" loading="lazy"><span><b>${esc(host(r.url))}</b>${esc(r.url.length > 70 ? `${r.url.slice(0, 70)}…` : r.url)}</span></div><h3><a href="${esc(r.url)}" rel="noopener">${esc(r.title)}</a></h3><p>${esc(r.snippet)}</p>${SOURCE[r.source] ? `<span class="src"><img src="${esc(favicon(SOURCE_SITE[r.source]))}" alt="">via ${SOURCE[r.source]}</span>` : ''}</div>`;
+  `<div class="r"><div class="site"><img src="${esc(favicon(r.url))}" alt="" loading="lazy"><span><b>${esc(host(r.url))}</b>${esc(r.url.length > 70 ? `${r.url.slice(0, 70)}…` : r.url)}</span></div><h3><a href="${esc(r.url)}" rel="noopener">${esc(r.title)}</a></h3><p>${esc(r.snippet)}</p>${SOURCE[r.source] ? `<span class="src"><img src="${esc(favicon(SOURCE_SITE[r.source]))}" alt="">${t('via')} ${SOURCE[r.source]}</span>` : ''}</div>`;
 
-const askCard = (chat, q) => `<a class="ask" href="${esc(chatLink(chat, q))}">${ICON.sparkle(26)}<span><b>Advanced search</b><small>Ask chat.flisk.si: it searches, reads the sources and answers “${esc(q)}” with citations.</small></span></a>`;
+const askCard = (chat, q) => `<a class="ask" href="${esc(chatLink(chat, q))}">${ICON.sparkle(26)}<span><b>${t('Advanced search')}</b><small>${esc(t('Ask chat.flisk.si: it searches, reads the sources and answers “{q}” with citations.', { q }))}</small></span></a>`;
 
 // ---- the AI overview box (results page, All tab) ----
 // It opens /api/overview as Server-Sent Events: a "thinking" list of steps, then the answer as it is written, with
@@ -164,7 +177,7 @@ const OV_CSS = `
 .ov.err{display:none}
 `;
 
-const overviewBox = (q, chat, maps) => `<section class="ov busy" id="ov" aria-live="polite"><div class="ovh"><span class="sp">${ICON.sparkle(20)}</span>AI overview <span class="st">Thinking…</span></div><ul class="steps"></ul><div class="ovt"></div><button class="more" type="button">Show more</button><div class="ovs"></div><div class="ovf"><span>AI can make mistakes. Check the sources.</span><a href="${esc(chatLink(chat, q))}">${ICON.sparkle(16)}Ask a follow-up on chat.flisk.si</a></div></section>
+const overviewBox = (q, chat, maps) => `<section class="ov busy" id="ov" aria-live="polite"><div class="ovh"><span class="sp">${ICON.sparkle(20)}</span>${t('AI overview')} <span class="st">${t('Thinking…')}</span></div><ul class="steps"></ul><div class="ovt"></div><button class="more" type="button">${t('Show more')}</button><div class="ovs"></div><div class="ovf"><span>${t('AI can make mistakes. Check the sources.')}</span><a href="${esc(chatLink(chat, q))}">${ICON.sparkle(16)}${t('Ask a follow-up on chat.flisk.si')}</a></div></section>
 <script>(()=>{const box=document.getElementById('ov'),steps=box.querySelector('.steps'),out=box.querySelector('.ovt'),chips=box.querySelector('.ovs'),more=box.querySelector('.more');
 const MAPS=${jsonScript(maps)};let src=[],text='',done=false;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
@@ -176,7 +189,9 @@ for(const l of lines){const li=/^\\s*[-*•]\\s+(.*)/.exec(l);if(li){if(!list){h
 return h+(list?'</ul>':'')}
 function inline(s){return s.replace(/\\*\\*([^*]+)\\*\\*/g,'<b>$1</b>').replace(/\\[(\\d{1,2})\\]/g,(m,n)=>cite(+n)||m)}
 function draw(){out.innerHTML=md(text)+(done?'':'<span class="caret"></span>');box.classList.toggle('long',out.scrollHeight>230)}
-function step(t){const last=steps.lastElementChild;if(last)last.classList.add('ok');const li=document.createElement('li');li.innerHTML='<i></i>'+esc(t);steps.appendChild(li)}
+const STEPS=${jsonScript({ s: t('Searching the web'), w: t('Writing the overview'), r: t('Reading {n} sources'), r1: t('Reading 1 source') })};
+const tr=x=>{if(x==='Searching the web')return STEPS.s;if(x==='Writing the overview')return STEPS.w;const m=/^Reading (\\d+) source/.exec(x);return m?(m[1]==='1'?STEPS.r1:STEPS.r.replace('{n}',m[1])):x};
+function step(t){const last=steps.lastElementChild;if(last)last.classList.add('ok');const li=document.createElement('li');li.innerHTML='<i></i>'+esc(tr(t));steps.appendChild(li)}
 more.onclick=()=>{box.classList.add('open');more.remove()};
 const es=new EventSource('/api/overview?q='+encodeURIComponent(${jsonScript(q)}));
 es.addEventListener('step',e=>step(JSON.parse(e.data).text));
@@ -188,21 +203,22 @@ es.addEventListener('error',e=>{es.close();if(e.data){try{box.querySelector('.st
 if(!text){box.classList.add('err')}else{done=true;box.classList.remove('busy');draw()}});
 })();</script>`;
 
-export function resultsPage({ q, tab, web, places, slow = false, tile, chat, maps }) {
-  const t = TABS.some(([k]) => k === tab) ? tab : 'all';
-  const tabs = `<nav class="tabs">${TABS.map(([k, label, icon]) => `<a href="/?q=${encodeURIComponent(q)}${k === 'all' ? '' : `&tab=${k}`}" class="${k === t ? 'on' : ''}">${icon}${label}</a>`).join('')}<a href="${esc(mapsSearchLink(maps, q))}">${ICON.map(16)}Maps</a><a class="adv" href="${esc(chatLink(chat, q))}">${ICON.sparkle(16)}Advanced</a></nav>`;
+export function resultsPage({ q, tab, web, places, slow = false, tile, chat, maps, lang = 'en', explicit = false }) {
+  setLang(lang, explicit);
+  const tabKey = TABS.some(([k]) => k === tab) ? tab : 'all';
+  const tabs = `<nav class="tabs">${TABS.map(([k, label, icon]) => `<a href="/?q=${encodeURIComponent(q)}${k === 'all' ? '' : `&tab=${k}`}${langQ()}" class="${k === tabKey ? 'on' : ''}">${icon}${t(label)}</a>`).join('')}<a href="${esc(mapsSearchLink(maps, q))}">${ICON.map(16)}${t('Maps')}</a><a class="adv" href="${esc(chatLink(chat, q))}">${ICON.sparkle(16)}${t('Advanced')}</a></nav>`;
   // Places ran out of time: say so, with a retry, so a cold lookup is not read as "nothing found".
-  const retry = slow ? `<p class="empty"><b>Places are slow to load.</b> <a href="/?q=${encodeURIComponent(q)}${t === 'all' ? '' : `&tab=${t}`}">Try again</a>, it is usually quick the second time.</p>` : '';
+  const retry = slow ? `<p class="empty">${t('Places are slow to load. {link}, it is usually quick the second time.', { link: `<a href="/?q=${encodeURIComponent(q)}${tabKey === 'all' ? '' : `&tab=${tabKey}`}${langQ()}">${esc(t('Try again'))}</a>` })}</p>` : '';
   const webList = web.length
     ? web.map(webResult).join('')
-    : `<p class="empty"><b>No web results for “${esc(q)}”.</b> Try other words, or ask <a href="${esc(chatLink(chat, q))}">Advanced search</a>.</p>`;
+    : `<p class="empty"><b>${esc(t('No web results for “{q}”.', { q }))}</b> ${t('Try other words, or ask {link}.', { link: `<a href="${esc(chatLink(chat, q))}">${esc(t('Advanced search'))}</a>` })}</p>`;
   let main;
-  if (t === 'places') {
-    main = `<main class="res one"><div>${places.length ? placesCard({ q, places, maps, tile, limit: 20 }) : `${retry || `<p class="empty"><b>No places found for “${esc(q)}”.</b></p>`}`}</div></main>`;
-  } else if (t === 'web') {
-    main = `<main class="res one"><div><p class="meta">${countOf(web.length, 'result')}</p>${webList}${askCard(chat, q)}</div></main>`;
+  if (tabKey === 'places') {
+    main = `<main class="res one"><div>${places.length ? placesCard({ q, places, maps, tile, limit: 20 }) : `${retry || `<p class="empty"><b>${esc(t('No places found for “{q}”.', { q }))}</b></p>`}`}</div></main>`;
+  } else if (tabKey === 'web') {
+    main = `<main class="res one"><div><p class="meta">${t.count('result', web.length)}</p>${webList}${askCard(chat, q)}</div></main>`;
   } else {
-    main = `<main class="res${places.length ? '' : ' one'}"><div>${web.length || places.length ? overviewBox(q, chat, maps) : ''}<p class="meta">${countOf(web.length, 'web result')}${places.length ? `, ${countOf(places.length, 'place')}` : ''}</p>${retry}${webList}</div>${places.length ? `<aside>${placesCard({ q, places, maps, tile })}${askCard(chat, q)}</aside>` : ''}</main>`;
+    main = `<main class="res${places.length ? '' : ' one'}"><div>${web.length || places.length ? overviewBox(q, chat, maps) : ''}<p class="meta">${t.count('web', web.length)}${places.length ? `, ${t.count('place', places.length)}` : ''}</p>${retry}${webList}</div>${places.length ? `<aside>${placesCard({ q, places, maps, tile })}${askCard(chat, q)}</aside>` : ''}</main>`;
     if (!places.length) main = main.replace('</div></main>', `${askCard(chat, q)}</div></main>`);
   }
   return shell(`${q} - search.flisk.si`, `<header class="top"><a class="logo" href="/">${ICON.search(24)}<b>search<span>.</span>flisk</b></a>${searchBox(q, chat)}</header>${tabs}${main}${ADV_SCRIPT(chat)}`);
