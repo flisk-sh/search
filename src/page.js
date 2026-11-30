@@ -70,6 +70,11 @@ main.res.one{grid-template-columns:minmax(0,650px)}
 .r .site img{width:26px;height:26px;border-radius:50%;background:#f1f3f4;padding:5px;flex:none}.r .site b{display:block;font-weight:500;color:#202124}
 .r h3{margin:4px 0 2px;font-size:20px;font-weight:400;line-height:1.3}.r p{margin:0;color:#4d5156;font-size:14px}
 .src{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:#70757a}.src img{width:12px;height:12px}
+.more-sec{margin:18px 0}.more-sec h2{font-size:16px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+.imgs{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}.imgs a{flex:none;display:block}.imgs img{height:120px;width:auto;max-width:220px;object-fit:cover;border-radius:10px;background:#f1f3f4;display:block}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.tile{display:block;color:inherit}.tile:hover{text-decoration:none}.tile:hover b{text-decoration:underline}
+.tile img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;background:#f1f3f4;display:block}.tile b{display:block;font-weight:500;font-size:14px;margin-top:6px;line-height:1.3}.tile small{color:#70757a;display:block}
+.lib{display:flex;gap:12px;padding:10px 0;color:inherit}.lib:hover{text-decoration:none}.lib:hover b{text-decoration:underline}.lib img{width:64px;height:64px;object-fit:cover;border-radius:8px;background:#f1f3f4;flex:none}.lib b{display:block;font-weight:500;color:#1a4fd6}.lib small{color:#4d5156}
 .card{border:1px solid #dadce0;border-radius:14px;overflow:hidden;background:#fff}
 .card h2{font-size:16px;margin:0;padding:14px 16px 6px;display:flex;align-items:center;gap:8px}
 .preview{position:relative;height:200px;overflow:hidden;background:#e8eaed;display:block}
@@ -90,7 +95,9 @@ dialog.setdef .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin
 .empty{color:#4d5156}.empty b{color:#202124}
 `;
 
-const shell = (title, body, { bar = true, extraHead = '' } = {}) => `<!doctype html><html lang="${t.lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="description" content="search.flisk.si: search the web and the map in one box. Free, no sign-in, no tracking ads."><link rel="icon" href="${FAVICON}">${bar ? SEARCH_LINK : ''}${FONTS}<style>${CSS}${bar ? OV_CSS : ''}</style>${extraHead}</head><body>${bar ? BAR : ''}${body}</body></html>`;
+const ANALYTICS = '<script defer data-domain="search.flisk.si" src="https://flisk.sh/a.js"></script>';
+
+const shell = (title, body, { bar = true, extraHead = '' } = {}) => `<!doctype html><html lang="${t.lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="description" content="search.flisk.si: search the web and the map in one box. Free, no sign-in, no tracking ads."><link rel="icon" href="${FAVICON}"><link rel="icon" type="image/png" sizes="16x16" href="/icon-16.png">${bar ? SEARCH_LINK : ''}${FONTS}<style>${CSS}${bar ? OV_CSS : ''}</style>${ANALYTICS}${extraHead}</head><body>${bar ? BAR : ''}${body}</body></html>`;
 
 const searchBox = (q, chat, autofocus = false) => `<form class="box" action="/" method="get" role="search">${explicitLang ? `<input type="hidden" name="lang" value="${explicitLang}">` : ''}<input name="q" value="${esc(q)}" aria-label="${esc(t('Search'))}" placeholder="${esc(t('Search the web and the map'))}" autocomplete="off"${autofocus ? ' autofocus' : ''}><a class="ib adv" href="${esc(chatLink(chat, q))}" title="${esc(t('Advanced search with chat.flisk.si'))}" aria-label="${esc(t('Advanced search with chat.flisk.si'))}" data-adv>${ICON.sparkle(20)}</a><button class="ib go" type="submit" aria-label="${esc(t('Search'))}">${ICON.search(20)}</button></form>`;
 // The advanced-search link follows what is typed, so it always asks chat the current words.
@@ -99,9 +106,9 @@ const ADV_SCRIPT = (chat) => `<script>document.querySelectorAll('form.box').forE
 // "Set as default search": a page cannot change the browser's search engine, so the button opens the steps and the URL to paste.
 // The browser has already found /opensearch.xml (the <link rel="search"> tag), so Chrome, Dia and Edge list the site on their own.
 const defaultDialog = () => {
-  const steps = (key) => `<ol class="sd" data-b="${key}"><li>${t('Link copied. Press {keys}, paste it, press Enter.', { keys: '<kbd class="k"></kbd>' })}</li><li>${t('The list is already filtered to <b>flisk search</b>. Click the ⋮ menu → <b>Make default</b>.')}</li></ol>`;
+  const steps = (key) => `<ol class="sd" data-b="${key}"><li>${t('Link copied. Press {keys}, paste it, press Enter.', { keys: '<kbd class="k"></kbd>' })}</li><li>${t('The list is already filtered to <b>Flisk Search</b>. Click the ⋮ menu → <b>Make default</b>.')}</li></ol>`;
   const cfg = { chrome: 'chrome://settings/searchEngines?search=flisk', edge: 'edge://settings/searchEngines?search=flisk', brave: 'brave://settings/searchEngines?search=flisk' };
-  return `<dialog class="setdef" id="setdefdlg" aria-labelledby="setdeft"><h2 id="setdeft">${t('Make flisk search your default')}</h2><p>${t('Browsers do not let a website change this, so the last two clicks are yours.')}</p>${steps('chrome')}${steps('edge')}${steps('brave')}<p class="sd" data-b="firefox">${t('Firefox: click the address bar, choose “Add flisk search”, then open <b>Settings → Search</b> and pick it as the default search engine.')}</p><p class="sd" data-b="safari">${t('Safari cannot add a custom search engine. Open this page in Chrome, Edge, Firefox or Dia.')}</p><div class="row"><button type="button" class="pri" id="setdefcopy" data-b-show="chrome edge brave">${t('Copy link again')}</button><button type="button" id="setdefclose">${t('Done')}</button></div><details><summary>${t('Not in the list? Add it by hand')}</summary><div class="row"><code id="setdefurl">https://search.flisk.si/?q=%s</code><button type="button" id="setdefurlcopy">${t('Copy URL')}</button></div></details></dialog><script>(()=>{const CFG=${jsonScript(cfg)},ua=navigator.userAgent,mac=/Mac|iPhone|iPad/.test(ua);
+  return `<dialog class="setdef" id="setdefdlg" aria-labelledby="setdeft"><h2 id="setdeft">${t('Make Flisk Search your default')}</h2><p>${t('Browsers do not let a website change this, so the last two clicks are yours.')}</p>${steps('chrome')}${steps('edge')}${steps('brave')}<p class="sd" data-b="firefox">${t('Firefox: click the address bar, choose “Add Flisk Search”, then open <b>Settings → Search</b> and pick it as the default search engine.')}</p><p class="sd" data-b="safari">${t('Safari cannot add a custom search engine. Open this page in Chrome, Edge, Firefox or Dia.')}</p><div class="row"><button type="button" class="pri" id="setdefcopy" data-b-show="chrome edge brave">${t('Copy link again')}</button><button type="button" id="setdefclose">${t('Done')}</button></div><details><summary>${t('Not in the list? Add it by hand')}</summary><div class="row"><code id="setdefurl">https://search.flisk.si/?q=%s</code><button type="button" id="setdefurlcopy">${t('Copy URL')}</button></div></details></dialog><script>(()=>{const CFG=${jsonScript(cfg)},ua=navigator.userAgent,mac=/Mac|iPhone|iPad/.test(ua);
 const b=/Firefox\\//.test(ua)?'firefox':/Edg\\//.test(ua)?'edge':navigator.brave?'brave':/Chrome\\/|CriOS\\//.test(ua)?'chrome':'safari';
 const d=document.getElementById('setdefdlg'),u=document.getElementById('setdefurl'),cp=document.getElementById('setdefcopy');
 u.textContent=location.origin+'/?q=%s';document.querySelectorAll('.sd').forEach(e=>{e.hidden=e.dataset.b!==b});document.querySelectorAll('.k').forEach(e=>{e.textContent=mac?'⌘ L':'Ctrl L'});
@@ -216,7 +223,20 @@ es.addEventListener('error',e=>{es.close();if(e.data){try{box.querySelector('.st
 if(!text){box.classList.add('err')}else{done=true;box.classList.remove('busy');draw()}});
 })();</script>`;
 
-export function resultsPage({ q, tab, web, places, slow = false, tile, chat, maps, lang = 'en', explicit = false }) {
+// Extra sections from our own sites: images, the library, videos and the games catalog. A section with nothing in it is left out.
+const moreSections = (more = {}, q = '') => {
+  const q2 = encodeURIComponent(q);
+  const mins = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  const sec = (title, body) => `<section class="more-sec" aria-label="${esc(title)}"><h2>${esc(title)}</h2>${body}</section>`;
+  const parts = [];
+  if (more.images?.length) parts.push(sec(t('Images'), `<div class="imgs">${more.images.map((i) => `<a href="${esc(i.href)}" rel="noopener" title="${esc(i.title)}"><img src="${esc(i.src)}" alt="${esc(i.title)}" loading="lazy"></a>`).join('')}</div>`));
+  if (more.videos?.length) parts.push(sec(t('Videos'), `<div class="tiles">${more.videos.map((v) => `<a class="tile" href="${esc(v.url)}" rel="noopener">${v.thumb ? `<img src="${esc(v.thumb)}" alt="" loading="lazy">` : ''}<b>${esc(v.title)}</b><small>${esc([v.channel, v.duration ? mins(v.duration) : ''].filter(Boolean).join(' · '))}</small></a>`).join('')}</div>`));
+  if (more.library?.length) parts.push(sec(t('Library'), more.library.map((l) => `<a class="lib" href="${esc(l.url)}" rel="noopener">${l.thumb ? `<img src="${esc(l.thumb)}" alt="" loading="lazy">` : ''}<span><b>${esc(l.title)}</b><small>${esc(l.text)}</small></span></a>`).join('')));
+  if (more.games?.length) parts.push(sec(t('Games'), `<div class="tiles">${more.games.map((g) => `<a class="tile" href="${esc(g.url)}" rel="noopener">${g.thumb ? `<img src="${esc(g.thumb)}" alt="" loading="lazy">` : ''}<b>${esc(g.title)}</b><small>${esc(g.category)}</small></a>`).join('')}</div>`));
+  return parts.join('');
+};
+
+export function resultsPage({ q, tab, web, places, more = {}, slow = false, tile, chat, maps, lang = 'en', explicit = false }) {
   setLang(lang, explicit);
   const tabKey = TABS.some(([k]) => k === tab) ? tab : 'all';
   const tabs = `<nav class="tabs">${TABS.map(([k, label, icon]) => `<a href="/?q=${encodeURIComponent(q)}${k === 'all' ? '' : `&tab=${k}`}${langQ()}" class="${k === tabKey ? 'on' : ''}">${icon}${t(label)}</a>`).join('')}<a href="${esc(mapsSearchLink(maps, q))}">${ICON.map(16)}${t('Maps')}</a><a class="adv" href="${esc(chatLink(chat, q))}">${ICON.sparkle(16)}${t('Advanced')}</a></nav>`;
@@ -231,7 +251,7 @@ export function resultsPage({ q, tab, web, places, slow = false, tile, chat, map
   } else if (tabKey === 'web') {
     main = `<main class="res one"><div><p class="meta">${t.count('result', web.length)}</p>${webList}${askCard(chat, q)}</div></main>`;
   } else {
-    main = `<main class="res${places.length ? '' : ' one'}"><div>${web.length || places.length ? overviewBox(q, chat, maps) : ''}<p class="meta">${t.count('web', web.length)}${places.length ? `, ${t.count('place', places.length)}` : ''}</p>${retry}${webList}</div>${places.length ? `<aside>${placesCard({ q, places, maps, tile })}${askCard(chat, q)}</aside>` : ''}</main>`;
+    main = `<main class="res${places.length ? '' : ' one'}"><div>${web.length || places.length ? overviewBox(q, chat, maps) : ''}<p class="meta">${t.count('web', web.length)}${places.length ? `, ${t.count('place', places.length)}` : ''}</p>${retry}${moreSections({ images: more.images }, q)}${webList}${moreSections({ videos: more.videos, library: more.library, games: more.games }, q)}</div>${places.length ? `<aside>${placesCard({ q, places, maps, tile })}${askCard(chat, q)}</aside>` : ''}</main>`;
     if (!places.length) main = main.replace('</div></main>', `${askCard(chat, q)}</div></main>`);
   }
   return shell(`${q} - search.flisk.si`, `<header class="top"><a class="logo" href="/">${ICON.search(24)}<b>search<span>.</span>flisk</b></a>${searchBox(q, chat)}</header>${tabs}${main}${ADV_SCRIPT(chat)}`);

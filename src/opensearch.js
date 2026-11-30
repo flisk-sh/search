@@ -7,7 +7,7 @@ export const openSearchXml = (origin) => {
   const base = String(origin).replace(/\/+$/, '');
   return `<?xml version="1.0" encoding="UTF-8"?>
 <OpenSearchDescription xmlns="http://a9.com/-/spec/opensearch/1.1/" xmlns:moz="http://www.mozilla.org/2006/browser/search/">
-  <ShortName>flisk search</ShortName>
+  <ShortName>Flisk Search</ShortName>
   <Description>Search the web and the map in one box. Free, no sign-in, no tracking ads.</Description>
   <Tags>search web maps places flisk</Tags>
   <InputEncoding>UTF-8</InputEncoding>
@@ -19,4 +19,4 @@ export const openSearchXml = (origin) => {
 };
 
 // Relative, so it works on whatever origin serves the page (search.flisk.si, or a local dev server).
-export const SEARCH_LINK = `<link rel="search" type="${OPENSEARCH_TYPE}" title="flisk search" href="/opensearch.xml">`;
+export const SEARCH_LINK = `<link rel="search" type="${OPENSEARCH_TYPE}" title="Flisk Search" href="/opensearch.xml">`;

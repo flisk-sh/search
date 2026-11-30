@@ -11,6 +11,7 @@
 //   GET /api/details      { website, phone, hours, photos, ... }  for the place card (?osm=W1&name=&town=&lat=&lon=)
 // No database, no keys: free public sources, answers cached in the Cache API.
 import { searchWeb, cleanQuery, searxFrom } from './web.js';
+import { searchMore } from './more.js';
 import { searchPlaces, reversePlace, coord, tileFor } from './places.js';
 import { homePage, resultsPage, embedPage } from './page.js';
 import { pickLang, LANGS } from './i18n.js';
@@ -28,13 +29,14 @@ const origins = (env) => ({
   chat: String(env.CHAT_ORIGIN || 'https://chat.flisk.si').replace(/\/+$/, ''),
 });
 
-export const csp = ({ framedBy = "'none'" } = {}) =>
+// Pages may be framed only by the Flisk analytics dashboard; /embed overrides this with maps.flisk.si.
+export const csp = ({ framedBy = 'https://analytics.flisk.si' } = {}) =>
   [
     "default-src 'none'",
     "style-src 'unsafe-inline' https://fonts.googleapis.com",
     'font-src https://fonts.gstatic.com',
     "script-src 'unsafe-inline' https://flisk.si https://flisk.sh",
-    "img-src 'self' data: https://flisk.si https://icons.duckduckgo.com https://tile.openstreetmap.org",
+    "img-src 'self' data: https://flisk.si https://icons.duckduckgo.com https://tile.openstreetmap.org https://upload.wikimedia.org https://thumb.wikimedia.org https://sepiasearch.org https://games.flisk.si https://videos.flisk.si https://library.flisk.si",
     "connect-src 'self' https://analytics.flisk.si https://flisk.sh",
     "form-action 'self'",
     `frame-ancestors ${framedBy}`,
@@ -64,8 +66,10 @@ async function both(q, url, deps) {
   // that still ran out of time says so (slow) instead of claiming nothing was found.
   let timedOut = false;
   const slow = new Promise((resolve) => setTimeout(() => { timedOut = true; resolve([]); }, deps.placesWaitMs ?? PLACES_WAIT_MS));
-  const [web, places] = await Promise.all([searchWeb(q, deps).then((r) => r.results || []), Promise.race([searchPlaces(q, { lat, lon, ...deps }).catch(() => []), slow])]);
-  return { web, places, slow: timedOut && !places.length };
+  let sources = null;
+  const emptyMore = { images: [], library: [], videos: [], games: [] };
+  const [web, places, more] = await Promise.all([searchWeb(q, deps).then((r) => { sources = r.sources || null; return r.results || []; }), Promise.race([searchPlaces(q, { lat, lon, ...deps }).catch(() => []), slow]), searchMore(q, { fetch: deps.fetch }).catch(() => emptyMore)]);
+  return { web, places, more, slow: timedOut && !places.length, sources };
 }
 
 export async function handle(request, env = {}, deps = {}) {
@@ -81,15 +85,15 @@ export async function handle(request, env = {}, deps = {}) {
       const lang = pickLang(request.headers.get('accept-language'), langParam);
       const explicit = LANGS.includes(langParam.toLowerCase().slice(0, 2));
       if (!q) return html(homePage({ ...o, lang, explicit }), { cacheSeconds: 300 });
-      const { web, places, slow } = await both(q, url, deps);
+      const { web, places, more, slow } = await both(q, url, deps);
       const tile = places[0] ? tileFor(places[0].lat, places[0].lon, 15) : null;
-      return html(resultsPage({ q, tab: url.searchParams.get('tab') || 'all', web, places, slow, tile, lang, explicit, ...o }));
+      return html(resultsPage({ q, tab: url.searchParams.get('tab') || 'all', web, places, more, slow, tile, lang, explicit, ...o }));
     }
     case '/embed':
       return html(embedPage({ q, ...o }), { framedBy: o.maps, cacheSeconds: q ? 0 : 300 });
     case '/api/search':
       if (!q) return json({ error: 'add ?q=' }, 400);
-      { const { web, places } = await both(q, url, deps); return json({ q, web, places }); }
+      { const { web, places, more, sources } = await both(q, url, deps); return json({ q, web, places, ...more, ...(url.searchParams.get('debug') ? { sources } : {}) }); }
     case '/api/places': {
       if (!q) return json({ error: 'add ?q=' }, 400);
       return json({ q, places: await searchPlaces(q, { ...near(url), ...deps }) });
