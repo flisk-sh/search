@@ -13,7 +13,7 @@ API: `/api/search?q=`, `/api/places?q=&lat=&lon=`, `/api/reverse?lat=&lon=` (pub
 
 The site publishes an OpenSearch descriptor at `https://search.flisk.si/opensearch.xml` (search template `https://search.flisk.si/?q={searchTerms}`), and every page advertises it with a `<link rel="search">` tag.
 
-- **Dia** (and any Chromium browser): open `https://search.flisk.si`, then go to Settings, Search engine, Manage search engines. The site should appear under "Add search engine" (or add it by hand: name `flisk search`, keyword `flisk`, URL `https://search.flisk.si/?q=%s`). Then choose "Make default".
+- **Dia** (and any Chromium browser): open `https://search.flisk.si`, then go to Settings, Search engine, Manage search engines. The site should appear under "Add search engine" (or add it by hand: name `Flisk Search`, keyword `flisk`, URL `https://search.flisk.si/?q=%s`). Then choose "Make default".
 - **Firefox**: open the site and use the address bar's "Add search engine" entry.
 
 ## Use it from Claude

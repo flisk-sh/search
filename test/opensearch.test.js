@@ -15,7 +15,7 @@ describe('OpenSearch descriptor', () => {
     const xml = await r.text();
     expect(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>')).toBe(true);
     expect(xml).toContain('<OpenSearchDescription xmlns="http://a9.com/-/spec/opensearch/1.1/"');
-    expect(xml).toContain('<ShortName>flisk search</ShortName>');
+    expect(xml).toContain('<ShortName>Flisk Search</ShortName>');
     expect(xml).toContain('<Url type="text/html" method="get" template="https://search.flisk.si/?q={searchTerms}"/>');
     expect(xml.trimEnd().endsWith('</OpenSearchDescription>')).toBe(true);
   });
@@ -97,5 +97,12 @@ describe('the set-as-default script', () => {
     const html = await (await get('/')).text();
     for (const u of ['chrome://settings/searchEngines?search=flisk', 'edge://settings/searchEngines?search=flisk', 'brave://settings/searchEngines?search=flisk']) expect(html).toContain(u);
     for (const b of ['chrome', 'edge', 'brave', 'firefox', 'safari']) expect(html).toContain(`data-b="${b}"`);
+  });
+});
+
+describe('favicon for the browser search engine list', () => {
+  test('the home page declares the 16x16 PNG icon, which Chrome shows next to the engine (it ignores data: icons)', async () => {
+    const html = await (await get("/")).text();
+    expect(html).toContain('<link rel="icon" type="image/png" sizes="16x16" href="/icon-16.png">');
   });
 });
