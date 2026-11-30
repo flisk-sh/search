@@ -128,6 +128,9 @@ const SOURCES = {
 // A small prior for how much to trust a source when two results score the same.
 const PRIOR = { searxng: 0.5, wikipedia: 0.3, github: 0.1, stackoverflow: 0.1, hackernews: 0, arxiv: 0, duckduckgo: 0.4 };
 
+// Real search engines: they rank for the question themselves, so their results skip the word-match filter.
+const TRUSTED = new Set(['searxng', 'duckduckgo']);
+
 const tokens = (s) => String(s ?? '').toLowerCase().match(/[\p{L}\p{N}]{2,}/gu) || [];
 
 // bm25 over the candidate set (title counts three times). Documents with no query word at all score 0 and are dropped.
@@ -206,20 +209,28 @@ export async function searchWeb(query, { fetch = globalThis.fetch, only = null, 
   const names = (only || Object.keys(SOURCES)).filter((n) => SOURCES[n]);
   // The page used to wait for the slowest source (arXiv or a sleeping searx: 4 to 6 s) even when the fast ones had answered in
   // half a second. Once any source has useful results, the rest get SOFT_GRACE_MS more, then the answer goes out.
-  const live = await gather(names.map((n) => SOURCES[n](q, timed(n === 'searxng' ? SEARX_TIMEOUT_MS : TIMEOUT_MS), searx).then((rs) => rs.filter((x) => x.url && x.title && relevant(q, x)).map((x) => ({ ...x, source: n }))).catch(() => [])), soft);
+  // What each source did, for /api/search?debug=1: how many it returned, how many survived, or why it failed.
+  const report = {};
+  const live = await gather(names.map((n) => SOURCES[n](q, timed(n === 'searxng' ? SEARX_TIMEOUT_MS : TIMEOUT_MS), searx).then((rs) => {
+    // Full search engines (our SearXNG, DuckDuckGo) already rank by relevance: a good result for "pizza in Maribor" need not name both words
+    // in its title and snippet. Sources that answer with their closest page (Wikipedia, GitHub...) still must.
+    const kept = rs.filter((x) => x.url && x.title && (TRUSTED.has(n) || relevant(q, x))).map((x) => ({ ...x, source: n }));
+    report[n] = { returned: rs.length, kept: kept.length };
+    return kept;
+  }).catch((e) => { report[n] = { error: String(e?.name || e).slice(0, 60) }; return []; })), soft);
   const seen = new Set();
   // Unlike chat.flisk.si, every source must be on topic here: from Cloudflare, DuckDuckGo often answers nothing, and
   // then arXiv papers matching one word ("roller coaster permutations" for "alpine coaster landgraaf") were all that was left.
-  const merged = live.flat().filter((r) => relevant(q, r) && (!CLOSEST_PAGE.has(r.source) || titled(q, r))).filter((r) => {
+  const merged = live.flat().filter((r) => (TRUSTED.has(r.source) || (relevant(q, r) && (!CLOSEST_PAGE.has(r.source) || titled(q, r))))).filter((r) => {
     const k = sameUrl(r.url);
     if (seen.has(k)) return false;
     seen.add(k);
     return true;
   });
   const ranked = bm25Rank(q, merged).slice(0, MAX_RESULTS);
-  if (!ranked.length) return { error: `no web results for "${q}"` };
+  if (!ranked.length) return { error: `no web results for "${q}"`, sources: report };
   const results = ranked.map(({ title, url, snippet, source }) => ({ title, url, snippet, source }));
   // A cut-short answer (a slow source left out) is kept 5 minutes, not an hour, so the next ask can have the full set.
   await cachePut(cache, q, results, live.partial ? 300 : CACHE_SECONDS);
-  return { results };
+  return { results, sources: report };
 }

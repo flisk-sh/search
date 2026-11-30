@@ -90,3 +90,51 @@ describe('a cold lookup that runs out of time', () => {
     expect(PLACES_WAIT_MS).toBe(4000);
   });
 });
+
+describe('web sources', () => {
+  const searx = { url: 'https://searx.example', token: 't' };
+  const fetchFor = (searxResults, ddgStatus = 202) => async (url) => {
+    const u = String(url);
+    if (u.startsWith('https://searx.example')) return Response.json({ results: searxResults });
+    if (u.includes('html.duckduckgo.com')) return new Response('challenge', { status: ddgStatus });
+    return new Response('no', { status: 503 });
+  };
+
+  test('a result from our search engine is kept even when its title and snippet name only some of the words', async () => {
+    const { searchWeb } = await import('../src/web.js');
+    const r = await searchWeb('best pizza in Maribor', { fetch: fetchFor([{ title: 'Top 10 Pizzerias', url: 'https://example.com/pizza', content: 'Where to eat pizza in the old town' }]), cache: null, searx, soft: 20 });
+    expect(r.results?.map((x) => x.url)).toEqual(['https://example.com/pizza']);
+    expect(r.results[0].source).toBe('searxng');
+  });
+
+  test('a closest-page source still has to match the question', async () => {
+    const { searchWeb } = await import('../src/web.js');
+    const fetch = async (url) => (String(url).includes('wikipedia.org') ? Response.json({ query: { search: [{ title: 'Brussels Airport', snippet: 'a Starbucks by the check-in desks' }] } }) : new Response('no', { status: 503 }));
+    const r = await searchWeb('coffee near Ljubljana', { fetch, cache: null, soft: 20 });
+    expect(r.error).toContain('no web results');
+  });
+
+  test('the answer says what each source did, so an empty page can be explained', async () => {
+    const { searchWeb } = await import('../src/web.js');
+    const fetch = async (url) => {
+      const u = String(url);
+      if (u.startsWith('https://searx.example')) return Response.json({ results: [{ title: 'Pizza in Maribor', url: 'https://example.com/p', content: 'pizza maribor' }] });
+      if (u.includes('html.duckduckgo.com')) return new Response('challenge', { status: 202 });
+      throw new Error('boom');
+    };
+    const r = await searchWeb('pizza maribor', { fetch, cache: null, searx, soft: 20 });
+    expect(r.sources.searxng).toEqual({ returned: 1, kept: 1 });
+    expect(r.sources.duckduckgo).toEqual({ returned: 0, kept: 0 });
+    expect(r.sources.wikipedia.error).toBeTruthy();
+  });
+
+  test('/api/search?debug=1 shows the sources, and without it they stay out of the answer', async () => {
+    const { handle } = await import('../src/index.js');
+    const env = { MAPS_ORIGIN: 'https://maps.flisk.si', CHAT_ORIGIN: 'https://chat.flisk.si' };
+    const fetch = async () => new Response('no', { status: 503 });
+    const a = await (await handle(new Request('https://search.flisk.si/api/search?q=pizza&debug=1'), env, { fetch, cache: null, soft: 20 })).json();
+    expect(Object.keys(a.sources)).toContain('wikipedia');
+    const b = await (await handle(new Request('https://search.flisk.si/api/search?q=pizza'), env, { fetch, cache: null, soft: 20 })).json();
+    expect(b.sources).toBeUndefined();
+  });
+});

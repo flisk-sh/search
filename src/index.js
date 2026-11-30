@@ -64,8 +64,9 @@ async function both(q, url, deps) {
   // that still ran out of time says so (slow) instead of claiming nothing was found.
   let timedOut = false;
   const slow = new Promise((resolve) => setTimeout(() => { timedOut = true; resolve([]); }, deps.placesWaitMs ?? PLACES_WAIT_MS));
-  const [web, places] = await Promise.all([searchWeb(q, deps).then((r) => r.results || []), Promise.race([searchPlaces(q, { lat, lon, ...deps }).catch(() => []), slow])]);
-  return { web, places, slow: timedOut && !places.length };
+  let sources = null;
+  const [web, places] = await Promise.all([searchWeb(q, deps).then((r) => { sources = r.sources || null; return r.results || []; }), Promise.race([searchPlaces(q, { lat, lon, ...deps }).catch(() => []), slow])]);
+  return { web, places, slow: timedOut && !places.length, sources };
 }
 
 export async function handle(request, env = {}, deps = {}) {
@@ -89,7 +90,7 @@ export async function handle(request, env = {}, deps = {}) {
       return html(embedPage({ q, ...o }), { framedBy: o.maps, cacheSeconds: q ? 0 : 300 });
     case '/api/search':
       if (!q) return json({ error: 'add ?q=' }, 400);
-      { const { web, places } = await both(q, url, deps); return json({ q, web, places }); }
+      { const { web, places, sources } = await both(q, url, deps); return json({ q, web, places, ...(url.searchParams.get('debug') ? { sources } : {}) }); }
     case '/api/places': {
       if (!q) return json({ error: 'add ?q=' }, 400);
       return json({ q, places: await searchPlaces(q, { ...near(url), ...deps }) });
