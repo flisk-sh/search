@@ -73,6 +73,11 @@ main.res.one{grid-template-columns:minmax(0,650px)}
 .card .more{display:flex;align-items:center;gap:6px;justify-content:center;padding:12px;border-top:1px solid #f1f3f4;font-weight:500}
 .ask{margin-top:18px;display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:14px;background:linear-gradient(135deg,#f5f3ff,#eef2ff);color:#3b1d8f}
 .ask:hover{text-decoration:none;filter:brightness(.98)}.ask b{display:block}.ask small{color:#5b4b8a}
+.chip.def{cursor:pointer;font:inherit;font-size:14px;color:#1a4fd6;background:#eff4ff;border-color:#d6e2ff}
+dialog.setdef{border:0;border-radius:16px;padding:22px 24px;width:min(520px,calc(100% - 32px));box-shadow:0 10px 40px rgba(32,33,36,.28)}dialog.setdef::backdrop{background:rgba(32,33,36,.4)}
+dialog.setdef h2{margin:0 0 6px;font-size:18px}dialog.setdef p{margin:6px 0;color:#4d5156;font-size:14px}dialog.setdef ol{margin:8px 0 12px;padding-left:20px;font-size:14px;color:#3c4043}dialog.setdef li{margin:4px 0}
+dialog.setdef code{background:#f1f3f4;border-radius:6px;padding:2px 6px;font-size:13px;user-select:all}
+dialog.setdef .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}dialog.setdef button{font:inherit;font-size:14px;border:1px solid #dadce0;background:#fff;border-radius:18px;padding:6px 14px;cursor:pointer}dialog.setdef button.pri{background:#2563eb;border-color:#2563eb;color:#fff}
 .empty{color:#4d5156}.empty b{color:#202124}
 `;
 
@@ -82,10 +87,14 @@ const searchBox = (q, chat, autofocus = false) => `<form class="box" action="/" 
 // The advanced-search link follows what is typed, so it always asks chat the current words.
 const ADV_SCRIPT = (chat) => `<script>document.querySelectorAll('form.box').forEach(f=>{const i=f.querySelector('input'),a=f.querySelector('[data-adv]');i.addEventListener('input',()=>{a.href=${jsonScript(chat)}+'/?mode=search'+(i.value.trim()?'&q='+encodeURIComponent(i.value.trim()):'')})})</script>`;
 
+// "Set as default search": a page cannot change the browser's search engine, so the button opens the steps and the URL to paste.
+// The browser has already found /opensearch.xml (the <link rel="search"> tag), so Chrome, Dia and Edge list the site on their own.
+const DEFAULT_DIALOG = `<dialog class="setdef" id="setdefdlg" aria-labelledby="setdeft"><h2 id="setdeft">Make flisk search your default</h2><p>Your browser keeps this setting, so a website cannot switch it for you. It takes three steps:</p><ol><li>Open <b>Settings → Search engine → Manage search engines</b> (in Chrome, Dia and Edge). Chrome: paste <code>chrome://settings/searchEngines</code> in the address bar.</li><li>Find <b>flisk search</b> under “Site search”. If it is missing, choose Add and use the URL below.</li><li>Choose <b>Make default</b>.</li></ol><div class="row"><code id="setdefurl">https://search.flisk.si/?q=%s</code><button type="button" id="setdefcopy">Copy URL</button></div><p>Firefox: use the address bar's “Add flisk search” entry, then pick it in Settings → Search.</p><div class="row"><button type="button" class="pri" id="setdefclose">Done</button></div></dialog><script>(()=>{const d=document.getElementById('setdefdlg'),u=document.getElementById('setdefurl');u.textContent=location.origin+'/?q=%s';document.getElementById('setdef').onclick=()=>d.showModal();document.getElementById('setdefclose').onclick=()=>d.close();document.getElementById('setdefcopy').onclick=e=>{navigator.clipboard&&navigator.clipboard.writeText(u.textContent);e.target.textContent='Copied'}})()</script>`;
+
 export const homePage = ({ chat, maps }) =>
   shell(
     'search.flisk.si: the web and the map in one box',
-    `<div class="home"><a class="logo" href="/">${ICON.search(40)}<b>search<span>.</span>flisk</b></a>${searchBox('', chat, true)}<div class="chips"><a class="chip" href="${esc(maps)}/">${ICON.map(16)}Maps</a><a class="chip" href="${esc(chatLink(chat, ''))}">${ICON.sparkle(16)}Advanced search</a><a class="chip" href="/?q=coffee+near+Ljubljana">${ICON.pin(16)}coffee near Ljubljana</a></div></div>${ADV_SCRIPT(chat)}`,
+    `<div class="home"><a class="logo" href="/">${ICON.search(40)}<b>search<span>.</span>flisk</b></a>${searchBox('', chat, true)}<div class="chips"><a class="chip" href="${esc(maps)}/">${ICON.map(16)}Maps</a><a class="chip" href="${esc(chatLink(chat, ''))}">${ICON.sparkle(16)}Advanced search</a><a class="chip" href="/?q=coffee+near+Ljubljana">${ICON.pin(16)}coffee near Ljubljana</a><button type="button" class="chip def" id="setdef">${ICON.search(16)}Set as default search</button></div></div>${DEFAULT_DIALOG}${ADV_SCRIPT(chat)}`,
   );
 
 const TABS = [

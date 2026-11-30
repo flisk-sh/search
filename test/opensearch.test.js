@@ -72,3 +72,13 @@ describe('pages advertise the descriptor', () => {
     expect(html).not.toContain('rel="search"');
   });
 });
+
+describe('set as default search', () => {
+  test('the home page has a button that opens the steps, with the URL to paste', async () => {
+    const html = await (await get('/')).text();
+    expect(html).toContain('id="setdef"');
+    expect(html).toContain('Set as default search');
+    expect(html).toContain('chrome://settings/searchEngines');
+    expect(html).toContain('/?q=%s');
+  });
+});
