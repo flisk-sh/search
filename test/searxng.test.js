@@ -30,6 +30,12 @@ describe('SearXNG source', () => {
     expect(call.auth).toBe(`Bearer ${TOKEN}`);
   });
 
+  test('a long natural question keeps the engine\'s results (the 60% word rule is for the closest-page sources)', async () => {
+    const hit = { title: 'Lidl - Wikipedia', url: 'https://en.wikipedia.org/wiki/Lidl', content: 'Lidl is a discount supermarket chain.' };
+    const r = await searchWeb('lidl or kruidwat buy baby small bed in nl', { fetch: fakeFetch([], { results: [hit] }), cache: null, searx: SEARX });
+    expect(r.results?.[0]).toMatchObject({ url: 'https://en.wikipedia.org/wiki/Lidl', source: 'searxng' });
+  });
+
   test('redirect stubs with no real host are dropped', async () => {
     const stub = { title: 'Alpine coaster landgraaf', url: 'http:///go/v1/AX_H', content: 'alpine coaster landgraaf' };
     const r = await searchWeb('alpine coaster landgraaf', { fetch: fakeFetch([], { results: [stub, HIT] }), cache: null, searx: SEARX });

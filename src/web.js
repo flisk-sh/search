@@ -206,11 +206,13 @@ export async function searchWeb(query, { fetch = globalThis.fetch, only = null, 
   const names = (only || Object.keys(SOURCES)).filter((n) => SOURCES[n]);
   // The page used to wait for the slowest source (arXiv or a sleeping searx: 4 to 6 s) even when the fast ones had answered in
   // half a second. Once any source has useful results, the rest get SOFT_GRACE_MS more, then the answer goes out.
-  const live = await gather(names.map((n) => SOURCES[n](q, timed(n === 'searxng' ? SEARX_TIMEOUT_MS : TIMEOUT_MS), searx).then((rs) => rs.filter((x) => x.url && x.title && relevant(q, x)).map((x) => ({ ...x, source: n }))).catch(() => [])), soft);
+  const live = await gather(names.map((n) => SOURCES[n](q, timed(n === 'searxng' ? SEARX_TIMEOUT_MS : TIMEOUT_MS), searx).then((rs) => rs.filter((x) => x.url && x.title && (n === 'searxng' || relevant(q, x))).map((x) => ({ ...x, source: n }))).catch(() => [])), soft);
   const seen = new Set();
   // Unlike chat.flisk.si, every source must be on topic here: from Cloudflare, DuckDuckGo often answers nothing, and
   // then arXiv papers matching one word ("roller coaster permutations" for "alpine coaster landgraaf") were all that was left.
-  const merged = live.flat().filter((r) => relevant(q, r) && (!CLOSEST_PAGE.has(r.source) || titled(q, r))).filter((r) => {
+  // SearXNG is a real search engine and has already ranked for the whole question, so a long natural one ("lidl or kruidvat buy
+  // baby small bed in nl") is not cut by the 60% word rule; bm25 below still drops a result with no word of the query.
+  const merged = live.flat().filter((r) => (r.source === 'searxng' || relevant(q, r)) && (!CLOSEST_PAGE.has(r.source) || titled(q, r))).filter((r) => {
     const k = sameUrl(r.url);
     if (seen.has(k)) return false;
     seen.add(k);
