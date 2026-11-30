@@ -9,6 +9,7 @@ const fake = (calls = []) => async (url) => {
   if (u.startsWith('https://library.flisk.si/')) return Response.json({ results: [{ title: 'Drag and drop', description: 'GUI gesture', url: 'https://en.wikipedia.org/wiki/Drag_and_drop', thumbnail: { src: 'https://thumb.wikimedia.org/t.gif' } }] });
   if (u.startsWith('https://videos.flisk.si/')) return Response.json({ results: [{ title: 'H5P drag and drop', channel: 'ELEA', thumbnail: 'https://sepiasearch.org/t', duration: 419, watch: 'https://videos.flisk.si/watch?id=1' }] });
   if (u.startsWith('https://games.flisk.si/')) return Response.json([{ title: 'Puzzle Drag', category: 'Puzzle', description: 'Drag pieces and drop them.', thumb: '/thumbs/p.jpg', url: 'https://games.flisk.si/p' }, { title: 'Koi Pond', category: 'Entertainment', description: 'Walk a village.', thumb: '/thumbs/k.jpg', url: 'https://k.test/' }]);
+  if (u.startsWith('https://tools.flisk.si/')) return Response.json({ items: [{ name: 'Citable', tagline: 'Can AI cite your site?', category: 'SEO', url: 'https://citable.flisk.si' }] });
   return new Response('', { status: 503 });
 };
 
@@ -19,6 +20,7 @@ describe('more sections', () => {
     expect(m.images[0]).toMatchObject({ src: 'https://upload.wikimedia.org/a.gif', title: 'Drag and drop example' });
     expect(m.library[0].url).toBe('https://en.wikipedia.org/wiki/Drag_and_drop');
     expect(m.videos[0]).toMatchObject({ duration: 419, url: 'https://videos.flisk.si/watch?id=1' });
+    expect(m.tools[0]).toMatchObject({ title: 'Citable', url: 'https://citable.flisk.si/' });
     expect(m.games.map((g) => g.title)).toEqual(['Puzzle Drag']);
     expect(m.games[0].thumb).toBe('https://games.flisk.si/thumbs/p.jpg');
   });
@@ -31,7 +33,7 @@ describe('more sections', () => {
 
   test('the results page shows the sections, and /api/search returns them', async () => {
     const page = await (await handle(new Request('https://search.flisk.si/?q=drag+and+drop'), {}, { fetch: fake(), cache: null })).text();
-    for (const s of ['aria-label="Images"', 'aria-label="Videos"', 'aria-label="Library"', 'aria-label="Games"']) expect(page).toContain(s);
+    for (const s of ['aria-label="Images"', 'aria-label="Videos"', 'aria-label="Library"', 'aria-label="Games"', 'aria-label="Tools"']) expect(page).toContain(s);
     const api = await (await handle(new Request('https://search.flisk.si/api/search?q=drag+and+drop'), {}, { fetch: fake(), cache: null })).json();
     expect(api.images).toHaveLength(1);
     expect(api.games).toHaveLength(1);

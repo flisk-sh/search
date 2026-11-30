@@ -4,7 +4,7 @@
 
 export const MORE_WAIT_MS = 2500;
 const UA = { 'user-agent': 'flisk-search/1.0 (+https://search.flisk.si)', accept: 'application/json' };
-const LIMITS = { images: 8, library: 3, videos: 4, games: 4 };
+const LIMITS = { images: 8, library: 3, videos: 4, games: 4, tools: 4 };
 
 const httpsUrl = (u, base) => {
   try {
@@ -67,11 +67,19 @@ export async function searchGames(q, fetch) {
     .slice(0, LIMITS.games);
 }
 
-const SOURCES = { images: searchImages, library: searchLibrary, videos: searchVideos, games: searchGames };
+export async function searchTools(q, fetch) {
+  const j = await getJson(fetch, `https://tools.flisk.si/api/tools?q=${encodeURIComponent(q)}`);
+  return (j?.items || [])
+    .map((x) => ({ title: clip(x.name, 80), text: clip(x.tagline || x.description, 140), category: clip(x.category, 40), url: httpsUrl(x.url) || httpsUrl(`https://tools.flisk.si/?q=${encodeURIComponent(x.name || '')}`) }))
+    .filter((x) => x.title && x.url)
+    .slice(0, LIMITS.tools);
+}
+
+const SOURCES = { images: searchImages, library: searchLibrary, videos: searchVideos, games: searchGames, tools: searchTools };
 
 // { images, library, videos, games }: each an array, empty when its source failed or did not answer in time.
 export async function searchMore(q, { fetch = globalThis.fetch, waitMs = MORE_WAIT_MS, only = null } = {}) {
-  const out = { images: [], library: [], videos: [], games: [] };
+  const out = { images: [], library: [], videos: [], games: [], tools: [] };
   if (!q) return out;
   const names = Object.keys(SOURCES).filter((n) => !only || only.includes(n));
   const ctl = new AbortController();

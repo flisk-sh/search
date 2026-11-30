@@ -66,7 +66,7 @@ async function both(q, url, deps) {
   let timedOut = false;
   const slow = new Promise((resolve) => setTimeout(() => { timedOut = true; resolve([]); }, deps.placesWaitMs ?? PLACES_WAIT_MS));
   let sources = null;
-  const emptyMore = { images: [], library: [], videos: [], games: [] };
+  const emptyMore = { images: [], library: [], videos: [], games: [], tools: [] };
   const [web, places, more] = await Promise.all([searchWeb(q, deps).then((r) => { sources = r.sources || null; return r.results || []; }), Promise.race([searchPlaces(q, { lat, lon, ...deps }).catch(() => []), slow]), searchMore(q, { fetch: deps.fetch }).catch(() => emptyMore)]);
   return { web, places, more, slow: timedOut && !places.length, sources };
 }

@@ -233,6 +233,7 @@ const moreSections = (more = {}, q = '') => {
   if (more.videos?.length) parts.push(sec(t('Videos'), `<div class="tiles">${more.videos.map((v) => `<a class="tile" href="${esc(v.url)}" rel="noopener">${v.thumb ? `<img src="${esc(v.thumb)}" alt="" loading="lazy">` : ''}<b>${esc(v.title)}</b><small>${esc([v.channel, v.duration ? mins(v.duration) : ''].filter(Boolean).join(' · '))}</small></a>`).join('')}</div>`));
   if (more.library?.length) parts.push(sec(t('Library'), more.library.map((l) => `<a class="lib" href="${esc(l.url)}" rel="noopener">${l.thumb ? `<img src="${esc(l.thumb)}" alt="" loading="lazy">` : ''}<span><b>${esc(l.title)}</b><small>${esc(l.text)}</small></span></a>`).join('')));
   if (more.games?.length) parts.push(sec(t('Games'), `<div class="tiles">${more.games.map((g) => `<a class="tile" href="${esc(g.url)}" rel="noopener">${g.thumb ? `<img src="${esc(g.thumb)}" alt="" loading="lazy">` : ''}<b>${esc(g.title)}</b><small>${esc(g.category)}</small></a>`).join('')}</div>`));
+  if (more.tools?.length) parts.push(sec(t('Tools'), more.tools.map((x) => `<a class="lib" href="${esc(x.url)}" rel="noopener"><span><b>${esc(x.title)}</b><small>${esc([x.category, x.text].filter(Boolean).join(' · '))}</small></span></a>`).join('')));
   return parts.join('');
 };
 
@@ -251,7 +252,7 @@ export function resultsPage({ q, tab, web, places, more = {}, slow = false, tile
   } else if (tabKey === 'web') {
     main = `<main class="res one"><div><p class="meta">${t.count('result', web.length)}</p>${webList}${askCard(chat, q)}</div></main>`;
   } else {
-    main = `<main class="res${places.length ? '' : ' one'}"><div>${web.length || places.length ? overviewBox(q, chat, maps) : ''}<p class="meta">${t.count('web', web.length)}${places.length ? `, ${t.count('place', places.length)}` : ''}</p>${retry}${moreSections({ images: more.images }, q)}${webList}${moreSections({ videos: more.videos, library: more.library, games: more.games }, q)}</div>${places.length ? `<aside>${placesCard({ q, places, maps, tile })}${askCard(chat, q)}</aside>` : ''}</main>`;
+    main = `<main class="res${places.length ? '' : ' one'}"><div>${web.length || places.length ? overviewBox(q, chat, maps) : ''}<p class="meta">${t.count('web', web.length)}${places.length ? `, ${t.count('place', places.length)}` : ''}</p>${retry}${moreSections({ images: more.images }, q)}${webList}${moreSections({ videos: more.videos, library: more.library, games: more.games, tools: more.tools }, q)}</div>${places.length ? `<aside>${placesCard({ q, places, maps, tile })}${askCard(chat, q)}</aside>` : ''}</main>`;
     if (!places.length) main = main.replace('</div></main>', `${askCard(chat, q)}</div></main>`);
   }
   return shell(`${q} - search.flisk.si`, `<header class="top"><a class="logo" href="/">${ICON.search(24)}<b>search<span>.</span>flisk</b></a>${searchBox(q, chat)}</header>${tabs}${main}${ADV_SCRIPT(chat)}`);
