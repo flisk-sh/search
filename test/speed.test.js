@@ -69,3 +69,24 @@ describe('places that take too long', () => {
     expect(j.places).toEqual([]);
   });
 });
+
+describe('a cold lookup that runs out of time', () => {
+  test('the results page says places are slow, with a retry link, instead of claiming nothing was found', async () => {
+    const { handle } = await import('../src/index.js');
+    const fetch = async (url) => {
+      const u = String(url);
+      if (u.includes('photon.komoot.io')) { await later(500); return Response.json({ features: [] }); }
+      return new Response('no', { status: 503 });
+    };
+    const r = await handle(new Request('https://search.flisk.si/?q=coffee+ljubljana&tab=places'), {}, { fetch, cache: null, soft: 20, placesWaitMs: 50 });
+    const h = await r.text();
+    expect(h).toContain('Places are slow to load');
+    expect(h).toContain('<a href="/?q=coffee%20ljubljana&tab=places">Try again</a>');
+    expect(h).not.toContain('No places found');
+  });
+
+  test('the wait is 4 s', async () => {
+    const { PLACES_WAIT_MS } = await import('../src/index.js');
+    expect(PLACES_WAIT_MS).toBe(4000);
+  });
+});

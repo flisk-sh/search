@@ -54,14 +54,17 @@ export const json = (data, status = 200) =>
 
 const near = (url) => ({ lat: coord(url.searchParams.get('lat'), 90), lon: coord(url.searchParams.get('lon'), 180) });
 
-export const PLACES_WAIT_MS = 2000;
+export const PLACES_WAIT_MS = 4000;
 async function both(q, url, deps) {
   const { lat, lon } = near(url);
   // Photon, when it is slow or failing, takes up to 4 s plus Nominatim's one-a-second retries, and the page used to wait for all of it
   // even when the web results were in at once. Places get PLACES_WAIT_MS; past that the page shows the web results alone.
-  const slow = new Promise((resolve) => setTimeout(() => resolve([]), deps.placesWaitMs ?? PLACES_WAIT_MS));
+  // 2 s was too short for a first-time lookup: the page came back with no places and "0 results". 4 s covers it, and a page
+  // that still ran out of time says so (slow) instead of claiming nothing was found.
+  let timedOut = false;
+  const slow = new Promise((resolve) => setTimeout(() => { timedOut = true; resolve([]); }, deps.placesWaitMs ?? PLACES_WAIT_MS));
   const [web, places] = await Promise.all([searchWeb(q, deps).then((r) => r.results || []), Promise.race([searchPlaces(q, { lat, lon, ...deps }).catch(() => []), slow])]);
-  return { web, places };
+  return { web, places, slow: timedOut && !places.length };
 }
 
 export async function handle(request, env = {}, deps = {}) {
@@ -74,15 +77,15 @@ export async function handle(request, env = {}, deps = {}) {
   switch (url.pathname) {
     case '/': {
       if (!q) return html(homePage(o), { cacheSeconds: 300 });
-      const { web, places } = await both(q, url, deps);
+      const { web, places, slow } = await both(q, url, deps);
       const tile = places[0] ? tileFor(places[0].lat, places[0].lon, 15) : null;
-      return html(resultsPage({ q, tab: url.searchParams.get('tab') || 'all', web, places, tile, ...o }));
+      return html(resultsPage({ q, tab: url.searchParams.get('tab') || 'all', web, places, slow, tile, ...o }));
     }
     case '/embed':
       return html(embedPage({ q, ...o }), { framedBy: o.maps, cacheSeconds: q ? 0 : 300 });
     case '/api/search':
       if (!q) return json({ error: 'add ?q=' }, 400);
-      return json({ q, ...(await both(q, url, deps)) });
+      { const { web, places } = await both(q, url, deps); return json({ q, web, places }); }
     case '/api/places': {
       if (!q) return json({ error: 'add ?q=' }, 400);
       return json({ q, places: await searchPlaces(q, { ...near(url), ...deps }) });

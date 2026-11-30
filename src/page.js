@@ -188,19 +188,21 @@ es.addEventListener('error',e=>{es.close();if(e.data){try{box.querySelector('.st
 if(!text){box.classList.add('err')}else{done=true;box.classList.remove('busy');draw()}});
 })();</script>`;
 
-export function resultsPage({ q, tab, web, places, tile, chat, maps }) {
+export function resultsPage({ q, tab, web, places, slow = false, tile, chat, maps }) {
   const t = TABS.some(([k]) => k === tab) ? tab : 'all';
   const tabs = `<nav class="tabs">${TABS.map(([k, label, icon]) => `<a href="/?q=${encodeURIComponent(q)}${k === 'all' ? '' : `&tab=${k}`}" class="${k === t ? 'on' : ''}">${icon}${label}</a>`).join('')}<a href="${esc(mapsSearchLink(maps, q))}">${ICON.map(16)}Maps</a><a class="adv" href="${esc(chatLink(chat, q))}">${ICON.sparkle(16)}Advanced</a></nav>`;
+  // Places ran out of time: say so, with a retry, so a cold lookup is not read as "nothing found".
+  const retry = slow ? `<p class="empty"><b>Places are slow to load.</b> <a href="/?q=${encodeURIComponent(q)}${t === 'all' ? '' : `&tab=${t}`}">Try again</a>, it is usually quick the second time.</p>` : '';
   const webList = web.length
     ? web.map(webResult).join('')
     : `<p class="empty"><b>No web results for “${esc(q)}”.</b> Try other words, or ask <a href="${esc(chatLink(chat, q))}">Advanced search</a>.</p>`;
   let main;
   if (t === 'places') {
-    main = `<main class="res one"><div>${places.length ? placesCard({ q, places, maps, tile, limit: 20 }) : `<p class="empty"><b>No places found for “${esc(q)}”.</b></p>`}</div></main>`;
+    main = `<main class="res one"><div>${places.length ? placesCard({ q, places, maps, tile, limit: 20 }) : `${retry || `<p class="empty"><b>No places found for “${esc(q)}”.</b></p>`}`}</div></main>`;
   } else if (t === 'web') {
     main = `<main class="res one"><div><p class="meta">${countOf(web.length, 'result')}</p>${webList}${askCard(chat, q)}</div></main>`;
   } else {
-    main = `<main class="res${places.length ? '' : ' one'}"><div>${web.length || places.length ? overviewBox(q, chat, maps) : ''}<p class="meta">${countOf(web.length, 'web result')}${places.length ? `, ${countOf(places.length, 'place')}` : ''}</p>${webList}</div>${places.length ? `<aside>${placesCard({ q, places, maps, tile })}${askCard(chat, q)}</aside>` : ''}</main>`;
+    main = `<main class="res${places.length ? '' : ' one'}"><div>${web.length || places.length ? overviewBox(q, chat, maps) : ''}<p class="meta">${countOf(web.length, 'web result')}${places.length ? `, ${countOf(places.length, 'place')}` : ''}</p>${retry}${webList}</div>${places.length ? `<aside>${placesCard({ q, places, maps, tile })}${askCard(chat, q)}</aside>` : ''}</main>`;
     if (!places.length) main = main.replace('</div></main>', `${askCard(chat, q)}</div></main>`);
   }
   return shell(`${q} - search.flisk.si`, `<header class="top"><a class="logo" href="/">${ICON.search(24)}<b>search<span>.</span>flisk</b></a>${searchBox(q, chat)}</header>${tabs}${main}${ADV_SCRIPT(chat)}`);
