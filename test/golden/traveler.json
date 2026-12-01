@@ -1,0 +1,101 @@
+{
+  "persona": "traveler",
+  "queries": [
+    {
+      "q": "eurostar official site",
+      "intent": "navigational",
+      "expectHosts": ["eurostar.com"],
+      "banHosts": [],
+      "places": false,
+      "notes": "Easy. Brand navigation; official domain eurostar.com is well known."
+    },
+    {
+      "q": "Louvre Museum opening hours",
+      "intent": "place",
+      "expectHosts": ["louvre.fr"],
+      "banHosts": [],
+      "places": true,
+      "notes": "Easy. Known landmark with an official site; places panel should show the museum."
+    },
+    {
+      "q": "Amtrak Acela schedule",
+      "intent": "navigational",
+      "expectHosts": ["amtrak.com"],
+      "banHosts": [],
+      "places": false,
+      "notes": "Easy. Official operator domain amtrak.com; timetable question, no place panel expected."
+    },
+    {
+      "q": "things to see in Lisbon",
+      "intent": "place",
+      "expectHosts": [],
+      "banHosts": [],
+      "places": true,
+      "notes": "Easy. Broad attractions query; no official host asserted, so expectHosts is empty. Places panel should list sights in Lisbon."
+    },
+    {
+      "q": "how do I get from Heathrow to central London by train",
+      "intent": "how-to",
+      "expectHosts": [],
+      "banHosts": [],
+      "places": true,
+      "notes": "Medium. Route question; expectHosts left empty because the exact official transit host is not asserted. Places panel should show Heathrow and London stations."
+    },
+    {
+      "q": "hotels near Frankfurt airport",
+      "intent": "place",
+      "expectHosts": [],
+      "banHosts": [],
+      "places": true,
+      "notes": "Medium. Hotel-near-airport intent; no single official host, so expectHosts is empty. Places panel expected with hotels."
+    },
+    {
+      "q": "Eurail pass which one covers Germany and France",
+      "intent": "how-to",
+      "expectHosts": ["eurail.com"],
+      "banHosts": [],
+      "places": false,
+      "notes": "Medium. Pass comparison; official Eurail site eurail.com is expected in the top 3."
+    },
+    {
+      "q": "what is a shinkansen",
+      "intent": "concept",
+      "expectHosts": ["en.wikipedia.org"],
+      "banHosts": [],
+      "places": false,
+      "notes": "Medium. Concept definition; English Wikipedia is the expected reference."
+    },
+    {
+      "q": "day trips from Florence by train",
+      "intent": "place",
+      "expectHosts": [],
+      "banHosts": [],
+      "places": true,
+      "notes": "Medium. Day-trip ideas with train framing; no official host asserted. Places panel expected with Florence-area towns."
+    },
+    {
+      "q": "gare de Lyon horaires",
+      "intent": "local-language",
+      "expectHosts": [],
+      "banHosts": [],
+      "places": true,
+      "notes": "Hard. French-language station timetable query; the page should be in French and the places panel should show Gare de Lyon. No host asserted."
+    },
+    {
+      "q": "Eurostar service disruption this week",
+      "intent": "news",
+      "expectHosts": [],
+      "banHosts": [],
+      "places": false,
+      "notes": "Hard. Time-sensitive news query; results must be recent and not stale. No host asserted, so expectHosts is empty."
+    },
+    {
+      "q": "is Gare du Nord connected to CDG airport by RER B",
+      "intent": "how-to",
+      "expectHosts": [],
+      "banHosts": [],
+      "places": true,
+      "notes": "Hard. Multi-entity transit question with airport and station names; no host asserted. Places panel should show Gare du Nord and the airport."
+    }
+  ]
+}

@@ -1,0 +1,101 @@
+{
+  "persona": "non-english",
+  "queries": [
+    {
+      "q": "recept za potico",
+      "intent": "how-to",
+      "expectHosts": [],
+      "banHosts": [],
+      "places": false,
+      "notes": "Easy. Slovenian recipe. No confident recipe host known, so expectHosts left empty. Expect Slovenian-language recipe pages."
+    },
+    {
+      "q": "wetter wien",
+      "intent": "place",
+      "expectHosts": [],
+      "banHosts": [],
+      "places": true,
+      "notes": "Easy. German weather for Vienna. No confident weather host known, so expectHosts left empty. Places panel should show Vienna."
+    },
+    {
+      "q": "Wikipedia Berlin",
+      "intent": "navigational",
+      "expectHosts": ["de.wikipedia.org"],
+      "banHosts": [],
+      "places": false,
+      "notes": "Easy. Navigational to the German Wikipedia article on Berlin."
+    },
+    {
+      "q": "Ljubljana",
+      "intent": "place",
+      "expectHosts": ["sl.wikipedia.org"],
+      "banHosts": [],
+      "places": true,
+      "notes": "Easy. Slovenian place name. Expect the Slovenian Wikipedia article in the top 3 and a non-empty places panel."
+    },
+    {
+      "q": "погода Харків",
+      "intent": "local-language",
+      "expectHosts": [],
+      "banHosts": [],
+      "places": true,
+      "notes": "Medium. Ukrainian weather for Kharkiv. No confident weather host known, so expectHosts left empty. Results should be in Ukrainian, not Russian."
+    },
+    {
+      "q": "qué es la inflación en España",
+      "intent": "concept",
+      "expectHosts": ["es.wikipedia.org"],
+      "banHosts": [],
+      "places": false,
+      "notes": "Medium. Spanish concept question. Expect Spanish-language explanation; Spanish Wikipedia is a reasonable anchor."
+    },
+    {
+      "q": "novice danes Slovenija",
+      "intent": "news",
+      "expectHosts": [],
+      "banHosts": [],
+      "places": false,
+      "notes": "Medium. Slovenian news today. No confident news host known, so expectHosts left empty. Results should be recent and in Slovenian."
+    },
+    {
+      "q": "cómo instalar Python en Windows",
+      "intent": "install-docs",
+      "expectHosts": ["docs.python.org"],
+      "banHosts": [],
+      "places": false,
+      "notes": "Medium. Spanish install question. Official Python docs should appear in the top 3; Spanish-language pages are also acceptable."
+    },
+    {
+      "q": "zdravnik Ljubljana Bežigrad",
+      "intent": "place",
+      "expectHosts": [],
+      "banHosts": [],
+      "places": true,
+      "notes": "Medium. Local doctor search in a Ljubljana district. No confident directory host known, so expectHosts left empty. Places panel should be non-empty and inside Ljubljana."
+    },
+    {
+      "q": "Kaufvertrag Muster Wohnung Österreich",
+      "intent": "concept",
+      "expectHosts": [],
+      "banHosts": [],
+      "places": false,
+      "notes": "Hard. German lease or purchase contract template for an Austrian flat. Legal-domain wording; no confident host known, so expectHosts left empty. Results should be Austrian German, not German-law templates only."
+    },
+    {
+      "q": "як оплатити податки онлайн Україна",
+      "intent": "how-to",
+      "expectHosts": [],
+      "banHosts": [],
+      "places": false,
+      "notes": "Hard. Ukrainian how-to for paying taxes online. Government host unknown with confidence, so expectHosts left empty. Results should be Ukrainian and current."
+    },
+    {
+      "q": "ideja za poročno darilo kaj kupiti",
+      "intent": "product",
+      "expectHosts": [],
+      "banHosts": [],
+      "places": false,
+      "notes": "Hard. Slovenian gift-idea query with a vague intent and no entity. No host expectation; judged on language match and product relevance."
+    }
+  ]
+}

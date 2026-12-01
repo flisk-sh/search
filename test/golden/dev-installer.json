@@ -1,0 +1,101 @@
+{
+  "persona": "dev-installer",
+  "queries": [
+    {
+      "q": "kiro amazon install",
+      "intent": "install-docs",
+      "expectHosts": ["kiro.dev"],
+      "banHosts": ["kiro7.com"],
+      "places": false,
+      "notes": "Easy. Brand plus install. Official host per the task brief; kiro7.com is a look-alike to ban. Host suffix kiro.dev not independently verified by this author."
+    },
+    {
+      "q": "install bun on windows",
+      "intent": "install-docs",
+      "expectHosts": ["bun.sh", "bun.com"],
+      "banHosts": ["softpedia.com"],
+      "places": false,
+      "notes": "Easy. Official Bun install page for Windows. Both bun.sh and bun.com accepted since Bun's docs have moved between them."
+    },
+    {
+      "q": "node.js lts download",
+      "intent": "navigational",
+      "expectHosts": ["nodejs.org"],
+      "banHosts": ["softpedia.com"],
+      "places": false,
+      "notes": "Easy. Official Node.js download page is nodejs.org."
+    },
+    {
+      "q": "git for windows install",
+      "intent": "install-docs",
+      "expectHosts": ["git-scm.com"],
+      "banHosts": ["softpedia.com"],
+      "places": false,
+      "notes": "Easy. Official Git for Windows installer lives on git-scm.com."
+    },
+    {
+      "q": "wrangler deploy dry run",
+      "intent": "how-to",
+      "expectHosts": ["developers.cloudflare.com"],
+      "banHosts": [],
+      "places": false,
+      "notes": "Medium. Expects the Wrangler CLI docs for the dry-run deploy flag. banHosts left empty; no confident look-alike known."
+    },
+    {
+      "q": "uv python install",
+      "intent": "install-docs",
+      "expectHosts": ["docs.astral.sh", "astral.sh"],
+      "banHosts": [],
+      "places": false,
+      "notes": "Medium. Astral's uv docs cover installing Python via uv. Query is terse and may also match generic Python install pages."
+    },
+    {
+      "q": "rustup install stable toolchain",
+      "intent": "how-to",
+      "expectHosts": ["rustup.rs", "rust-lang.org"],
+      "banHosts": [],
+      "places": false,
+      "notes": "Medium. Official rustup and Rust docs. banHosts left empty."
+    },
+    {
+      "q": "docker desktop install on mac",
+      "intent": "install-docs",
+      "expectHosts": ["docs.docker.com", "docker.com"],
+      "banHosts": ["softpedia.com"],
+      "places": false,
+      "notes": "Medium. Official Docker install docs for macOS. Hard to tell apart from third-party guides, so the ban is limited to a known aggregator."
+    },
+    {
+      "q": "python install windows",
+      "intent": "install-docs",
+      "expectHosts": ["python.org"],
+      "banHosts": ["softpedia.com"],
+      "places": false,
+      "notes": "Medium. Official CPython Windows downloads on python.org. Generic query, so many blog guides compete."
+    },
+    {
+      "q": "gh cli auth login over ssh",
+      "intent": "how-to",
+      "expectHosts": ["cli.github.com", "github.com"],
+      "banHosts": [],
+      "places": false,
+      "notes": "Hard. Needs the GitHub CLI manual or docs for the SSH login flow. github.com suffix also covers docs.github.com and the cli/cli repo."
+    },
+    {
+      "q": "terraform init backend s3",
+      "intent": "concept",
+      "expectHosts": ["developer.hashicorp.com"],
+      "banHosts": [],
+      "places": false,
+      "notes": "Hard. Terraform backend configuration reference on HashiCorp's developer site. Mixed keywords, so the top 3 can drift to AWS blog posts."
+    },
+    {
+      "q": "установить node.js на windows",
+      "intent": "local-language",
+      "expectHosts": ["nodejs.org"],
+      "banHosts": ["softpedia.com"],
+      "places": false,
+      "notes": "Hard. Russian-language query for the Node.js Windows install. The official nodejs.org page is expected even though the query is not in English."
+    }
+  ]
+}

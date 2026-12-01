@@ -1,0 +1,101 @@
+{
+  "persona": "agent-caller",
+  "queries": [
+    {
+      "q": "flisk up",
+      "intent": "product",
+      "expectHosts": ["flisk.si"],
+      "banHosts": [],
+      "places": false,
+      "notes": "Easy. Exact product command; official host flisk.si, used by the repo's own chat and pages domains."
+    },
+    {
+      "q": "python venv",
+      "intent": "install-docs",
+      "expectHosts": ["docs.python.org"],
+      "banHosts": [],
+      "places": false,
+      "notes": "Easy. Standard stdlib docs; docs.python.org is the official reference."
+    },
+    {
+      "q": "node 22 lts download",
+      "intent": "install-docs",
+      "expectHosts": ["nodejs.org"],
+      "banHosts": [],
+      "places": false,
+      "notes": "Easy. Official download page is nodejs.org; version term should match the LTS line."
+    },
+    {
+      "q": "docker install ubuntu",
+      "intent": "install-docs",
+      "expectHosts": ["docs.docker.com"],
+      "banHosts": [],
+      "places": false,
+      "notes": "Easy. Official Docker Engine install docs live on docs.docker.com."
+    },
+    {
+      "q": "ECONNRESET cloudflare workers",
+      "intent": "concept",
+      "expectHosts": ["developers.cloudflare.com"],
+      "banHosts": [],
+      "places": false,
+      "notes": "Medium. Exact error string plus product name; expect Cloudflare developer docs or a troubleshooting page in the top 3."
+    },
+    {
+      "q": "claude code hooks",
+      "intent": "how-to",
+      "expectHosts": [],
+      "banHosts": [],
+      "places": false,
+      "notes": "Medium. Product feature query; official host not asserted with confidence, so expectHosts is empty. Check that the official Claude Code docs rank in the top 3 once a host is confirmed."
+    },
+    {
+      "q": "github actions cache key",
+      "intent": "how-to",
+      "expectHosts": ["docs.github.com"],
+      "banHosts": [],
+      "places": false,
+      "notes": "Medium. Official GitHub Actions cache docs are on docs.github.com."
+    },
+    {
+      "q": "bun test watch mode",
+      "intent": "how-to",
+      "expectHosts": ["bun.sh"],
+      "banHosts": [],
+      "places": false,
+      "notes": "Medium. Bun test CLI docs; bun.sh is the official domain, though docs paths may have moved, so match on host only."
+    },
+    {
+      "q": "pharmacy open now Lviv",
+      "intent": "place",
+      "expectHosts": [],
+      "banHosts": [],
+      "places": true,
+      "notes": "Medium. Local place query with a time constraint; no official host asserted. Places panel should list pharmacies in Lviv with opening hours where available."
+    },
+    {
+      "q": "ErrImagePull back-off pulling image",
+      "intent": "how-to",
+      "expectHosts": ["kubernetes.io"],
+      "banHosts": [],
+      "places": false,
+      "notes": "Hard. Exact Kubernetes error string in quotes-free form; the official kubernetes.io troubleshooting page is the target, but the match may be indirect."
+    },
+    {
+      "q": "як встановити docker на ubuntu",
+      "intent": "local-language",
+      "expectHosts": ["docs.docker.com"],
+      "banHosts": [],
+      "places": false,
+      "notes": "Hard. Ukrainian-language install query; the official English Docker docs are still the expected host, so localized results may need to be accepted by path, not host."
+    },
+    {
+      "q": "node.js 24 release notes",
+      "intent": "news",
+      "expectHosts": ["nodejs.org"],
+      "banHosts": [],
+      "places": false,
+      "notes": "Hard. Recent release news; the official nodejs.org release post should appear in the top 3, but freshness depends on the index date."
+    }
+  ]
+}

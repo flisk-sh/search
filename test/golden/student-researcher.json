@@ -1,0 +1,101 @@
+{
+  "persona": "student-researcher",
+  "queries": [
+    {
+      "q": "how does bm25 work",
+      "intent": "concept",
+      "expectHosts": ["wikipedia.org"],
+      "banHosts": [],
+      "places": false,
+      "notes": "Easy. Wikipedia has an Okapi BM25 article. No banHosts listed because no spam domain is known with confidence."
+    },
+    {
+      "q": "transformer attention explained",
+      "intent": "concept",
+      "expectHosts": ["arxiv.org", "jalammar.github.io"],
+      "banHosts": [],
+      "places": false,
+      "notes": "Easy. Attention Is All You Need is on arxiv.org; The Illustrated Transformer is on jalammar.github.io. Either satisfies the top-3 check."
+    },
+    {
+      "q": "what is a p-value",
+      "intent": "concept",
+      "expectHosts": ["wikipedia.org"],
+      "banHosts": [],
+      "places": false,
+      "notes": "Easy. Wikipedia P-value article. Statistics explainers from university sites would also be acceptable, but the check uses Wikipedia only."
+    },
+    {
+      "q": "install numpy",
+      "intent": "install-docs",
+      "expectHosts": ["numpy.org"],
+      "banHosts": [],
+      "places": false,
+      "notes": "Easy. Official NumPy site, numpy.org, has the install guide. Pip-based results from pypi.org are also valid but not required."
+    },
+    {
+      "q": "how to create a python virtual environment with venv",
+      "intent": "how-to",
+      "expectHosts": ["docs.python.org"],
+      "banHosts": [],
+      "places": false,
+      "notes": "Medium. Official Python documentation covers venv. Tutorial sites may outrank it, so the top-3 check is the test."
+    },
+    {
+      "q": "git rebase vs merge",
+      "intent": "concept",
+      "expectHosts": ["git-scm.com"],
+      "banHosts": [],
+      "places": false,
+      "notes": "Medium. Pro Git book on git-scm.com covers rebase and merge. Intent is concept, though the query is comparative."
+    },
+    {
+      "q": "mit libraries hours",
+      "intent": "navigational",
+      "expectHosts": ["libraries.mit.edu"],
+      "banHosts": [],
+      "places": false,
+      "notes": "Medium. Navigational query for the MIT Libraries site. Hours pages change, so this checks host, not content."
+    },
+    {
+      "q": "public library reading room in Cambridge MA",
+      "intent": "place",
+      "expectHosts": [],
+      "banHosts": [],
+      "places": true,
+      "notes": "Medium. Place query, so the places panel should show results. Expected web host left empty because no official city or library domain is known with confidence."
+    },
+    {
+      "q": "zotero reference manager",
+      "intent": "product",
+      "expectHosts": ["zotero.org"],
+      "banHosts": [],
+      "places": false,
+      "notes": "Medium. Official Zotero site is zotero.org. Students search this tool often while managing citations for papers."
+    },
+    {
+      "q": "kolmogorov complexity intuition",
+      "intent": "concept",
+      "expectHosts": ["wikipedia.org"],
+      "banHosts": [],
+      "places": false,
+      "notes": "Hard. Requires a concept that is abstract and math-heavy. Wikipedia is the expected reference host, though a university lecture page would also be a good result."
+    },
+    {
+      "q": "cs231n backpropagation lecture notes",
+      "intent": "concept",
+      "expectHosts": ["cs231n.github.io"],
+      "banHosts": [],
+      "places": false,
+      "notes": "Hard. Stanford CS231n course notes are hosted at cs231n.github.io. The query is specific, so the test is whether the course notes rank above course-selling pages."
+    },
+    {
+      "q": "álgebra lineal apuntes universidad",
+      "intent": "local-language",
+      "expectHosts": [],
+      "banHosts": [],
+      "places": false,
+      "notes": "Hard. Spanish query for linear algebra university notes. No expected host is set because no official university domain is known with confidence; this entry checks that results are in Spanish."
+    }
+  ]
+}

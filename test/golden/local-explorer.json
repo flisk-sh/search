@@ -1,0 +1,101 @@
+{
+  "persona": "local-explorer",
+  "queries": [
+    {
+      "q": "coffee shops in Ljubljana",
+      "intent": "place",
+      "expectHosts": [],
+      "banHosts": ["prague.eu"],
+      "places": true,
+      "notes": "Easy. Places panel should list Ljubljana cafes. No confident official host for a cafe list, so expectHosts is empty."
+    },
+    {
+      "q": "Ljubljana Castle",
+      "intent": "concept",
+      "expectHosts": ["en.wikipedia.org"],
+      "banHosts": ["prague.eu"],
+      "places": false,
+      "notes": "Easy. Encyclopedic result about the Ljubljana landmark, not a Prague castle."
+    },
+    {
+      "q": "pharmacy near Maribor",
+      "intent": "place",
+      "expectHosts": [],
+      "banHosts": ["prague.eu", "ljubljana.si"],
+      "places": true,
+      "notes": "Easy. Places panel should show pharmacies in Maribor. No confident official host for pharmacy listings, so expectHosts is empty."
+    },
+    {
+      "q": "Ljubljana city",
+      "intent": "navigational",
+      "expectHosts": ["ljubljana.si"],
+      "banHosts": ["prague.eu"],
+      "places": false,
+      "notes": "Easy. Municipality site should rank in the top 3."
+    },
+    {
+      "q": "playground in Prague 2",
+      "intent": "place",
+      "expectHosts": [],
+      "banHosts": ["ljubljana.si"],
+      "places": true,
+      "notes": "Medium. District-level query; places should be in Prague 2, not a same-named district elsewhere. No confident official host, so expectHosts is empty."
+    },
+    {
+      "q": "Prague public swimming pool opening hours",
+      "intent": "place",
+      "expectHosts": [],
+      "banHosts": ["ljubljana.si"],
+      "places": true,
+      "notes": "Medium. Needs both places panel and web results about Prague pools. Opening hours change, so no host is pinned."
+    },
+    {
+      "q": "zwembad Landgraaf",
+      "intent": "local-language",
+      "expectHosts": [],
+      "banHosts": ["prague.eu", "ljubljana.si"],
+      "places": true,
+      "notes": "Medium. Dutch query for a swimming pool in Landgraaf. Web results should stay in the Netherlands and Landgraaf, not another country. No confident official host."
+    },
+    {
+      "q": "how to pay for parking in Ljubljana",
+      "intent": "how-to",
+      "expectHosts": [],
+      "banHosts": ["prague.eu"],
+      "places": false,
+      "notes": "Medium. How-to answer about Ljubljana parking payment (for example a municipal parking page). No confident official host, so expectHosts is empty."
+    },
+    {
+      "q": "Prague tram ticket how to buy",
+      "intent": "how-to",
+      "expectHosts": ["dpp.cz"],
+      "banHosts": ["ljubljana.si"],
+      "places": false,
+      "notes": "Medium. Prague public transport operator DPP (dpp.cz) should appear in the top 3 web results."
+    },
+    {
+      "q": "best coffee near Ljubljana train station",
+      "intent": "place",
+      "expectHosts": [],
+      "banHosts": ["prague.eu"],
+      "places": true,
+      "notes": "Hard. Proximity to a named landmark; the places panel must be near the Ljubljana station, not only city-wide. No confident official host."
+    },
+    {
+      "q": "pharmacy open now Landgraaf",
+      "intent": "place",
+      "expectHosts": [],
+      "banHosts": ["ljubljana.si", "prague.eu"],
+      "places": true,
+      "notes": "Hard. Time-sensitive open-now filter on a small Dutch town. Results should be Landgraaf or nearby, and not a different Landgraaf-like name. No confident official host."
+    },
+    {
+      "q": "kje je najbližja lekarna v Mariboru",
+      "intent": "local-language",
+      "expectHosts": [],
+      "banHosts": ["prague.eu"],
+      "places": true,
+      "notes": "Hard. Slovenian phrasing ('where is the nearest pharmacy in Maribor'). Places should be in Maribor, and web results should be in Slovenian or about Maribor. No confident official host."
+    }
+  ]
+}

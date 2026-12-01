@@ -1,0 +1,101 @@
+{
+  "persona": "news-follower",
+  "queries": [
+    {
+      "q": "bun release notes",
+      "intent": "news",
+      "expectHosts": ["bun.sh", "github.com"],
+      "banHosts": [],
+      "places": false,
+      "notes": "Easy. Official Bun release notes on bun.sh or the oven-sh/bun GitHub releases page."
+    },
+    {
+      "q": "cloudflare status",
+      "intent": "navigational",
+      "expectHosts": ["cloudflarestatus.com"],
+      "banHosts": [],
+      "places": false,
+      "notes": "Easy. Cloudflare's own status page. Lookalike status sites should not rank above it."
+    },
+    {
+      "q": "github status",
+      "intent": "navigational",
+      "expectHosts": ["githubstatus.com"],
+      "banHosts": [],
+      "places": false,
+      "notes": "Easy. GitHub's official status page."
+    },
+    {
+      "q": "nodejs latest release",
+      "intent": "news",
+      "expectHosts": ["nodejs.org"],
+      "banHosts": [],
+      "places": false,
+      "notes": "Easy. Node.js official release announcements on nodejs.org."
+    },
+    {
+      "q": "latest bun release",
+      "intent": "news",
+      "expectHosts": ["bun.sh", "github.com"],
+      "banHosts": [],
+      "places": false,
+      "notes": "Medium. Needs recency: the newest Bun release, not an older one. Official sources only."
+    },
+    {
+      "q": "cloudflare outage",
+      "intent": "news",
+      "expectHosts": ["cloudflarestatus.com", "blog.cloudflare.com"],
+      "banHosts": [],
+      "places": false,
+      "notes": "Medium. Expect the status page or an official Cloudflare post-mortem; recency matters."
+    },
+    {
+      "q": "python 3.13 release notes",
+      "intent": "news",
+      "expectHosts": ["python.org"],
+      "banHosts": [],
+      "places": false,
+      "notes": "Medium. Official Python 3.13 release notes on python.org."
+    },
+    {
+      "q": "kubernetes 1.32 changelog",
+      "intent": "news",
+      "expectHosts": ["kubernetes.io", "github.com"],
+      "banHosts": [],
+      "places": false,
+      "notes": "Medium. Official Kubernetes release notes or changelog on kubernetes.io or the kubernetes/kubernetes GitHub repo."
+    },
+    {
+      "q": "rust 1.85 release announcement",
+      "intent": "news",
+      "expectHosts": ["blog.rust-lang.org"],
+      "banHosts": [],
+      "places": false,
+      "notes": "Medium. Official Rust release announcement on the Rust blog."
+    },
+    {
+      "q": "what changed in next.js this week",
+      "intent": "news",
+      "expectHosts": ["nextjs.org", "github.com"],
+      "banHosts": [],
+      "places": false,
+      "notes": "Hard. Vague time window with no version; the engine must infer recency. Official Next.js blog or GitHub releases expected."
+    },
+    {
+      "q": "docker desktop security advisory",
+      "intent": "news",
+      "expectHosts": [],
+      "banHosts": [],
+      "places": false,
+      "notes": "Hard. Left expectHosts empty because the exact official advisory host is not known with confidence; review before use."
+    },
+    {
+      "q": "go 1.24 release",
+      "intent": "news",
+      "expectHosts": ["go.dev"],
+      "banHosts": [],
+      "places": false,
+      "notes": "Hard. Official Go release announcement on go.dev; many mirror and aggregator pages compete with it."
+    }
+  ]
+}
