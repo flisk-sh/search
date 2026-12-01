@@ -5,6 +5,9 @@
 //   3. the answer is kept for an hour in the Cache API (free, no database, no KV), so a repeated question costs nothing.
 // Serverless and free-plan friendly: no D1, no KV writes, no hosted service.
 
+import { topicWords } from './words.js';
+import { lookupProducts } from './ranker.js';
+
 export const MAX_RESULTS = 8;
 export const MAX_QUERY = 200;
 
@@ -44,9 +47,6 @@ export function parseDuckDuckGo(html) {
   return out;
 }
 
-// Words that say nothing about the topic ("latest", "how", "the"): they never count as a match.
-const GENERIC = new Set('the and for with from about what who whom when where why how which that this are was were has have had can will would should could does did into over latest new newest best top news today now current recent in at on of to by near nearby around me my'.split(' '));
-const topicWords = (q) => [...new Set(String(q).toLowerCase().match(/[\p{L}\p{N}]{2,}/gu) || [])].filter((w) => !GENERIC.has(w));
 
 // Sources that answer with their closest page rather than a search of the web: Wikipedia matches words anywhere in a
 // long article, so "coffee near Ljubljana" brought back "Brussels Airport" (a Starbucks by the check-in desks). From
@@ -119,6 +119,8 @@ const SOURCES = {
       snippet: text(/<summary>([\s\S]*?)<\/summary>/.exec(m[1])?.[1], 300),
     }));
   },
+  // Products from ranker.flisk.si: the homepage and the GitHub repo of a tool named by a word of the question (see ranker.js).
+  ranker: async (q, fetch) => lookupProducts(q, { fetch }),
   duckduckgo: async (q, fetch) => {
     const r = await fetch(`https://html.duckduckgo.com/html/?q=${encodeURIComponent(q)}`, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; flisk-search)' } });
     // 202 is DuckDuckGo's bot challenge page: a failure, not "no results".
@@ -126,10 +128,11 @@ const SOURCES = {
   },
 };
 // A small prior for how much to trust a source when two results score the same.
-const PRIOR = { searxng: 0.5, wikipedia: 0.3, github: 0.1, stackoverflow: 0.1, hackernews: 0, arxiv: 0, duckduckgo: 0.4 };
+const PRIOR = { searxng: 0.5, wikipedia: 0.3, github: 0.1, stackoverflow: 0.1, hackernews: 0, arxiv: 0, duckduckgo: 0.4, ranker: 0.8 };
 
 // Real search engines: they rank for the question themselves, so their results skip the word-match filter.
-const TRUSTED = new Set(['searxng', 'duckduckgo']);
+// The ranker is trusted too: it matched each product by its exact name (see ranker.js), not by a word of the text.
+const TRUSTED = new Set(['searxng', 'duckduckgo', 'ranker']);
 
 const tokens = (s) => String(s ?? '').toLowerCase().match(/[\p{L}\p{N}]{2,}/gu) || [];
 
@@ -191,7 +194,8 @@ export function bm25Rank(query, docs) {
       // A page naming only one word of a three-word question ("kiro" in KIRO-TV for "kiro amazon install") is a weak
       // answer: scale by the share of the question's words it covers.
       const have = new Set(bags[i]);
-      const cover = coverage(query, have);
+      // A ranker product matched by its exact name already covers the question's topic: its coverage is 1.
+      const cover = d.source === 'ranker' ? 1 : coverage(query, have);
       return { ...d, score: score ? (score + (PRIOR[d.source] || 0)) * cover * official(query, d.url) : 0 };
     })
     .filter((d) => d.score > 0)
@@ -272,7 +276,8 @@ export async function searchWeb(query, { fetch = globalThis.fetch, only = null, 
     return kept;
   }).catch((e) => { report[tag] = { error: String(e?.name || e).slice(0, 60) }; return []; });
   const jobs = names.map((n) => run(n, eq, n));
-  for (const n of bq ? names.filter((x) => TRUSTED.has(x)) : []) jobs.push(run(n, bq, `${n}:brand`));
+  // The brand question ("kiro official site") finds nothing new for the ranker: it matches by the brand word, which is already in q.
+  for (const n of bq ? names.filter((x) => TRUSTED.has(x) && x !== 'ranker') : []) jobs.push(run(n, bq, `${n}:brand`));
   const live = await gather(jobs, soft, gateIdx, SEARX_GATE_MS);
   const seen = new Set();
   // Unlike chat.flisk.si, every source must be on topic here: from Cloudflare, DuckDuckGo often answers nothing, and
