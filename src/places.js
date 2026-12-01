@@ -311,6 +311,12 @@ export async function searchPlaces(q, { lat = null, lon = null, limit = MAX_PLAC
       }
     }
   }
+  // A question of three or more words that is not "X near Y" is rarely a place ("kiro amazon install"): keep only places
+  // whose name or kind holds most of its words, so a locker called "Amazon" does not stand for the whole question.
+  const ws = (words.toLowerCase().match(/[\p{L}\p{N}]{2,}/gu) || []).filter((w) => !FILLER.has(w));
+  if (!ar && ws.length >= 3) {
+    return ranked.filter((p) => { const h = `${p.name} ${p.kind}`.toLowerCase(); return ws.filter((w) => h.includes(w)).length >= Math.ceil(ws.length * 0.6); }).map(publicPlace);
+  }
   return ranked.map(publicPlace);
 }
 

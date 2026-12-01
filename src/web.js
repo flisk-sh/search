@@ -152,7 +152,11 @@ export function bm25Rank(query, docs) {
         const idf = Math.log(1 + (docs.length - n + 0.5) / (n + 0.5));
         score += idf * ((f * (k1 + 1)) / (f + k1 * (1 - b + (b * bags[i].length) / avg)));
       }
-      return { ...d, score: score ? score + (PRIOR[d.source] || 0) : 0 };
+      // A page naming only one word of a three-word question ("kiro" in KIRO-TV for "kiro amazon install") is a weak
+      // answer: scale by the share of the question's words it covers.
+      const have = new Set(bags[i]);
+      const cover = q.filter((w) => have.has(w)).length / q.length;
+      return { ...d, score: score ? (score + (PRIOR[d.source] || 0)) * cover : 0 };
     })
     .filter((d) => d.score > 0)
     .sort((x, y) => y.score - x.score);
