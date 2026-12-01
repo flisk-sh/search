@@ -31,3 +31,11 @@ test('Images, Library, Videos and Games are tabs, each showing only its own sect
   expect(html).toContain('Kiro install');
   expect(html).not.toContain('https://l.test/1');
 });
+
+test('the product\'s own docs host beats news that only shares the word', () => {
+  const docs = [
+    { title: 'KIRO 7 News install the app', snippet: 'kiro amazon install news', url: 'https://www.kiro7.com/', source: 'searxng' },
+    { title: 'Kiro docs: install the CLI', snippet: 'install kiro on Amazon Linux', url: 'https://docs.kiro.dev/cli/installation', source: 'searxng' },
+  ];
+  expect(bm25Rank('kiro amazon install', docs)[0].url).toBe('https://docs.kiro.dev/cli/installation');
+});

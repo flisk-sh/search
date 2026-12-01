@@ -140,6 +140,22 @@ const coverage = (query, have) => {
 };
 export const covers = (q, r) => coverage(q, new Set(tokens(`${r.title} ${r.snippet}`)));
 
+// The product's own site answers an install or setup question best. A host with a query word as a whole label (docs.kiro.dev
+// for "kiro", github.com/kirodotdev is not one) counts as the brand's own; on a docs-style host or path, and when the
+// question asks to install or set something up, it counts more. kiro7.com is not kiro: whole labels only.
+const HOW = new Set('install installation setup configure download docs documentation guide tutorial cli'.split(' '));
+export function official(query, url) {
+  let u;
+  try { u = new URL(url); } catch { return 1; }
+  const words = topicWords(query).filter((w) => w.length >= 3 && !HOW.has(w));
+  const labels = u.hostname.toLowerCase().replace(/^www\./, '').split('.');
+  const own = words.some((w) => labels.includes(w));
+  if (!own) return 1;
+  const wantsDocs = tokens(query).some((w) => HOW.has(w));
+  const isDocs = labels[0] === 'docs' || /^\/(docs?|documentation|guide|install)/i.test(u.pathname);
+  return wantsDocs && isDocs ? 3 : wantsDocs ? 1.8 : 1.5;
+}
+
 // bm25 over the candidate set (title counts three times). Documents with no query word at all score 0 and are dropped.
 export function bm25Rank(query, docs) {
   const q = [...new Set(tokens(query))];
@@ -163,7 +179,7 @@ export function bm25Rank(query, docs) {
       // answer: scale by the share of the question's words it covers.
       const have = new Set(bags[i]);
       const cover = coverage(query, have);
-      return { ...d, score: score ? (score + (PRIOR[d.source] || 0)) * cover : 0 };
+      return { ...d, score: score ? (score + (PRIOR[d.source] || 0)) * cover * official(query, d.url) : 0 };
     })
     .filter((d) => d.score > 0)
     .sort((x, y) => y.score - x.score);
