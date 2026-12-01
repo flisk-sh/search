@@ -174,7 +174,7 @@ const sameUrl = (u) => String(u).toLowerCase().replace(/^https?:\/\/(www\.)?/, '
 
 // ---- cache: the Cache API of the Worker's data centre (free, no binding, nothing to create) ----
 const CACHE_SECONDS = 3600;
-const cacheKey = (q) => new Request(`https://search.flisk.si/cache/web/v3?q=${encodeURIComponent(q.toLowerCase())}`);
+const cacheKey = (q) => new Request(`https://search.flisk.si/cache/web/v4?q=${encodeURIComponent(q.toLowerCase())}`);
 async function cacheGet(cache, q) {
   try {
     const hit = await cache?.match(cacheKey(q));

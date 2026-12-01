@@ -33,11 +33,17 @@ export async function searchImages(q, fetch) {
     .slice(0, LIMITS.images);
 }
 
+import { covers } from './web.js';
+// "Kiro Linux" (a video) and "Katie Wilson, mayor of Seattle" matched one word of "kiro amazon install". On a question of
+// two or more topic words a side result must hold at least 60% of them in its title and text.
+const onTopic = (q) => (x) => covers(q, { title: x.title, snippet: x.text || x.channel || '' }) >= 0.6;
+
 export async function searchLibrary(q, fetch) {
   const j = await getJson(fetch, `https://library.flisk.si/api/search?q=${encodeURIComponent(q)}`);
   return (j?.results || [])
     .map((x) => ({ title: clip(x.title, 100), text: clip(x.description || x.extract, 160), url: httpsUrl(x.url), thumb: httpsUrl(x.thumbnail?.src) }))
     .filter((x) => x.title && x.url)
+    .filter(onTopic(q))
     .slice(0, LIMITS.library);
 }
 
@@ -46,6 +52,7 @@ export async function searchVideos(q, fetch) {
   return (j?.results || [])
     .map((x) => ({ title: clip(x.title, 100), channel: clip(x.channel, 60), thumb: httpsUrl(x.thumbnail), duration: Number(x.duration) || 0, url: httpsUrl(x.watch) || httpsUrl(x.url) }))
     .filter((x) => x.title && x.url)
+    .filter(onTopic(q))
     .slice(0, LIMITS.videos);
 }
 
