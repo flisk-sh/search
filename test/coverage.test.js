@@ -50,3 +50,18 @@ test('install-style questions ask the engines for the brand\'s official site too
   await searchWeb('kiro amazon install', { fetch, cache: null, searx: { url: 'https://s.test', token: 't' }, only: ['searxng'] });
   expect(asked.some((u) => u.includes('kiro official site'))).toBe(true);
 });
+
+import { gather } from '../src/web.js';
+test('a slow gate job is still used when no other source answered', async () => {
+  const slow = new Promise((r) => setTimeout(() => r([{ title: 't', url: 'https://a.test/' }]), 80));
+  const none = Promise.resolve([]);
+  const out = await gather([slow, none], 10, 0, 20);
+  expect(out[0].length).toBe(1);
+});
+test('a slow gate job is dropped when another source already answered', async () => {
+  const slow = new Promise((r) => setTimeout(() => r([{ title: 't', url: 'https://a.test/' }]), 300));
+  const fast = Promise.resolve([{ title: 'f', url: 'https://b.test/' }]);
+  const out = await gather([slow, fast], 10, 0, 30);
+  expect(out[0].length).toBe(0);
+  expect(out[1].length).toBe(1);
+});
