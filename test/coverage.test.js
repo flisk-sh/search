@@ -22,3 +22,12 @@ test('near is not sent to the web engines, and one-word junk is dropped for long
   await searchWeb('coffee near Ljubljana', { fetch, cache: null });
   expect(asked.some((u) => u.includes('coffee%20Ljubljana'))).toBe(true);
 });
+
+import { resultsPage } from '../src/page.js';
+test('Images, Library, Videos and Games are tabs, each showing only its own section', () => {
+  const more = { videos: [{ title: 'Kiro install', url: 'https://v.test/1', channel: 'c', duration: 61 }], library: [{ title: 'Kiro', text: 't', url: 'https://l.test/1' }] };
+  const html = resultsPage({ q: 'kiro', tab: 'videos', web: [], places: [], more, chat: 'https://chat.flisk.si', maps: 'https://maps.flisk.si' });
+  for (const k of ['images', 'library', 'videos', 'games']) expect(html).toContain(`tab=${k}`);
+  expect(html).toContain('Kiro install');
+  expect(html).not.toContain('https://l.test/1');
+});

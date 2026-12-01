@@ -24,6 +24,10 @@ export const ICON = {
   map: (s) => svg('<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>', s),
   globe: (s) => svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>', s),
   x: (s) => svg('<path d="M18 6 6 18M6 6l12 12"/>', s),
+  image: (s) => svg('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-9 9"/>', s),
+  book: (s) => svg('<path d="M4 4h6a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4z"/><path d="M20 4h-6a3 3 0 0 0-1 .2V20a2 2 0 0 1 2-2h5z"/>', s),
+  video: (s) => svg('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/>', s),
+  game: (s) => svg('<rect x="2" y="7" width="20" height="11" rx="4"/><path d="M7 10v5M4.5 12.5h5M16 11h.01M18 14h.01"/>', s),
 };
 
 export const chatLink = (chat, q) => `${chat}/?mode=search${q ? `&q=${encodeURIComponent(q)}` : ''}`;
@@ -136,7 +140,12 @@ const TABS = [
   ['all', 'All', ICON.search(16)],
   ['places', 'Places', ICON.pin(16)],
   ['web', 'Web', ICON.globe(16)],
+  ['images', 'Images', ICON.image(16)],
+  ['library', 'Library', ICON.book(16)],
+  ['videos', 'Videos', ICON.video(16)],
+  ['games', 'Games', ICON.game(16)],
 ];
+const MORE_TABS = ['images', 'library', 'videos', 'games'];
 
 // One OpenStreetMap tile around the first place, with the pin placed on its exact pixel.
 const preview = (p, tile, maps) => {
@@ -250,6 +259,9 @@ export function resultsPage({ q, tab, web, places, more = {}, slow = false, tile
   let main;
   if (tabKey === 'places') {
     main = `<main class="res one"><div>${places.length ? placesCard({ q, places, maps, tile, limit: 20 }) : `${retry || `<p class="empty"><b>${esc(t('No places found for “{q}”.', { q }))}</b></p>`}`}</div></main>`;
+  } else if (MORE_TABS.includes(tabKey)) {
+    const body = more[tabKey]?.length ? moreSections({ [tabKey]: more[tabKey] }, q) : `<p class="empty"><b>${esc(t('Nothing found for “{q}”.', { q }))}</b></p>`;
+    main = `<main class="res one"><div>${body}${askCard(chat, q)}</div></main>`;
   } else if (tabKey === 'web') {
     main = `<main class="res one"><div><p class="meta">${t.count('result', web.length)}</p>${webList}${askCard(chat, q)}</div></main>`;
   } else {

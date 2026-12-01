@@ -1,5 +1,5 @@
 // search.flisk.si: search the web and the map in one box.
-//   GET /                 home, or results with ?q= (&tab=all|places|web)
+//   GET /                 home, or results with ?q= (&tab=all|places|web|images|library|videos|games)
 //   GET /embed            the mini search bar that maps.flisk.si puts on its map (framed only by MAPS_ORIGIN)
 //   GET /api/search       { q, web, places }       web + places
 //   GET /api/places       { q, places }            places only (fast, for typing)
