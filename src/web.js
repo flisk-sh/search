@@ -156,11 +156,24 @@ export function official(query, url) {
   return wantsDocs && isDocs ? 3 : wantsDocs ? 1.8 : 1.5;
 }
 
+// docs.kiro.dev says "kiro" even when its title and snippet do not.
+const hostLabels = (url) => { try { return new URL(url).hostname.replace(/^www\./, '').split('.').slice(0, -1).join(' '); } catch { return ''; } };
+
+// For "kiro amazon install" the engines answer with news and mirrors, and the vendor's own site is not among them. One more
+// question, "kiro official site", brings it back. The brand is the first topic word that is not an action word.
+export function brandQuery(q) {
+  const all = tokens(q);
+  if (!all.some((w) => HOW.has(w))) return '';
+  const brand = topicWords(q).find((w) => w.length >= 3 && !HOW.has(w) && !PLATFORM.has(w));
+  return brand ? `${brand} official site` : '';
+}
+const PLATFORM = new Set('windows mac macos linux ubuntu debian android ios docker amazon aws google microsoft apple on for'.split(' '));
+
 // bm25 over the candidate set (title counts three times). Documents with no query word at all score 0 and are dropped.
 export function bm25Rank(query, docs) {
   const q = [...new Set(tokens(query))];
   if (!q.length || !docs.length) return [];
-  const bags = docs.map((d) => tokens(`${d.title} ${d.title} ${d.title} ${d.snippet}`));
+  const bags = docs.map((d) => tokens(`${d.title} ${d.title} ${d.title} ${d.snippet} ${hostLabels(d.url)}`));
   const avg = bags.reduce((n, b) => n + b.length, 0) / bags.length || 1;
   const df = (w) => bags.filter((b) => b.includes(w)).length;
   const k1 = 1.5;
@@ -247,13 +260,16 @@ export async function searchWeb(query, { fetch = globalThis.fetch, only = null, 
   const report = {};
   const gateIdx = searx ? names.indexOf('searxng') : -1;
   const eq = q.replace(/^(.+?)\s+(?:near|nearby|around|close to)\s+(.+)$/i, '$1 $2'); // web engines read "near" as a place of their own (Maricopa for "coffee near Ljubljana")
-  const jobs = names.map((n) => SOURCES[n](eq, timed(n === 'searxng' ? SEARX_TIMEOUT_MS : TIMEOUT_MS), searx).then((rs) => {
+  const bq = brandQuery(q);
+  const run = (n, text, tag) => SOURCES[n](text, timed(n === 'searxng' ? SEARX_TIMEOUT_MS : TIMEOUT_MS), searx).then((rs) => {
     // Full search engines (our SearXNG, DuckDuckGo) already rank by relevance: a good result for "pizza in Maribor" need not name both words
     // in its title and snippet. Sources that answer with their closest page (Wikipedia, GitHub...) still must.
     const kept = rs.filter((x) => x.url && x.title && (TRUSTED.has(n) || relevant(q, x))).map((x) => ({ ...x, source: n }));
-    report[n] = { returned: rs.length, kept: kept.length };
+    report[tag] = { returned: rs.length, kept: kept.length };
     return kept;
-  }).catch((e) => { report[n] = { error: String(e?.name || e).slice(0, 60) }; return []; }));
+  }).catch((e) => { report[tag] = { error: String(e?.name || e).slice(0, 60) }; return []; });
+  const jobs = names.map((n) => run(n, eq, n));
+  for (const n of bq ? names.filter((x) => TRUSTED.has(x)) : []) jobs.push(run(n, bq, `${n}:brand`));
   // The gate job stops holding the answer after SEARX_GATE_MS; it keeps running, and its late result is dropped like any late source.
   if (gateIdx >= 0) { const slowJob = jobs[gateIdx]; jobs[gateIdx] = Promise.race([slowJob, new Promise((r) => setTimeout(() => r([]), SEARX_GATE_MS))]); }
   const live = await gather(jobs, soft, gateIdx);

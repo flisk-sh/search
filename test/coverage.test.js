@@ -39,3 +39,14 @@ test('the product\'s own docs host beats news that only shares the word', () => 
   ];
   expect(bm25Rank('kiro amazon install', docs)[0].url).toBe('https://docs.kiro.dev/cli/installation');
 });
+
+import { brandQuery } from '../src/web.js';
+test('install-style questions ask the engines for the brand\'s official site too', async () => {
+  expect(brandQuery('kiro amazon install')).toBe('kiro official site');
+  expect(brandQuery('install bun on windows')).toBe('bun official site');
+  expect(brandQuery('coffee near Ljubljana')).toBe('');
+  const asked = [];
+  const fetch = async (url) => { asked.push(decodeURIComponent(String(url))); return Response.json({ results: [] }); };
+  await searchWeb('kiro amazon install', { fetch, cache: null, searx: { url: 'https://s.test', token: 't' }, only: ['searxng'] });
+  expect(asked.some((u) => u.includes('kiro official site'))).toBe(true);
+});
