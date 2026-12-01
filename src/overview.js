@@ -15,6 +15,8 @@ import { SYSTEM } from './prompts.js';
 
 export const OVERVIEW_MODEL = '@cf/mistralai/mistral-small-3.1-24b-instruct';
 const CACHE_SECONDS = 6 * 3600;
+// Tried in order when the first one throws (a retired model name, a model that is down); the reason is logged and sent as `reason`.
+export const FALLBACK_MODELS = ['@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/meta/llama-3.1-8b-instruct'];
 const MAX_TOKENS = 450;
 
 const host = (u) => {
@@ -94,7 +96,18 @@ export function overviewResponse(query, env = {}, { fetch = globalThis.fetch, ca
       await send('step', { text: `Reading ${sources.length} source${sources.length === 1 ? '' : 's'}` });
       await send('sources', sources.map(({ text, place, ...s }) => ({ ...s, ...(place ? { lat: place.lat, lon: place.lon } : {}) })));
       await send('step', { text: 'Writing the overview' });
-      const stream = await env.AI.run(env.OVERVIEW_MODEL || OVERVIEW_MODEL, { messages, stream: true, max_tokens: MAX_TOKENS, temperature: 0.1 });
+      let stream = null;
+      let why = '';
+      for (const model of [env.OVERVIEW_MODEL || OVERVIEW_MODEL, ...FALLBACK_MODELS]) {
+        try {
+          stream = await env.AI.run(model, { messages, stream: true, max_tokens: MAX_TOKENS, temperature: 0.1 });
+          if (stream) break;
+        } catch (e) {
+          why = `${model}: ${String(e?.message || e).slice(0, 160)}`;
+          console.error('overview model failed', why);
+        }
+      }
+      if (!stream) return send('error', { message: 'The AI overview did not come this time.', reason: why });
       let text = '';
       let buf = '';
       const reader = stream.getReader();
@@ -126,8 +139,9 @@ export function overviewResponse(query, env = {}, { fetch = globalThis.fetch, ca
       await send('done', {});
       const keep = { sources: sources.map(({ text: _t, place, ...s }) => ({ ...s, ...(place ? { lat: place.lat, lon: place.lon } : {}) })), text };
       await cache?.put(cacheKey(q), new Response(JSON.stringify(keep), { headers: { 'content-type': 'application/json', 'cache-control': `public, max-age=${CACHE_SECONDS}` } })).catch(() => {});
-    } catch {
-      await send('error', { message: 'The AI overview did not come this time.' });
+    } catch (e) {
+      console.error('overview failed', String(e?.message || e).slice(0, 200));
+      await send('error', { message: 'The AI overview did not come this time.', reason: String(e?.message || e).slice(0, 160) });
     } finally {
       await w.close().catch(() => {});
     }

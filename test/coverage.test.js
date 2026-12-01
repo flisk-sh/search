@@ -65,3 +65,17 @@ test('a slow gate job is dropped when another source already answered', async ()
   expect(out[0].length).toBe(0);
   expect(out[1].length).toBe(1);
 });
+
+import { overviewResponse } from '../src/overview.js';
+test('the overview falls back to another model when the first throws, and says why when all fail', async () => {
+  const web = { results: [{ title: 'Kiro', url: 'https://kiro.dev/', snippet: 'Kiro IDE' }] };
+  const fetch = async (u) => (String(u).includes('wikipedia') ? Response.json({ query: { search: [{ title: 'Kiro', snippet: 'Kiro IDE kiro' }] } }) : Response.json({}));
+  const tried = [];
+  const ok = new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode('data: {"response":"- Kiro is an IDE [1]"}\n')); c.close(); } });
+  const env = { AI: { run: async (m) => { tried.push(m); if (tried.length < 2) throw new Error('model retired'); return ok; } } };
+  const body = await (await overviewResponse('kiro', env, { fetch, cache: null })).text();
+  expect(tried.length).toBe(2);
+  expect(body).toContain('event: final');
+  const bad = await (await overviewResponse('kiro', { AI: { run: async () => { throw new Error('quota exceeded'); } } }, { fetch, cache: null })).text();
+  expect(bad).toContain('quota exceeded');
+});
