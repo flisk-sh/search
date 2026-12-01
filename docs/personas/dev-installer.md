@@ -7,7 +7,7 @@ status: active
 
 ## Who
 
-Tomasz, a backend developer at a small agency who sets up new CLIs, SDKs and runtimes on both a Windows laptop and a Mac, usually on a deadline.
+Tomasz Tarnowski, a backend developer at a small agency who sets up new CLIs, SDKs and runtimes on both a Windows laptop and a Mac, usually on a deadline.
 
 ## Goal
 

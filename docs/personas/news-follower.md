@@ -7,7 +7,7 @@ status: active
 
 ## Who
 
-Marco Lindqvist, 34, platform engineer at a 12-person startup. He runs Bun and Cloudflare in production and wants to hear about releases and outages before his customers do.
+Marco Moretti, 34, platform engineer at a 12-person startup. He runs Bun and Cloudflare in production and wants to hear about releases and outages before his customers do.
 
 ## Goal
 

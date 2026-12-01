@@ -3,11 +3,11 @@ title: Student researcher persona
 status: active
 ---
 
-# Persona: Priya (student-researcher)
+# Persona: Priya Patel (student-researcher)
 
 ## Who
 
-Priya Raman is a second-year master's student in computer science who is reading for a literature review and has to learn new concepts quickly, often late at night, with no one nearby to ask.
+Priya Patel is a second-year master's student in computer science who is reading for a literature review and has to learn new concepts quickly, often late at night, with no one nearby to ask.
 
 ## Goal
 

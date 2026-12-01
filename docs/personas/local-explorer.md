@@ -3,11 +3,11 @@ title: Local explorer persona
 status: active
 ---
 
-# Persona: local-explorer (Tomas)
+# Persona: local-explorer (Leon Lang)
 
 ## Who
 
-Tomas is a fictional 34-year-old remote software tester who moves to a new European town every few months. He does not know the local streets, shops or language yet, and he searches on his phone while walking around. Towns in scope include Ljubljana, Maribor, Prague and Landgraaf.
+Leon Lang is a fictional 34-year-old remote software tester who moves to a new European town every few months. He does not know the local streets, shops or language yet, and he searches on his phone while walking around. Towns in scope include Ljubljana, Maribor, Prague and Landgraaf.
 
 ## Goal
 

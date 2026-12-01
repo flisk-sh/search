@@ -7,7 +7,7 @@ status: active
 
 ## Who
 
-Priya Nair, 34, a project manager who flies for client work about twice a month. She plans her own trips on her phone between meetings, usually with one or two hours of real planning time and a hard deadline (a train, a flight, a check-in).
+Rhea Rossi, 34, a project manager who flies for client work about twice a month. She plans her own trips on her phone between meetings, usually with one or two hours of real planning time and a hard deadline (a train, a flight, a check-in).
 
 ## Goal
 

@@ -7,7 +7,7 @@ status: active
 
 ## Who
 
-Nina, 34, a nurse in Maribor who grew up speaking Slovenian and uses German and English at work. She searches on her phone, in short bursts, usually in her own language.
+Nina Novak, 34, a nurse in Maribor who grew up speaking Slovenian and uses German and English at work. She searches on her phone, in short bursts, usually in her own language.
 
 ## Goal
 

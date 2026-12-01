@@ -7,7 +7,7 @@ status: active
 
 ## Who
 
-Dana Okafor, 29, a backend engineer who wires an AI coding agent to MCP and HTTP search tools so the agent can look things up while she works. She rarely reads the full result page; the agent does, and she only sees the short answer it writes back.
+Dana Dawson, 29, a backend engineer who wires an AI coding agent to MCP and HTTP search tools so the agent can look things up while she works. She rarely reads the full result page; the agent does, and she only sees the short answer it writes back.
 
 ## Goal
 
