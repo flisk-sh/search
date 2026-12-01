@@ -8,3 +8,17 @@ test('a page naming one word of a three-word question ranks below one naming all
   ];
   expect(bm25Rank('kiro amazon install', docs)[0].title).toMatch(/Install Kiro CLI/);
 });
+
+import { searchWeb } from '../src/web.js';
+test('near is not sent to the web engines, and one-word junk is dropped for long questions', async () => {
+  const asked = [];
+  const fetch = async (url) => {
+    asked.push(String(url));
+    if (String(url).includes('hn.algolia')) return Response.json({ hits: [{ title: 'How do I install Clojure on windows', objectID: '1', points: 5, num_comments: 1 }] });
+    return Response.json({});
+  };
+  const r = await searchWeb('how to install bun on windows', { fetch, cache: null });
+  expect(r.results?.length || 0).toBe(0);
+  await searchWeb('coffee near Ljubljana', { fetch, cache: null });
+  expect(asked.some((u) => u.includes('coffee%20Ljubljana'))).toBe(true);
+});

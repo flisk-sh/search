@@ -133,6 +133,13 @@ const TRUSTED = new Set(['searxng', 'duckduckgo']);
 
 const tokens = (s) => String(s ?? '').toLowerCase().match(/[\p{L}\p{N}]{2,}/gu) || [];
 
+// Share of the question's topic words (generic ones like "best", "near", "how" do not count) that a result has.
+const coverage = (query, have) => {
+  const w = topicWords(query);
+  return w.length ? w.filter((x) => have.has(x)).length / w.length : 1;
+};
+export const covers = (q, r) => coverage(q, new Set(tokens(`${r.title} ${r.snippet}`)));
+
 // bm25 over the candidate set (title counts three times). Documents with no query word at all score 0 and are dropped.
 export function bm25Rank(query, docs) {
   const q = [...new Set(tokens(query))];
@@ -155,7 +162,7 @@ export function bm25Rank(query, docs) {
       // A page naming only one word of a three-word question ("kiro" in KIRO-TV for "kiro amazon install") is a weak
       // answer: scale by the share of the question's words it covers.
       const have = new Set(bags[i]);
-      const cover = q.filter((w) => have.has(w)).length / q.length;
+      const cover = coverage(query, have);
       return { ...d, score: score ? (score + (PRIOR[d.source] || 0)) * cover : 0 };
     })
     .filter((d) => d.score > 0)
@@ -223,7 +230,8 @@ export async function searchWeb(query, { fetch = globalThis.fetch, only = null, 
   // What each source did, for /api/search?debug=1: how many it returned, how many survived, or why it failed.
   const report = {};
   const gateIdx = searx ? names.indexOf('searxng') : -1;
-  const jobs = names.map((n) => SOURCES[n](q, timed(n === 'searxng' ? SEARX_TIMEOUT_MS : TIMEOUT_MS), searx).then((rs) => {
+  const eq = q.replace(/^(.+?)\s+(?:near|nearby|around|close to)\s+(.+)$/i, '$1 $2'); // web engines read "near" as a place of their own (Maricopa for "coffee near Ljubljana")
+  const jobs = names.map((n) => SOURCES[n](eq, timed(n === 'searxng' ? SEARX_TIMEOUT_MS : TIMEOUT_MS), searx).then((rs) => {
     // Full search engines (our SearXNG, DuckDuckGo) already rank by relevance: a good result for "pizza in Maribor" need not name both words
     // in its title and snippet. Sources that answer with their closest page (Wikipedia, GitHub...) still must.
     const kept = rs.filter((x) => x.url && x.title && (TRUSTED.has(n) || relevant(q, x))).map((x) => ({ ...x, source: n }));
@@ -236,7 +244,10 @@ export async function searchWeb(query, { fetch = globalThis.fetch, only = null, 
   const seen = new Set();
   // Unlike chat.flisk.si, every source must be on topic here: from Cloudflare, DuckDuckGo often answers nothing, and
   // then arXiv papers matching one word ("roller coaster permutations" for "alpine coaster landgraaf") were all that was left.
-  const merged = live.flat().filter((r) => (TRUSTED.has(r.source) || (relevant(q, r) && (!CLOSEST_PAGE.has(r.source) || titled(q, r))))).filter((r) => {
+  // "how to install bun on windows" must not fall back to HN stories about installing Clojure: a closest-page source has to
+  // cover (nearly) every topic word, and a real engine's page at least one of them once the question has 3 or more.
+  const many = topicWords(q).length >= 3;
+  const merged = live.flat().filter((r) => (TRUSTED.has(r.source) ? !many || covers(q, r) > 0 : relevant(q, r) && titled(q, r) && (!CLOSEST_PAGE.has(r.source) || covers(q, r) >= (many ? 0.8 : 1)))).filter((r) => {
     const k = sameUrl(r.url);
     if (seen.has(k)) return false;
     seen.add(k);
