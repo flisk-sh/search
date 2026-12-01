@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { buildPrompt, keepCited, overviewResponse, pieceOf, SYSTEM } from '../src/overview.js';
+import { buildPrompt, keepCited, overviewResponse, pieceOf, SYSTEM, OVERVIEW_MODEL } from '../src/overview.js';
 import { searchWeb } from '../src/web.js';
 import { cleanPhone, officialSite, placeDetails, readSite, safeUrl } from '../src/details.js';
 import { handle } from '../src/index.js';
@@ -40,7 +40,7 @@ describe('AI overview', () => {
     await Promise.all(waits);
     expect(events.map(([e]) => e)).toEqual(['step', 'step', 'sources', 'step', 'delta', 'delta', 'final', 'done']);
     expect(events.filter(([e]) => e === 'delta').map(([, d]) => d.t).join('')).toBe('**Alpine coaster** [1] yes.');
-    expect(asked.model).toBe('@cf/mistralai/mistral-small-3.1-24b-instruct');
+    expect(asked.model).toBe(OVERVIEW_MODEL);
     expect(asked.opts.stream).toBe(true);
     // Second time: from the cache, no model call.
     asked = null;

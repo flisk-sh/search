@@ -79,3 +79,18 @@ test('the overview falls back to another model when the first throws, and says w
   const bad = await (await overviewResponse('kiro', { AI: { run: async () => { throw new Error('quota exceeded'); } } }, { fetch, cache: null })).text();
   expect(bad).toContain('quota exceeded');
 });
+
+import { isQuota } from '../src/overview.js';
+test('cached=1 costs no model call, and a quota error stops the model loop and says quota', async () => {
+  let calls = 0;
+  const env = { AI: { run: async () => { calls++; throw new Error('4006: you have used up your daily free allocation of 10,000 neurons'); } } };
+  const idle = await (await overviewResponse('kiro', env, { fetch: async () => Response.json({}), cache: null, cachedOnly: true })).text();
+  expect(idle).toContain('event: idle');
+  expect(calls).toBe(0);
+  const fetch = async (u) => (String(u).includes('wikipedia') ? Response.json({ query: { search: [{ title: 'Kiro', snippet: 'Kiro IDE kiro' }] } }) : Response.json({}));
+  const body = await (await overviewResponse('kiro', env, { fetch, cache: null })).text();
+  expect(calls).toBe(1);
+  expect(body).toContain('"message":"quota"');
+  expect(isQuota('4006: you have used up your daily free allocation')).toBe(true);
+  expect(isQuota('model retired')).toBe(false);
+});

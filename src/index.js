@@ -104,7 +104,7 @@ export async function handle(request, env = {}, deps = {}) {
       return json({ place: await reversePlace(lat, lon, deps) });
     }
     case '/api/overview':
-      return overviewResponse(q, env, deps);
+      return overviewResponse(q, env, { ...deps, cachedOnly: url.searchParams.get('cached') === '1' });
     case '/api/details': {
       const osm = String(url.searchParams.get('osm') || '');
       const name = cleanQuery(url.searchParams.get('name')).slice(0, 120);

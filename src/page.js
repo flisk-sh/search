@@ -74,7 +74,7 @@ main.res.one{grid-template-columns:minmax(0,650px)}
 .r .site img{width:26px;height:26px;border-radius:50%;background:#f1f3f4;padding:5px;flex:none}.r .site b{display:block;font-weight:500;color:#202124}
 .r h3{margin:4px 0 2px;font-size:20px;font-weight:400;line-height:1.3}.r p{margin:0;color:#4d5156;font-size:14px}
 .src{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:#70757a}.src img{width:12px;height:12px}
-.more-sec{margin:18px 0}.more-sec h2{font-size:16px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+.ov .gen{font:inherit;font-size:13px;padding:5px 12px;border:1px solid #dadce0;border-radius:16px;background:#fff;color:#1a4fd6;cursor:pointer}.ov .gen:hover{background:#f1f3f4}.more-sec{margin:18px 0}.more-sec h2{font-size:16px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
 .imgs{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}.imgs a{flex:none;display:block}.imgs img{height:120px;width:auto;max-width:220px;object-fit:cover;border-radius:10px;background:#f1f3f4;display:block}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.tile{display:block;color:inherit}.tile:hover{text-decoration:none}.tile:hover b{text-decoration:underline}
 .tile img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;background:#f1f3f4;display:block}.tile b{display:block;font-weight:500;font-size:14px;margin-top:6px;line-height:1.3}.tile small{color:#70757a;display:block}
@@ -224,14 +224,18 @@ const STEPS=${jsonScript({ s: t('Searching the web'), w: t('Writing the overview
 const tr=x=>{if(x==='Searching the web')return STEPS.s;if(x==='Writing the overview')return STEPS.w;const m=/^Reading (\\d+) source/.exec(x);return m?(m[1]==='1'?STEPS.r1:STEPS.r.replace('{n}',m[1])):x};
 function step(t){const last=steps.lastElementChild;if(last)last.classList.add('ok');const li=document.createElement('li');li.innerHTML='<i></i>'+esc(tr(t));steps.appendChild(li)}
 more.onclick=()=>{box.classList.add('open');more.remove()};
-const es=new EventSource('/api/overview?q='+encodeURIComponent(${jsonScript(q)}));
+const Q=encodeURIComponent(${jsonScript(q)}),MSG=${jsonScript({ gen: t('Generate AI overview'), quota: t('The free AI allowance for today is used up. It comes back at 00:00 UTC.'), none: t('The AI overview did not come this time.') })};
+// First look at what is kept (free). A new overview spends the account's daily free AI allowance, so it starts on a click.
+function start(cached){const es=new EventSource('/api/overview?q='+Q+(cached?'&cached=1':''));
+es.addEventListener('idle',()=>{es.close();box.classList.remove('busy');box.classList.add('idle');box.querySelector('.st').innerHTML='<button class="gen" type="button">'+esc(MSG.gen)+'</button>';box.querySelector('.gen').onclick=()=>{box.classList.remove('idle');box.classList.add('busy');box.querySelector('.st').textContent='';start(false)}});
 es.addEventListener('step',e=>step(JSON.parse(e.data).text));
 es.addEventListener('sources',e=>{src=JSON.parse(e.data);chips.innerHTML=src.map(s=>'<a href="'+esc(href(s))+'" rel="noopener" title="'+esc(s.title)+'"><img alt="" src="'+esc(fav(s.host))+'"><span>'+esc(s.title)+'</span></a>').join('')});
 es.addEventListener('delta',e=>{if(!text){box.classList.add('has')}text+=JSON.parse(e.data).t;draw()});
 es.addEventListener('final',e=>{text=JSON.parse(e.data).t;draw()});
 es.addEventListener('done',()=>{done=true;box.classList.remove('busy');draw();es.close()});
-es.addEventListener('error',e=>{es.close();if(e.data){try{box.querySelector('.st').textContent=JSON.parse(e.data).message}catch(_){}}
-if(!text){box.classList.add('err')}else{done=true;box.classList.remove('busy');draw()}});
+es.addEventListener('error',e=>{es.close();if(e.data){try{const m=JSON.parse(e.data).message;box.querySelector('.st').textContent=m==='quota'?MSG.quota:m}catch(_){}}
+if(!text){box.classList.add('err')}else{done=true;box.classList.remove('busy');draw()}})}
+start(true);
 })();</script>`;
 
 // Extra sections from our own sites: images, the library, videos and the games catalog. A section with nothing in it is left out.

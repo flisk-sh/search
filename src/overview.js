@@ -13,11 +13,12 @@ import { searchPlaces } from './places.js';
 import { placeDetails } from './details.js';
 import { SYSTEM } from './prompts.js';
 
-export const OVERVIEW_MODEL = '@cf/mistralai/mistral-small-3.1-24b-instruct';
-const CACHE_SECONDS = 6 * 3600;
+// Cheapest first: the free allowance is 10,000 neurons a day for the whole account, and a 24B model spends it fast.
+export const OVERVIEW_MODEL = '@cf/zai-org/glm-4.7-flash';
+const CACHE_SECONDS = 24 * 3600;
 // Tried in order when the first one throws (a retired model name, a model that is down); the reason is logged and sent as `reason`.
-export const FALLBACK_MODELS = ['@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/google/gemma-4-26b-a4b-it', '@cf/meta/llama-4-scout-17b-16e-instruct', '@cf/zai-org/glm-4.7-flash'];
-const MAX_TOKENS = 450;
+export const FALLBACK_MODELS = ['@cf/ibm-granite/granite-4.0-h-micro', '@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/mistralai/mistral-small-3.1-24b-instruct'];
+const MAX_TOKENS = 320;
 
 const host = (u) => {
   try {
@@ -68,7 +69,9 @@ export function pieceOf(line) {
 const event = (name, data) => `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
 const cacheKey = (q) => new Request(`https://search.flisk.si/cache/overview/v4?q=${encodeURIComponent(q.toLowerCase())}`);
 
-export function overviewResponse(query, env = {}, { fetch = globalThis.fetch, cache = globalThis.caches?.default, waitUntil = () => {}, searx = null } = {}) {
+export const isQuota = (m) => /\b4006\b|daily free allocation/i.test(String(m));
+
+export function overviewResponse(query, env = {}, { cachedOnly = false, fetch = globalThis.fetch, cache = globalThis.caches?.default, waitUntil = () => {}, searx = null } = {}) {
   const q = cleanQuery(query);
   const enc = new TextEncoder();
   const { readable, writable } = new TransformStream();
@@ -85,6 +88,8 @@ export function overviewResponse(query, env = {}, { fetch = globalThis.fetch, ca
         await send('delta', { t: saved.text });
         return send('done', { cached: true });
       }
+      // Only look at what is kept: costs no neurons. The page asks this way first and shows a button when nothing is kept.
+      if (cachedOnly) return send('idle', {});
       if (!env.AI?.run) return send('error', { message: 'The AI overview is not available here.' });
       await send('step', { text: 'Searching the web' });
       const [webR, places] = await Promise.all([searchWeb(q, { fetch, cache, searx }).catch(() => ({})), searchPlaces(q, { fetch, cache }).catch(() => [])]);
@@ -105,9 +110,10 @@ export function overviewResponse(query, env = {}, { fetch = globalThis.fetch, ca
         } catch (e) {
           why.push(`${model.split('/').pop()}: ${String(e?.message || e).slice(0, 110)}`);
           console.error('overview model failed', why[why.length - 1]);
+          if (isQuota(e?.message)) break; // the allowance is the account's, not the model's: the others would fail the same way
         }
       }
-      if (!stream) return send('error', { message: 'The AI overview did not come this time.', reason: why.join(' | ').slice(0, 600) });
+      if (!stream) { const reason = why.join(' | ').slice(0, 600); return send('error', { message: isQuota(reason) ? 'quota' : 'The AI overview did not come this time.', reason }); }
       let text = '';
       let buf = '';
       const reader = stream.getReader();
