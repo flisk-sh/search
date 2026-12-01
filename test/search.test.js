@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { handle, csp } from '../src/index.js';
 import { parsePhoton, toPlace, coord, tileFor, splitCountry, joined, rankPlaces, searchPlaces, fromNominatim, knownFor, renamed } from '../src/places.js';
-import { esc, jsonScript, chatLink, mapsPlaceLink } from '../src/page.js';
+import { esc, jsonScript, chatLink, mapsPlaceLink, resultsPage } from '../src/page.js';
 
 const feature = (props, lon = 14.5069, lat = 46.05) => ({ type: 'Feature', properties: props, geometry: { type: 'Point', coordinates: [lon, lat] } });
 const PHOTON = { features: [feature({ osm_type: 'N', osm_id: 1, osm_key: 'amenity', osm_value: 'cafe', name: 'Cafe <b>', street: 'Trubarjeva', housenumber: '3', postcode: '1000', city: 'Ljubljana', country: 'Slovenija' }), feature({ osm_type: 'N', osm_id: 2, osm_value: 'cafe', name: 'Cafe <b>' }), feature({ name: 'Bad' }, 999, 0)] };
@@ -248,5 +248,12 @@ describe('coffee near a town Photon only half knows', () => {
     };
     const r = await searchPlaces('coffee near zaricchia ukraine', { fetch, cache: null });
     expect(r.map((p) => p.name)).toEqual(['Village Coffee']);
+  });
+});
+
+describe('results page referrer', () => {
+  test('the results page sends only the origin as referrer, so the query is not leaked', () => {
+    const html = resultsPage({ q: 'secret words', tab: 'web', web: [], places: [], tile: null, chat: 'https://chat.flisk.si', maps: 'https://maps.flisk.si' });
+    expect(html).toContain('<meta name="referrer" content="origin">');
   });
 });
