@@ -16,7 +16,7 @@ import { SYSTEM } from './prompts.js';
 export const OVERVIEW_MODEL = '@cf/mistralai/mistral-small-3.1-24b-instruct';
 const CACHE_SECONDS = 6 * 3600;
 // Tried in order when the first one throws (a retired model name, a model that is down); the reason is logged and sent as `reason`.
-export const FALLBACK_MODELS = ['@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/meta/llama-3.1-8b-instruct'];
+export const FALLBACK_MODELS = ['@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/google/gemma-4-26b-a4b-it', '@cf/meta/llama-4-scout-17b-16e-instruct', '@cf/zai-org/glm-4.7-flash'];
 const MAX_TOKENS = 450;
 
 const host = (u) => {
@@ -97,17 +97,17 @@ export function overviewResponse(query, env = {}, { fetch = globalThis.fetch, ca
       await send('sources', sources.map(({ text, place, ...s }) => ({ ...s, ...(place ? { lat: place.lat, lon: place.lon } : {}) })));
       await send('step', { text: 'Writing the overview' });
       let stream = null;
-      let why = '';
+      const why = [];
       for (const model of [env.OVERVIEW_MODEL || OVERVIEW_MODEL, ...FALLBACK_MODELS]) {
         try {
           stream = await env.AI.run(model, { messages, stream: true, max_tokens: MAX_TOKENS, temperature: 0.1 });
           if (stream) break;
         } catch (e) {
-          why = `${model}: ${String(e?.message || e).slice(0, 160)}`;
-          console.error('overview model failed', why);
+          why.push(`${model.split('/').pop()}: ${String(e?.message || e).slice(0, 110)}`);
+          console.error('overview model failed', why[why.length - 1]);
         }
       }
-      if (!stream) return send('error', { message: 'The AI overview did not come this time.', reason: why });
+      if (!stream) return send('error', { message: 'The AI overview did not come this time.', reason: why.join(' | ').slice(0, 600) });
       let text = '';
       let buf = '';
       const reader = stream.getReader();
