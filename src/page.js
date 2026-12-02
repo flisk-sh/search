@@ -62,13 +62,13 @@ a{color:#1a4fd6;text-decoration:none}a:hover{text-decoration:underline}
 .home .logo{font-size:44px;margin-bottom:28px}.home form{width:min(620px,100%)}
 .chips{display:flex;gap:10px;justify-content:center;margin-top:22px;flex-wrap:wrap}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:18px;background:#f8f9fa;border:1px solid #f1f3f4;color:#3c4043;font-size:14px}.chip:hover{border-color:#dadce0;text-decoration:none}
-header.top{display:flex;align-items:center;gap:20px;padding:18px 24px 0;flex-wrap:wrap}header.top form{flex:1;max-width:690px;min-width:260px}
+header.top{display:flex;align-items:center;gap:20px;padding:18px 24px 0;flex-wrap:nowrap}header.top>.logo{flex:none}header.top form{flex:1;max-width:690px;min-width:0}
 nav.tabs{display:flex;gap:4px;padding:8px 24px 0 calc(24px + 150px);border-bottom:1px solid #ebebeb;overflow-x:auto}
 nav.tabs a{display:inline-flex;align-items:center;gap:6px;padding:10px 12px;color:#5f6368;font-size:14px;border-bottom:3px solid transparent;white-space:nowrap}
 nav.tabs a:hover{text-decoration:none;color:#1f2328}nav.tabs a.on{color:#1a4fd6;border-color:#1a4fd6}nav.tabs a.adv{color:#7c3aed}
 main.res{display:grid;grid-template-columns:minmax(0,650px) minmax(0,380px);gap:40px;padding:20px 24px 60px calc(24px + 150px)}
 main.res.one{grid-template-columns:minmax(0,650px)}
-@media (max-width:1000px){nav.tabs,main.res{padding-left:16px;padding-right:16px}main.res{grid-template-columns:minmax(0,1fr)}header.top{padding:14px 16px 0}}
+@media (max-width:1000px){nav.tabs,main.res{padding-left:16px;padding-right:16px}main.res{grid-template-columns:minmax(0,1fr)}header.top{padding:14px 16px 0;gap:12px}}
 .meta{color:#70757a;font-size:13px;margin:0 0 16px}
 .r{margin:0 0 26px}.r .site{display:flex;align-items:center;gap:10px;font-size:13px;color:#4d5156}
 .r .site img{width:26px;height:26px;border-radius:50%;background:#f1f3f4;padding:5px;flex:none}.r .site b{display:block;font-weight:500;color:#202124}
@@ -96,6 +96,11 @@ dialog.setdef summary{cursor:pointer;color:#5f6368;font-size:13px;margin-top:6px
 dialog.setdef code{background:#f1f3f4;border-radius:6px;padding:2px 6px;font-size:13px;user-select:all}
 dialog.setdef .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}dialog.setdef button{font:inherit;font-size:14px;border:1px solid #dadce0;background:#fff;border-radius:18px;padding:6px 14px;cursor:pointer}dialog.setdef button.pri{background:#2563eb;border-color:#2563eb;color:#fff}
 .langs{display:flex;gap:6px 14px;justify-content:center;flex-wrap:wrap;margin-top:30px;font-size:13px}.langs a{color:#70757a}.langs a[aria-current]{color:#1f2328;font-weight:600}
+.lp{position:relative;flex:none;margin-left:auto}.lp>summary{list-style:none;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:999px;border:1px solid #dadce0;background:#f8f9fa;color:#3c4043;font-size:13px;line-height:1;white-space:nowrap;cursor:pointer;user-select:none}.lp>summary::-webkit-details-marker{display:none}.lp>summary:hover{background:#f1f3f4}.lp>summary:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+ul.lp-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:20;margin:0;padding:6px;list-style:none;min-width:180px;background:#fff;border:1px solid #dadce0;border-radius:12px;box-shadow:0 6px 20px rgba(32,33,36,.18)}
+ul.lp-menu a{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:8px;color:#1f2328;font-size:14px;white-space:nowrap}ul.lp-menu a:hover{background:#f1f3f4;text-decoration:none}ul.lp-menu a[aria-current]{font-weight:600}ul.lp-menu .ck{width:14px;flex:none;color:#2563eb}
+.home-lang{position:absolute;top:18px;right:24px;z-index:5}.home{position:relative}
+@media (max-width:1000px){.home-lang{top:14px;right:16px}}
 .empty{color:#4d5156}.empty b{color:#202124}
 `;
 
@@ -128,11 +133,16 @@ document.getElementById('setdefclose').onclick=()=>d.close()})()</script>`;
 // A row of language links under the chips; ?lang= is the only state, so it works without cookies.
 const langSwitch = () => `<nav class="langs" aria-label="Language">${LANGS.map((l) => `<a href="/?lang=${l}"${l === t.lang ? ' aria-current="true"' : ''} hreflang="${l}" lang="${l}">${NAMES[l]}</a>`).join('')}</nav>`;
 
+// The header pill: a globe and the current language's short label. Each row is the same page in that language.
+const LANG_SHORT = { en: 'EN', fr: 'FR', es: 'ES', de: 'DE', uk: 'UK', zh: '中文', ja: '日本語', ko: '한국어' };
+const CHECK = '<svg class="ck" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+const langPill = (hrefFor) => `<details class="lp"><summary aria-label="Language">${ICON.globe(15)}<span>${LANG_SHORT[t.lang]}</span></summary><ul class="lp-menu">${LANGS.map((l) => `<li><a href="${esc(hrefFor(l))}" hreflang="${l}" lang="${l}"${l === t.lang ? ' aria-current="true"' : ''}>${l === t.lang ? CHECK : '<span class="ck" aria-hidden="true"></span>'}${NAMES[l]}</a></li>`).join('')}</ul></details><script>(()=>{const d=document.querySelector('details.lp');if(!d)return;document.addEventListener('click',e=>{if(d.open&&!d.contains(e.target))d.open=false});d.addEventListener('keydown',e=>{if(e.key==='Escape'&&d.open){d.open=false;d.querySelector('summary').focus()}})})()</script>`;
+
 export const homePage = ({ chat, maps, lang = 'en', explicit = false }) => {
   setLang(lang, explicit);
   return shell(
     t('search.flisk.si: the web and the map in one box'),
-    `<div class="home"><a class="logo" href="/">${ICON.search(40)}<b>search<span>.</span>flisk</b></a>${searchBox('', chat, true)}<div class="chips"><a class="chip" href="${esc(maps)}/">${ICON.map(16)}${t('Maps')}</a><a class="chip" href="${esc(chatLink(chat, ''))}">${ICON.sparkle(16)}${t('Advanced search')}</a><a class="chip" href="/?q=coffee+near+Ljubljana">${ICON.pin(16)}coffee near Ljubljana</a><button type="button" class="chip def" id="setdef">${ICON.search(16)}${t('Set as default search')}</button></div>${langSwitch()}</div>${defaultDialog()}${ADV_SCRIPT(chat)}`,
+    `<div class="home"><div class="home-lang">${langPill((l) => `/?lang=${l}`)}</div><a class="logo" href="/">${ICON.search(40)}<b>search<span>.</span>flisk</b></a>${searchBox('', chat, true)}<div class="chips"><a class="chip" href="${esc(maps)}/">${ICON.map(16)}${t('Maps')}</a><a class="chip" href="${esc(chatLink(chat, ''))}">${ICON.sparkle(16)}${t('Advanced search')}</a><a class="chip" href="/?q=coffee+near+Ljubljana">${ICON.pin(16)}coffee near Ljubljana</a><button type="button" class="chip def" id="setdef">${ICON.search(16)}${t('Set as default search')}</button></div>${langSwitch()}</div>${defaultDialog()}${ADV_SCRIPT(chat)}`,
   );
 };
 
@@ -272,7 +282,7 @@ export function resultsPage({ q, tab, web, places, more = {}, slow = false, tile
     main = `<main class="res${places.length ? '' : ' one'}"><div>${web.length || places.length ? overviewBox(q, chat, maps) : ''}<p class="meta">${t.count('web', web.length)}${places.length ? `, ${t.count('place', places.length)}` : ''}</p>${retry}${moreSections({ images: more.images }, q)}${webList}${moreSections({ videos: more.videos, library: more.library, games: more.games }, q)}</div>${places.length ? `<aside>${placesCard({ q, places, maps, tile })}${askCard(chat, q)}</aside>` : ''}</main>`;
     if (!places.length) main = main.replace('</div></main>', `${askCard(chat, q)}</div></main>`);
   }
-  return shell(`${q} - search.flisk.si`, `<header class="top"><a class="logo" href="/">${ICON.search(24)}<b>search<span>.</span>flisk</b></a>${searchBox(q, chat)}</header>${tabs}${main}${ADV_SCRIPT(chat)}`, { extraHead: REFERRER_ORIGIN });
+  return shell(`${q} - search.flisk.si`, `<header class="top"><a class="logo" href="/">${ICON.search(24)}<b>search<span>.</span>flisk</b></a>${searchBox(q, chat)}${langPill((l) => `/?q=${encodeURIComponent(q)}${tabKey === 'all' ? '' : `&tab=${tabKey}`}&lang=${l}`)}</header>${tabs}${main}${ADV_SCRIPT(chat)}`, { extraHead: REFERRER_ORIGIN });
 }
 
 // ---- /embed: the mini search bar inside maps.flisk.si ----
