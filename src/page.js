@@ -3,7 +3,7 @@
 import { SEARCH_LINK } from './opensearch.js';
 import { translator, LANGS, NAMES } from './i18n.js';
 
-// The language of the page being built. Pages are built in one synchronous call, so a module variable cannot leak between requests.
+// The translated pages set this rendering state at the start of each synchronous render.
 let t = translator('en');
 let explicitLang = '';
 const setLang = (lang, explicit) => { t = translator(lang); explicitLang = explicit ? t.lang : ''; };
@@ -106,7 +106,7 @@ const ANALYTICS = '<script defer data-domain="search.flisk.si" src="https://flis
 
 // The results page holds the query in its URL. Send only the origin as the referrer from here, so a click or a link to another page never carries the query to that site or to analytics.
 const REFERRER_ORIGIN = '<meta name="referrer" content="origin">';
-const shell = (title, body, { bar = true, extraHead = '' } = {}) => `<!doctype html><html lang="${t.lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="description" content="search.flisk.si: search the web and the map in one box. Free, no sign-in, no tracking ads."><link rel="icon" href="${FAVICON}"><link rel="icon" type="image/png" sizes="16x16" href="/icon-16.png">${bar ? SEARCH_LINK : ''}${FONTS}<style>${CSS}${bar ? OV_CSS : ''}</style>${ANALYTICS}${extraHead}</head><body>${bar ? BAR : ''}${body}</body></html>`;
+const shell = (lang, title, body, { bar = true, extraHead = '' } = {}) => `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="description" content="search.flisk.si: search the web and the map in one box. Free, no sign-in, no tracking ads."><link rel="icon" href="${FAVICON}"><link rel="icon" type="image/png" sizes="16x16" href="/icon-16.png">${bar ? SEARCH_LINK : ''}${FONTS}<style>${CSS}${bar ? OV_CSS : ''}</style>${ANALYTICS}${extraHead}</head><body>${bar ? BAR : ''}${body}</body></html>`;
 
 const searchBox = (q, chat, autofocus = false) => `<form class="box" action="/" method="get" role="search">${explicitLang ? `<input type="hidden" name="lang" value="${explicitLang}">` : ''}<input name="q" value="${esc(q)}" aria-label="${esc(t('Search'))}" placeholder="${esc(t('Search the web and the map'))}" autocomplete="off"${autofocus ? ' autofocus' : ''}><a class="ib adv" href="${esc(chatLink(chat, q))}" title="${esc(t('Advanced search with chat.flisk.si'))}" aria-label="${esc(t('Advanced search with chat.flisk.si'))}" data-adv>${ICON.sparkle(20)}</a><button class="ib go" type="submit" aria-label="${esc(t('Search'))}">${ICON.search(20)}</button></form>`;
 // The advanced-search link follows what is typed, so it always asks chat the current words.
@@ -136,6 +136,7 @@ const langPill = (hrefFor) => `<details class="lp"><summary aria-label="Language
 export const homePage = ({ chat, maps, lang = 'en', explicit = false }) => {
   setLang(lang, explicit);
   return shell(
+    t.lang,
     t('search.flisk.si: the web and the map in one box'),
     `<header class="top home-top">${langPill((l) => (l === 'en' ? '/' : `/?lang=${l}`))}</header><div class="home"><a class="logo" href="/">${ICON.search(40)}<b>search<span>.</span>flisk</b></a>${searchBox('', chat, true)}<div class="chips"><a class="chip" href="${esc(maps)}/">${ICON.map(16)}${t('Maps')}</a><a class="chip" href="${esc(chatLink(chat, ''))}">${ICON.sparkle(16)}${t('Advanced search')}</a><a class="chip" href="/?q=coffee+near+Ljubljana">${ICON.pin(16)}coffee near Ljubljana</a><button type="button" class="chip def" id="setdef">${ICON.search(16)}${t('Set as default search')}</button></div></div>${defaultDialog()}${ADV_SCRIPT(chat)}`,
   );
@@ -278,7 +279,7 @@ export function resultsPage({ q, tab, web, places, more = {}, slow = false, tile
     main = `<main class="res${places.length ? '' : ' one'}"><div>${web.length || places.length ? overviewBox(q, chat, maps) : ''}<p class="meta">${t.count('web', web.length)}${places.length ? `, ${t.count('place', places.length)}` : ''}</p>${retry}${moreSections({ images: more.images }, q)}${webList}${moreSections({ videos: more.videos, library: more.library, games: more.games }, q)}</div>${places.length ? `<aside>${placesCard({ q, places, maps, tile })}${askCard(chat, q)}</aside>` : ''}</main>`;
     if (!places.length) main = main.replace('</div></main>', `${askCard(chat, q)}</div></main>`);
   }
-  return shell(`${q} - search.flisk.si`, `<header class="top"><a class="logo" href="/" aria-label="search.flisk">${ICON.search(24)}<b>search<span>.</span>flisk</b></a>${searchBox(q, chat)}${langPill((l) => `/?q=${encodeURIComponent(q)}${tabKey === 'all' ? '' : `&tab=${tabKey}`}&lang=${l}`)}</header>${tabs}${main}${ADV_SCRIPT(chat)}`, { extraHead: REFERRER_ORIGIN });
+  return shell(t.lang, `${q} - search.flisk.si`, `<header class="top"><a class="logo" href="/" aria-label="search.flisk">${ICON.search(24)}<b>search<span>.</span>flisk</b></a>${searchBox(q, chat)}${langPill((l) => `/?q=${encodeURIComponent(q)}${tabKey === 'all' ? '' : `&tab=${tabKey}`}&lang=${l}`)}</header>${tabs}${main}${ADV_SCRIPT(chat)}`, { extraHead: REFERRER_ORIGIN });
 }
 
 // ---- /embed: the mini search bar inside maps.flisk.si ----
@@ -338,6 +339,7 @@ if(d.type==='center'&&Number.isFinite(d.lat)&&Number.isFinite(d.lon))center={lat
 if(d.type==='set'&&typeof d.q==='string'){inp.value=d.q.slice(0,200);sync();full(false)}});
 sync();if(C.q){inp.value=C.q;sync();full(true)}height();})();</script>`;
   return shell(
+    'en',
     'search.flisk.si',
     `<div class="wrap"><form class="box" action="${esc(self)}/" target="_blank" role="search"><span class="ib" aria-hidden="true">${ICON.search(20)}</span><input name="q" aria-label="Search Maps" placeholder="Search maps.flisk.si" autocomplete="off" enterkeyhint="search"><button type="button" class="ib" data-clear aria-label="Clear" style="display:none">${ICON.x(18)}</button><a class="ib adv" target="_blank" rel="noopener" href="${esc(chatLink(chat, q))}" title="Advanced search with chat.flisk.si" aria-label="Advanced search with chat.flisk.si" data-adv>${ICON.sparkle(20)}</a></form><div class="drop" role="listbox"></div></div>${script}`,
     { bar: false, extraHead: `<style>${EMBED_CSS}</style>` },
