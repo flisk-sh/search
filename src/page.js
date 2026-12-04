@@ -190,7 +190,7 @@ const OV_CSS = `
 .ovh .sp{color:#4f46e5;display:inline-grid}.ov.busy .ovh .sp svg{animation:pulse 1.4s ease-in-out infinite}
 @keyframes pulse{50%{transform:scale(.8) rotate(20deg);opacity:.6}}
 .ovh .st{font-weight:400;font-size:13px;background:linear-gradient(90deg,#70757a 0%,#c4c7cc 50%,#70757a 100%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 1.6s linear infinite}
-.ov:not(.busy) .ovh .st{display:none}
+.ov:not(.busy):not(.idle):not(.note) .ovh .st{display:none}.ov.idle .ovh .st,.ov.note .ovh .st{background:none;animation:none;color:#5f6368}
 @keyframes shine{to{background-position:-200% 0}}
 .steps{list-style:none;margin:10px 0 0;padding:0;font-size:13px;color:#5f6368}
 .steps li{display:flex;align-items:center;gap:8px;padding:2px 0}.steps li i{width:14px;height:14px;border-radius:50%;border:2px solid #c7d2fe;border-top-color:#4f46e5;animation:rot .8s linear infinite;flex:none}
@@ -238,8 +238,9 @@ es.addEventListener('sources',e=>{src=JSON.parse(e.data);chips.innerHTML=src.map
 es.addEventListener('delta',e=>{if(!text){box.classList.add('has')}text+=JSON.parse(e.data).t;draw()});
 es.addEventListener('final',e=>{text=JSON.parse(e.data).t;draw()});
 es.addEventListener('done',()=>{done=true;box.classList.remove('busy');draw();es.close()});
-es.addEventListener('error',e=>{es.close();if(e.data){try{const m=JSON.parse(e.data).message;box.querySelector('.st').textContent=m==='quota'?MSG.quota:m}catch(_){}}
-if(!text){box.classList.add('err')}else{done=true;box.classList.remove('busy');draw()}})}
+es.addEventListener('error',e=>{es.close();let said=false;if(e.data){try{const m=JSON.parse(e.data).message;if(m){box.querySelector('.st').textContent=m==='quota'?MSG.quota:m;said=true}}catch(_){}}
+// A reason ("the free allowance is used up") stays on screen; with none, the empty box goes away.
+if(!text&&said){box.classList.remove('busy');box.classList.add('note')}else if(!text){box.classList.add('err')}else{done=true;box.classList.remove('busy');draw()}})}
 start(true);
 })();</script>`;
 
