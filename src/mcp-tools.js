@@ -26,7 +26,10 @@ const tools = [
       const q = cleanQuery(a.q);
       if (!q) return problem('q is required: say what to search for.');
       const r = await searchWeb(q, deps);
-      return reply({ q, results: r.results || [], ...(r.error ? { note: r.error } : {}) });
+      if (r.error === 'upstream_unavailable') {
+        return reply({ q, results: [], note: 'upstream_unavailable: search sources are not answering right now, try again', degraded: true });
+      }
+      return reply({ q, results: r.results || [], ...(r.error ? { note: r.error } : {}), ...(r.degraded ? { degraded: true } : {}) });
     },
   },
   {

@@ -301,9 +301,13 @@ export async function searchWeb(query, { fetch = globalThis.fetch, only = null, 
     return true;
   });
   const ranked = bm25Rank(q, merged).slice(0, MAX_RESULTS);
-  if (!ranked.length) return { error: `no web results for "${q}"`, sources: report };
+  const anyError = Object.values(report).some((r) => r.error);
+  const anyReturned = Object.values(report).some((r) => r.returned > 0);
+  if (!ranked.length) {
+    return { error: anyError && !anyReturned ? 'upstream_unavailable' : `no web results for "${q}"`, sources: report };
+  }
   const results = ranked.map(({ title, url, snippet, source }) => ({ title, url, snippet, source }));
   // A cut-short answer (a slow source left out) is kept 5 minutes, not an hour, so the next ask can have the full set.
   await cachePut(cache, q, results, live.partial ? 300 : CACHE_SECONDS);
-  return { results, sources: report };
+  return { results, sources: report, ...(anyError || live.partial ? { degraded: true } : {}) };
 }

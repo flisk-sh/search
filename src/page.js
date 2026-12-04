@@ -257,7 +257,7 @@ const moreSections = (more = {}, q = '') => {
   return parts.join('');
 };
 
-export function resultsPage({ q, tab, web, places, more = {}, slow = false, tile, chat, maps, lang = 'en', explicit = false }) {
+export function resultsPage({ q, tab, web, webError = null, places, more = {}, slow = false, tile, chat, maps, lang = 'en', explicit = false }) {
   setLang(lang, explicit);
   const tabKey = TABS.some(([k]) => k === tab) ? tab : 'all';
   const tabs = `<nav class="tabs">${TABS.map(([k, label, icon]) => `<a href="/?q=${encodeURIComponent(q)}${k === 'all' ? '' : `&tab=${k}`}${langQ()}" class="${k === tabKey ? 'on' : ''}">${icon}${t(label)}</a>`).join('')}<a href="${esc(mapsSearchLink(maps, q))}">${ICON.map(16)}${t('Maps')}</a><a class="adv" href="${esc(chatLink(chat, q))}">${ICON.sparkle(16)}${t('Advanced')}</a></nav>`;
@@ -265,7 +265,9 @@ export function resultsPage({ q, tab, web, places, more = {}, slow = false, tile
   const retry = slow ? `<p class="empty">${t('Places are slow to load. {link}, it is usually quick the second time.', { link: `<a href="/?q=${encodeURIComponent(q)}${tabKey === 'all' ? '' : `&tab=${tabKey}`}${langQ()}">${esc(t('Try again'))}</a>` })}</p>` : '';
   const webList = web.length
     ? web.map(webResult).join('')
-    : `<p class="empty"><b>${esc(t('No web results for “{q}”.', { q }))}</b> ${t('Try other words, or ask {link}.', { link: `<a href="${esc(chatLink(chat, q))}">${esc(t('Advanced search'))}</a>` })}</p>`;
+    : webError === 'upstream_unavailable'
+      ? `<p class="empty"><b>Search sources are not answering right now.</b> <a href="/?q=${encodeURIComponent(q)}${tabKey === 'all' ? '' : `&tab=${tabKey}`}${langQ()}">${esc(t('Try again'))}</a> — the query itself is fine.</p>`
+      : `<p class="empty"><b>${esc(t('No web results for “{q}”.', { q }))}</b> ${t('Try other words, or ask {link}.', { link: `<a href="${esc(chatLink(chat, q))}">${esc(t('Advanced search'))}</a>` })}</p>`;
   let main;
   if (tabKey === 'places') {
     main = `<main class="res one"><div>${places.length ? placesCard({ q, places, maps, tile, limit: 20 }) : `${retry || `<p class="empty"><b>${esc(t('No places found for “{q}”.', { q }))}</b></p>`}`}</div></main>`;
@@ -321,7 +323,7 @@ const near=()=>center?'&lat='+center.lat+'&lon='+center.lon:'';
 async function suggest(){const q=inp.value.trim(),my=++seq;if(!q){render([],[],'');return}
 try{const r=await fetch('/api/places?q='+encodeURIComponent(q)+near());const j=await r.json();if(my!==seq)return;render(j.places||[],[],q,(j.places||[]).length?'':'Press Enter to search the web too')}catch(e){}}
 async function full(pick){const q=inp.value.trim(),my=++seq;if(!q)return;render([],[],q,'Searching…');
-try{const r=await fetch('/api/search?q='+encodeURIComponent(q)+near());const j=await r.json();if(my!==seq)return;const pl=j.places||[];render(pl,(j.web||[]).slice(0,3),q,pl.length||(j.web||[]).length?'':'Nothing found');if(pick&&pl.length)choose({kind:'place',p:pl[0]})}catch(e){render([],[],q,'Search failed, try again')}}
+try{const r=await fetch('/api/search?q='+encodeURIComponent(q)+near());const j=await r.json();if(my!==seq)return;const pl=j.places||[];render(pl,(j.web||[]).slice(0,3),q,pl.length||(j.web||[]).length?'':(j.error==='upstream_unavailable'?'Search is down, try again':'Nothing found'));if(pick&&pl.length)choose({kind:'place',p:pl[0]})}catch(e){render([],[],q,'Search failed, try again')}}
 function choose(it,close=true){if(it.kind!=='place')return;inp.value=it.p.name;sync();if(framed)send({type:'place',place:it.p});else window.open(mapsLink(it.p),'_blank','noopener');if(close){drop.classList.remove('on')}}
 inp.addEventListener('input',()=>{sync();clearTimeout(timer);timer=setTimeout(suggest,220)});
 inp.addEventListener('focus',()=>{if(drop.innerHTML)drop.classList.add('on')});
