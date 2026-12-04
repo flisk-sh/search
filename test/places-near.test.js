@@ -1,0 +1,80 @@
+import { describe, expect, it } from 'bun:test';
+import { searchPlaces } from '../src/places.js';
+
+const km = (a, b) => {
+  const r = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * r;
+  const dLon = (b.lon - a.lon) * r;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLon / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(h));
+};
+
+const LJUBLJANA = { lat: 46.0511, lon: 14.5051 };
+
+const photonFeature = (name, lat, lon, extra = {}) => ({
+  type: 'Feature',
+  geometry: { type: 'Point', coordinates: [lon, lat] },
+  properties: {
+    name,
+    osm_key: extra.osm_key || 'amenity',
+    osm_value: extra.osm_value || 'cafe',
+    city: extra.city || 'Ljubljana',
+    country: extra.country || 'Slovenia',
+    countrycode: extra.countrycode || 'SI'
+  }
+});
+
+describe('places near/in/around anchor filtering (#57)', () => {
+  it('filters out far-away whole-sentence hits and merges around-search results within 50 km', async () => {
+    const fetchStub = async (url) => {
+      const u = new URL(url);
+      const q = u.searchParams.get('q') || '';
+      const hasBias = u.searchParams.has('lat') && u.searchParams.has('lon');
+      if (q === 'Ljubljana') {
+        return new Response(JSON.stringify({
+          features: [photonFeature('Ljubljana', LJUBLJANA.lat, LJUBLJANA.lon, { osm_key: 'place', osm_value: 'city' })]
+        }));
+      }
+      if (hasBias && q === 'coffee') {
+        return new Response(JSON.stringify({
+          features: [
+            photonFeature('L Amante coffee', 46.06892, 14.51847),
+            photonFeature('Renaissance Specialty Coffee', 46.05205, 14.50745)
+          ]
+        }));
+      }
+      // Whole-sentence query: 1 local hit + 1 far-away hit in Denmark (~1100 km)
+      return new Response(JSON.stringify({
+        features: [
+          photonFeature('COFFEE PARK', 46.01844, 14.53287, { osm_value: 'bar' }),
+          photonFeature('4050 SDU - Near By Coffee 1', 55.36855, 10.42818, { city: 'Odense', country: 'Denmark', countrycode: 'DK' })
+        ]
+      }));
+    };
+
+    for (const q of ['coffee near Ljubljana', 'coffee in Ljubljana', 'coffee around Ljubljana']) {
+      const places = await searchPlaces(q, { fetch: fetchStub, cache: null });
+      const names = places.map((p) => p.name);
+      expect(names).toContain('COFFEE PARK');
+      expect(names).toContain('L Amante coffee');
+      expect(names).toContain('Renaissance Specialty Coffee');
+      expect(names).not.toContain('4050 SDU - Near By Coffee 1');
+      for (const p of places) {
+        expect(km(LJUBLJANA, p)).toBeLessThanOrEqual(50);
+      }
+    }
+  });
+
+  it('falls back gracefully when the anchor cannot be resolved', async () => {
+    const fetchStub = async (url) => {
+      const q = new URL(url).searchParams.get('q') || '';
+      if (q === 'xyzzy') return new Response(JSON.stringify({ features: [] }));
+      return new Response(JSON.stringify({
+        features: [photonFeature('Local Pizza', 46.05, 14.51, { osm_value: 'restaurant' })]
+      }));
+    };
+    const places = await searchPlaces('pizza near xyzzy', { fetch: fetchStub, cache: null });
+    expect(places.length).toBe(1);
+    expect(places[0].name).toBe('Local Pizza');
+  });
+});

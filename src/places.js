@@ -304,11 +304,18 @@ export async function searchPlaces(q, { lat = null, lon = null, limit = MAX_PLAC
     const exact = [...(same.length ? same : spots)].sort((a, b) => size(a) - size(b))[0];
     if (exact) {
       const at = { lat: exact.lat, lon: exact.lon };
-      if (!ranked.some((p) => km(at, p) <= AROUND_KM && onTopic(topicOf(words), p))) {
-        const topic = topicOf(words);
-        const hits = (await askAround(ar.what, country, at)).filter((p) => km(at, p) <= AROUND_KM && (!topic.words.length || onTopic(topic, p)));
-        if (hits.length) return nearestTo(at, hits).slice(0, limit).map(publicPlace);
+      const topic = topicOf(words);
+      const localRanked = ranked.filter((p) => km(at, p) <= AROUND_KM);
+      const hits = (await askAround(ar.what, country, at)).filter((p) => km(at, p) <= AROUND_KM && (!topic.words.length || onTopic(topic, p)));
+      const seen = new Set();
+      const merged = [];
+      for (const p of [...localRanked, ...hits]) {
+        const key = `${squash(p.name)}:${p.lat.toFixed(4)}:${p.lon.toFixed(4)}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        merged.push(p);
       }
+      return nearestTo(at, merged).slice(0, limit).map(publicPlace);
     }
   }
   // A question of three or more words that is not "X near Y" is rarely a place ("kiro amazon install"): keep only places
