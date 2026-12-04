@@ -73,7 +73,8 @@ main.res.one{grid-template-columns:minmax(0,650px)}
 .meta{color:#70757a;font-size:13px;margin:0 0 16px}
 .r{margin:0 0 26px}.r .site{display:flex;align-items:center;gap:10px;font-size:13px;color:#4d5156}
 .r .site img{width:26px;height:26px;border-radius:50%;background:#f1f3f4;padding:5px;flex:none}.r .site b{display:block;font-weight:500;color:#202124}
-.r h3{margin:4px 0 2px;font-size:20px;font-weight:400;line-height:1.3}.r p{margin:0;color:#4d5156;font-size:14px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.r h2{margin:4px 0 2px;font-size:20px;font-weight:400;line-height:1.3}.r p{margin:0;color:#4d5156;font-size:14px}
 .src{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:#70757a}.src img{width:12px;height:12px}
 .ov .gen{font:inherit;font-size:13px;padding:5px 12px;border:1px solid #dadce0;border-radius:16px;background:#fff;color:#1a4fd6;cursor:pointer}.ov .gen:hover{background:#f1f3f4}.more-sec{margin:18px 0}.more-sec h2{font-size:16px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
 .imgs{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}.imgs a{flex:none;display:block}.imgs img{height:120px;width:auto;max-width:220px;object-fit:cover;border-radius:10px;background:#f1f3f4;display:block}
@@ -177,7 +178,7 @@ export const placesCard = ({ q, places, maps, tile, limit = 4 }) =>
         .join('')}<a class="more" href="${esc(mapsSearchLink(maps, q))}">${ICON.map(16)}${t('See all on maps.flisk.si')}</a></section>`;
 
 const webResult = (r) =>
-  `<div class="r"><div class="site"><img src="${esc(favicon(r.url))}" alt="" loading="lazy"><span><b>${esc(host(r.url))}</b>${esc(r.url.length > 70 ? `${r.url.slice(0, 70)}…` : r.url)}</span></div><h3><a href="${esc(r.url)}" rel="noopener">${esc(r.title)}</a></h3><p>${esc(r.snippet)}</p>${SOURCE[r.source] ? `<span class="src"><img src="${esc(favicon(SOURCE_SITE[r.source]))}" alt="">${t('via')} ${SOURCE[r.source]}</span>` : ''}</div>`;
+  `<div class="r"><div class="site"><img src="${esc(favicon(r.url))}" alt="" loading="lazy"><span><b>${esc(host(r.url))}</b>${esc(r.url.length > 70 ? `${r.url.slice(0, 70)}…` : r.url)}</span></div><h2><a href="${esc(r.url)}" rel="noopener">${esc(r.title)}</a></h2><p>${esc(r.snippet)}</p>${SOURCE[r.source] ? `<span class="src"><img src="${esc(favicon(SOURCE_SITE[r.source]))}" alt="">${t('via')} ${SOURCE[r.source]}</span>` : ''}</div>`;
 
 const askCard = (chat, q) => `<a class="ask" href="${esc(chatLink(chat, q))}">${ICON.sparkle(26)}<span><b>${t('Advanced search')}</b><small>${esc(t('Ask chat.flisk.si: it searches, reads the sources and answers “{q}” with citations.', { q }))}</small></span></a>`;
 
@@ -260,7 +261,8 @@ const moreSections = (more = {}, q = '') => {
 export function resultsPage({ q, tab, web, places, more = {}, slow = false, tile, chat, maps, lang = 'en', explicit = false }) {
   setLang(lang, explicit);
   const tabKey = TABS.some(([k]) => k === tab) ? tab : 'all';
-  const tabs = `<nav class="tabs">${TABS.map(([k, label, icon]) => `<a href="/?q=${encodeURIComponent(q)}${k === 'all' ? '' : `&tab=${k}`}${langQ()}" class="${k === tabKey ? 'on' : ''}">${icon}${t(label)}</a>`).join('')}<a href="${esc(mapsSearchLink(maps, q))}">${ICON.map(16)}${t('Maps')}</a><a class="adv" href="${esc(chatLink(chat, q))}">${ICON.sparkle(16)}${t('Advanced')}</a></nav>`;
+  const tabs = `<nav class="tabs" aria-label="${t('Result types')}">${TABS.map(([k, label, icon]) => `<a href="/?q=${encodeURIComponent(q)}${k === 'all' ? '' : `&tab=${k}`}${langQ()}"${k === tabKey ? ' class="on" aria-current="page"' : ''}>${icon}${t(label)}</a>`).join('')}<a href="${esc(mapsSearchLink(maps, q))}">${ICON.map(16)}${t('Maps')}</a><a class="adv" href="${esc(chatLink(chat, q))}">${ICON.sparkle(16)}${t('Advanced')}</a></nav>`;
+  const h1 = `<h1 class="sr-only">${esc(t('Results for "{q}"', { q }))}</h1>`;
   // Places ran out of time: say so, with a retry, so a cold lookup is not read as "nothing found".
   const retry = slow ? `<p class="empty">${t('Places are slow to load. {link}, it is usually quick the second time.', { link: `<a href="/?q=${encodeURIComponent(q)}${tabKey === 'all' ? '' : `&tab=${tabKey}`}${langQ()}">${esc(t('Try again'))}</a>` })}</p>` : '';
   const webList = web.length
@@ -278,7 +280,7 @@ export function resultsPage({ q, tab, web, places, more = {}, slow = false, tile
     main = `<main class="res${places.length ? '' : ' one'}"><div>${web.length || places.length ? overviewBox(q, chat, maps) : ''}<p class="meta">${t.count('web', web.length)}${places.length ? `, ${t.count('place', places.length)}` : ''}</p>${retry}${moreSections({ images: more.images }, q)}${webList}${moreSections({ videos: more.videos, library: more.library, games: more.games }, q)}</div>${places.length ? `<aside>${placesCard({ q, places, maps, tile })}${askCard(chat, q)}</aside>` : ''}</main>`;
     if (!places.length) main = main.replace('</div></main>', `${askCard(chat, q)}</div></main>`);
   }
-  return shell(`${q} - search.flisk.si`, `<header class="top"><a class="logo" href="/" aria-label="search.flisk">${ICON.search(24)}<b>search<span>.</span>flisk</b></a>${searchBox(q, chat)}${langPill((l) => `/?q=${encodeURIComponent(q)}${tabKey === 'all' ? '' : `&tab=${tabKey}`}&lang=${l}`)}</header>${tabs}${main}${ADV_SCRIPT(chat)}`, { extraHead: REFERRER_ORIGIN });
+  return shell(`${q} - search.flisk.si`, `<header class="top"><a class="logo" href="/" aria-label="search.flisk">${ICON.search(24)}<b>search<span>.</span>flisk</b></a>${searchBox(q, chat)}${langPill((l) => `/?q=${encodeURIComponent(q)}${tabKey === 'all' ? '' : `&tab=${tabKey}`}&lang=${l}`)}</header>${h1}${tabs}${main}${ADV_SCRIPT(chat)}`, { extraHead: REFERRER_ORIGIN });
 }
 
 // ---- /embed: the mini search bar inside maps.flisk.si ----
