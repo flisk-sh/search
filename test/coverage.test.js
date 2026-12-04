@@ -94,3 +94,24 @@ test('cached=1 costs no model call, and a quota error stops the model loop and s
   expect(isQuota('4006: you have used up your daily free allocation')).toBe(true);
   expect(isQuota('model retired')).toBe(false);
 });
+
+// glm-4.7-flash thinks first: with thinking on it spent all 320 tokens on `reasoning_content` and streamed no answer, and
+// since the call itself worked, no other model was tried. The page said "The AI overview did not come this time." (Dec 2026)
+test('the overview turns GLM thinking off, and an empty answer falls through to the next model', async () => {
+  const fetch = async (u) => (String(u).includes('wikipedia') ? Response.json({ query: { search: [{ title: 'Kiro', snippet: 'Kiro IDE kiro' }] } }) : Response.json({}));
+  const sse = (...lines) => new ReadableStream({ start(c) { for (const l of lines) c.enqueue(new TextEncoder().encode(`data: ${l}\n\n`)); c.close(); } });
+  const calls = [];
+  const env = { AI: { run: async (model, opts) => {
+    calls.push({ model, opts });
+    if (model.includes('glm')) return sse('{"choices":[{"delta":{"reasoning_content":"thinking..."}}]}', '{"response":""}', '[DONE]');
+    return sse('{"response":"- Kiro is an agentic IDE [1]"}', '[DONE]');
+  } } };
+  const body = await (await overviewResponse('kiro', env, { fetch, cache: null })).text();
+  expect(calls[0].model).toContain('glm');
+  expect(calls[0].opts.chat_template_kwargs).toEqual({ enable_thinking: false });
+  expect(calls.length).toBe(2);
+  expect(calls[1].opts.chat_template_kwargs).toBeUndefined();
+  expect(body).toContain('event: final');
+  expect(body).toContain('Kiro is an agentic IDE');
+  expect(body).not.toContain('event: error');
+});

@@ -16,7 +16,7 @@ import { SYSTEM } from './prompts.js';
 // Cheapest first: the free allowance is 10,000 neurons a day for the whole account, and a 24B model spends it fast.
 export const OVERVIEW_MODEL = '@cf/zai-org/glm-4.7-flash';
 const CACHE_SECONDS = 24 * 3600;
-// Tried in order when the first one throws (a retired model name, a model that is down); the reason is logged and sent as `reason`.
+// Tried in order when the first one throws or answers nothing (a retired model name, a model that is down); the reason is logged and sent as `reason`.
 export const FALLBACK_MODELS = ['@cf/ibm-granite/granite-4.0-h-micro', '@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/mistralai/mistral-small-3.1-24b-instruct'];
 const MAX_TOKENS = 320;
 
@@ -55,6 +55,35 @@ export function keepCited(text) {
 }
 
 // Workers AI streams "data: {...}" lines: {"response":"tok"} on most models, OpenAI-style choices on some.
+// glm-4.7-flash thinks before it answers, and with thinking on it spent all MAX_TOKENS on `reasoning_content` and wrote
+// nothing. Its chat template takes enable_thinking: false. Other models do not get the option.
+export const modelOptions = (model) => (/glm/i.test(model) ? { chat_template_kwargs: { enable_thinking: false } } : {});
+
+// Reads a Workers AI stream (SSE lines) and returns the answer text; each piece is passed to onPiece as it comes.
+async function readAnswer(stream, onPiece) {
+  let text = '';
+  let buf = '';
+  const reader = stream.getReader();
+  const dec = new TextDecoder();
+  const take = async (line) => {
+    const t = pieceOf(line);
+    if (t) {
+      text += t;
+      await onPiece(t);
+    }
+  };
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    const lines = buf.split('\n');
+    buf = lines.pop();
+    for (const line of lines) await take(line);
+  }
+  if (buf) await take(buf);
+  return text;
+}
+
 export function pieceOf(line) {
   const m = /^data:\s*(.*)$/.exec(line.trim());
   if (!m || m[1] === '[DONE]') return '';
@@ -101,44 +130,26 @@ export function overviewResponse(query, env = {}, { cachedOnly = false, fetch = 
       await send('step', { text: `Reading ${sources.length} source${sources.length === 1 ? '' : 's'}` });
       await send('sources', sources.map(({ text, place, ...s }) => ({ ...s, ...(place ? { lat: place.lat, lon: place.lon } : {}) })));
       await send('step', { text: 'Writing the overview' });
-      let stream = null;
       const why = [];
+      let text = '';
+      // A model whose stream ends with no answer counts as failed too: the next one gets the question.
       for (const model of [env.OVERVIEW_MODEL || OVERVIEW_MODEL, ...FALLBACK_MODELS]) {
+        let stream = null;
         try {
-          stream = await env.AI.run(model, { messages, stream: true, max_tokens: MAX_TOKENS, temperature: 0.1 });
-          if (stream) break;
+          stream = await env.AI.run(model, { messages, stream: true, max_tokens: MAX_TOKENS, temperature: 0.1, ...modelOptions(model) });
         } catch (e) {
           why.push(`${model.split('/').pop()}: ${String(e?.message || e).slice(0, 110)}`);
           console.error('overview model failed', why[why.length - 1]);
           if (isQuota(e?.message)) break; // the allowance is the account's, not the model's: the others would fail the same way
+          continue;
         }
+        if (!stream) continue;
+        text = await readAnswer(stream, (t) => send('delta', { t: scrubText(t) }));
+        if (text.trim()) break;
+        why.push(`${model.split('/').pop()}: empty answer`);
+        console.error('overview model failed', why[why.length - 1]);
       }
-      if (!stream) { const reason = why.join(' | ').slice(0, 600); return send('error', { message: isQuota(reason) ? 'quota' : 'The AI overview did not come this time.', reason }); }
-      let text = '';
-      let buf = '';
-      const reader = stream.getReader();
-      const dec = new TextDecoder();
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buf += dec.decode(value, { stream: true });
-        const lines = buf.split('\n');
-        buf = lines.pop();
-        for (const line of lines) {
-          const t = pieceOf(line);
-          if (t) {
-            text += t;
-            await send('delta', { t: scrubText(t) });
-          }
-        }
-      }
-      if (buf) {
-        const t = pieceOf(buf);
-        if (t) {
-          text += t;
-          await send('delta', { t: scrubText(t) });
-        }
-      }
+      if (!text.trim() && why.length) { const reason = why.join(' | ').slice(0, 600); return send('error', { message: isQuota(reason) ? 'quota' : 'The AI overview did not come this time.', reason }); }
       text = keepCited(scrubText(text));
       if (!text) return send('error', { message: 'The AI overview did not come this time.' });
       await send('final', { t: text }); // the answer as kept: bullets without a source are gone
