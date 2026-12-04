@@ -27,7 +27,7 @@ describe('language detection', () => {
     const en = translator('en');
     for (const l of LANGS.filter((x) => x !== 'en')) {
       const t = translator(l);
-      for (const k of ['Search', 'Set as default search', 'Show more', 'Searching the web', 'Reading {n} sources', 'Places are slow to load. {link}, it is usually quick the second time.', 'No places found for “{q}”.']) {
+      for (const k of ['Search', 'Set as default search', 'Show more', 'Searching the web', 'Reading {n} sources', 'Places are slow to load. {link}, it is usually quick the second time.', 'No places found for “{q}”.', 'Result types', 'Results for “{q}”']) {
         expect(t(k, { q: 'x', n: 2, link: 'L' })).not.toBe(en(k, { q: 'x', n: 2, link: 'L' }));
       }
     }
