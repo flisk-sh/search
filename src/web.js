@@ -199,6 +199,14 @@ export function bm25Rank(query, docs) {
       return { ...d, score: score ? (score + (PRIOR[d.source] || 0)) * cover * official(query, d.url) : 0 };
     })
     .filter((d) => d.score > 0)
+    .map((d, _, all) => {
+      // The brand word ("kiro") is in every candidate, so bm25 gives it almost nothing and the other word ("install") decides:
+      // small repos that say "install" beat Kiro's own site. A ranker product is named by the question itself, so it goes
+      // above every other result; among products, their own scores keep the order (the homepage before the repo).
+      if (d.source !== 'ranker') return d;
+      const best = Math.max(...all.filter((x) => x.source !== 'ranker').map((x) => x.score), 0);
+      return { ...d, score: best + d.score };
+    })
     .sort((x, y) => y.score - x.score);
 }
 
@@ -285,7 +293,8 @@ export async function searchWeb(query, { fetch = globalThis.fetch, only = null, 
   // "how to install bun on windows" must not fall back to HN stories about installing Clojure: a closest-page source has to
   // cover (nearly) every topic word, and a real engine's page at least one of them once the question has 3 or more.
   const many = topicWords(q).length >= 3;
-  const merged = live.flat().filter((r) => (TRUSTED.has(r.source) ? !many || covers(q, r) > 0 : relevant(q, r) && titled(q, r) && (!CLOSEST_PAGE.has(r.source) || covers(q, r) >= (many ? 0.8 : 1)))).filter((r) => {
+  // The same page from two sources keeps the copy of the more trusted one: SearXNG's kiro.dev used to hide the ranker's.
+  const merged = live.flat().sort((x, y) => (PRIOR[y.source] || 0) - (PRIOR[x.source] || 0)).filter((r) => (TRUSTED.has(r.source) ? !many || covers(q, r) > 0 : relevant(q, r) && titled(q, r) && (!CLOSEST_PAGE.has(r.source) || covers(q, r) >= (many ? 0.8 : 1)))).filter((r) => {
     const k = sameUrl(r.url);
     if (seen.has(k)) return false;
     seen.add(k);

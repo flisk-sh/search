@@ -66,4 +66,36 @@ describe('ranker client (lookupProducts)', () => {
     expect(r.sources.ranker).toEqual({ returned: 2, kept: 2 });
     expect(r.results.some((x) => x.url.includes('kiro7'))).toBe(false);
   });
+  // The live answer for "kiro install" (Dec 2026): SearXNG also had kiro.dev, so the ranker's copy was dropped as a duplicate,
+  // and two small GitHub repos that say "install" outranked Kiro's own site and repo.
+  test('searchWeb puts the product first even when other sources say "install" and SearXNG has the same homepage', async () => {
+    const searx = { url: 'https://searx.test', token: 't' };
+    const fetch = async (url) => {
+      const u = String(url);
+      if (u.startsWith('https://ranker.flisk.si/api/lookup')) return body([{ ...KIRO, tagline: 'Kiro is an agentic IDE that works alongside you from prototype to production.' }]);
+      if (u.startsWith('https://searx.test/')) {
+        return Response.json({ results: [
+          { title: 'Downloads - Kiro', url: 'https://kiro.dev/downloads/', content: 'Download Kiro CLI, Crew, and IDE for macOS, Windows, and Linux.' },
+          { title: 'Kiro: Ship quality software', url: 'https://kiro.dev/', content: 'Kiro is an agentic AI engineering system available via an IDE, CLI, web interface.' },
+          { title: 'KIRO 7 News Seattle', url: 'https://www.kiro7.com/news/local/', content: 'Bus, 2 cars involved in Seattle crash' },
+        ] });
+      }
+      if (u.startsWith('https://api.github.com/search/repositories')) {
+        return Response.json({ items: [
+          { full_name: 'clouatre-labs/setup-kiro-action', html_url: 'https://github.com/clouatre-labs/setup-kiro-action', stargazers_count: 17, description: 'GitHub Action to install and cache Kiro CLI for workflows' },
+          { full_name: 'gkhantyln/kiro-professional-toolkit', html_url: 'https://github.com/gkhantyln/kiro-professional-toolkit', stargazers_count: 26, description: 'The most complete Kiro IDE toolkit, one install.' },
+          { full_name: 'kirodotdev/Kiro', html_url: 'https://github.com/kirodotdev/Kiro', stargazers_count: 4523, description: 'Kiro is an agentic IDE that works alongside you from prototype to production.' },
+        ] });
+      }
+      return new Response('', { status: 503 });
+    };
+    const r = await searchWeb('kiro install', { fetch, cache: null, searx, soft: 50 });
+    expect(r.results.slice(0, 2).map((x) => [x.url, x.source])).toEqual([
+      ['https://kiro.dev/', 'ranker'],
+      ['https://github.com/kirodotdev/Kiro', 'ranker'],
+    ]);
+    const at = (u) => r.results.findIndex((x) => x.url === u);
+    expect(at('https://github.com/clouatre-labs/setup-kiro-action')).toBeGreaterThan(1);
+    expect(at('https://www.kiro7.com/news/local/')).toBeGreaterThan(at('https://kiro.dev/downloads/'));
+  });
 });
