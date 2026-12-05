@@ -22,6 +22,7 @@ import { searchProduct } from './mcp-tools.js';
 import { ICON_SVG, ICON_PNG_BASE64 } from './icon.js';
 import { openSearchXml, OPENSEARCH_TYPE } from './opensearch.js';
 import { ICON_16_PNG_BASE64 } from './icon-16.js';
+import { guard } from './guard.js';
 
 const origins = (env) => ({
   self: String(env.PUBLIC_ORIGIN || 'https://search.flisk.si').replace(/\/+$/, ''),
@@ -73,6 +74,9 @@ async function both(q, url, deps) {
 }
 
 export async function handle(request, env = {}, deps = {}) {
+  // Bots, floods and the AI-overview route are settled before any source is called (see src/guard.js).
+  const refused = await guard(request, env);
+  if (refused) return refused;
   deps = { searx: searxFrom(env), ...deps };
   const url = new URL(request.url);
   const o = origins(env);
@@ -125,7 +129,21 @@ export async function handle(request, env = {}, deps = {}) {
     case '/icon.svg':
       return new Response(request.method === 'HEAD' ? null : ICON_SVG, { headers: { ...BASE_HEADERS, 'content-type': 'image/svg+xml', 'cache-control': 'public, max-age=86400' } });
     case '/robots.txt':
-      return new Response('User-agent: *\nAllow: /$\nDisallow: /?\nDisallow: /api/\nDisallow: /embed\n', { headers: { 'content-type': 'text/plain' } });
+      // Only the home page is for indexing: /?q= pages, the JSON API, the embed and the MCP server are not. The named
+      // agents are the crawlers that flooded the free plan (Dec 2026) and that guard.js refuses by user agent anyway.
+      return new Response(
+        [
+          'User-agent: *',
+          'Allow: /$',
+          'Disallow: /*?',
+          'Disallow: /api/',
+          'Disallow: /embed',
+          'Disallow: /mcp',
+          '',
+          ...['GPTBot', 'ChatGPT-User', 'OAI-SearchBot', 'ClaudeBot', 'Claude-Web', 'anthropic-ai', 'CCBot', 'Bytespider', 'Amazonbot', 'PerplexityBot', 'Applebot-Extended', 'meta-externalagent', 'AhrefsBot', 'SemrushBot', 'MJ12bot', 'DotBot', 'PetalBot'].flatMap((a) => [`User-agent: ${a}`, 'Disallow: /', '']),
+        ].join('\n'),
+        { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=86400' } },
+      );
     default:
       return new Response('Not found', { status: 404, headers: { ...BASE_HEADERS, 'content-type': 'text/plain' } });
   }

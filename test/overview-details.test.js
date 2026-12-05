@@ -78,7 +78,8 @@ describe('AI overview', () => {
   });
 
   test('/api/overview is routed, and the All tab shows the thinking box', async () => {
-    const r = await handle(new Request('https://search.flisk.si/api/overview?q='), {}, { cache: null });
+    // EventSource from the page itself: the guard lets it through only with this header (see src/guard.js).
+    const r = await handle(new Request('https://search.flisk.si/api/overview?q=', { headers: { 'sec-fetch-site': 'same-origin' } }), {}, { cache: null });
     expect(sse(await r.text())[0][0]).toBe('error');
     const html = resultsPage({ q: 'a</script>', tab: 'all', web: WEB, places: [], tile: null, chat: 'https://chat.flisk.si', maps: 'https://maps.flisk.si' });
     expect(html).toContain('AI overview');
