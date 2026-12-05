@@ -9,6 +9,26 @@ Search the web and the map in one box. A Cloudflare Worker with no database, no 
 
 API: `/api/search?q=`, `/api/places?q=&lat=&lon=`, `/api/reverse?lat=&lon=` (public JSON, CORS open).
 
+## Bots and the free plan
+
+The Worker runs on Workers Free: 100,000 requests a day for the whole account, 50 subrequests per request, and 10,000 Workers AI neurons a day shared with chat.flisk.si. A scraper walking `/?q=` URLs spends all three, which is what happened in December 2026.
+
+Two layers, and both are needed:
+
+**In the Worker** (`src/guard.js`, before any source is called):
+- a crawler that names itself (Bytespider, GPTBot, CCBot, AhrefsBot, Scrapy, headless Chrome, …) gets a 403, except on `/mcp`, where agents are the point; Googlebot and Bingbot are not on the list,
+- one address over 60 requests a minute gets a 429 (the `RATE` binding in `wrangler.toml`, counted per data centre, no storage),
+- `/api/overview` answers only the page itself (`Sec-Fetch-Site: same-origin` or a `Referer` from `PUBLIC_ORIGIN`): it is the only route that spends neurons,
+- `robots.txt` disallows `/*?`, `/api/`, `/embed`, `/mcp` and names the AI crawlers explicitly.
+
+**At the edge, in the Cloudflare dashboard** (free, and these requests never reach the Worker, so they do not count against the 100,000):
+1. Security → Bots: turn on **Bot Fight Mode** and **Block AI bots**.
+2. Security → WAF → Rate limiting rules: one rule for `http.request.uri.path contains "/api/"`, 20 requests per 10 seconds per IP, action Block for 1 minute.
+3. Security → WAF → Custom rules: block `http.user_agent contains "bot"` unless it is Googlebot, Bingbot or DuckDuckBot, and block requests whose path starts with `/` and that have no `Accept` header.
+4. Caching → Cache Rules: cache `/` and `/robots.txt` at the edge (`/` is already `max-age=300` in the Worker).
+
+If `wrangler deploy` ever rejects the `[[ratelimits]]` binding on the account's plan, comment it out: `guard.js` skips the budget gate when the binding is missing.
+
 ## Make it the default search engine
 
 The site publishes an OpenSearch descriptor at `https://search.flisk.si/opensearch.xml` (search template `https://search.flisk.si/?q={searchTerms}`), and every page advertises it with a `<link rel="search">` tag.
