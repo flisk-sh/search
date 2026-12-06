@@ -1,4 +1,4 @@
-// The language of search.flisk.si's pages: English, French, Spanish, German, Ukrainian, Chinese, Japanese, Korean.
+﻿// The language of search.flisk.si's pages: English, French, Spanish, German, Ukrainian, Chinese, Japanese, Korean.
 // Picked from ?lang=, else from the browser's Accept-Language header, else English. No cookie: a ?lang= link carries it.
 // Phrases are keyed by their English text, so a missing translation falls back to English instead of breaking the page.
 export const LANGS = ['en', 'fr', 'es', 'de', 'uk', 'zh', 'ja', 'ko'];
@@ -61,6 +61,8 @@ const D = {
     'Searching the web': 'Recherche sur le web',
     'Reading {n} sources': 'Lecture de {n} sources',
     'Reading 1 source': 'Lecture d’1 source',
+    'Result types': 'Types de résultats',
+    'Results for "{q}"': 'Résultats pour « {q} »',
     'Writing the overview': 'Rédaction de l’aperçu',
   },
   es: {
@@ -103,6 +105,8 @@ const D = {
     'Searching the web': 'Buscando en la web',
     'Reading {n} sources': 'Leyendo {n} fuentes',
     'Reading 1 source': 'Leyendo 1 fuente',
+    'Result types': 'Tipos de resultados',
+    'Results for "{q}"': 'Resultados para “{q}”',
     'Writing the overview': 'Escribiendo el resumen',
   },
   de: {
@@ -145,6 +149,8 @@ const D = {
     'Searching the web': 'Durchsucht das Web',
     'Reading {n} sources': 'Liest {n} Quellen',
     'Reading 1 source': 'Liest 1 Quelle',
+    'Result types': 'Ergebnistypen',
+    'Results for "{q}"': 'Ergebnisse für „{q}“',
     'Writing the overview': 'Schreibt die Übersicht',
   },
   uk: {
@@ -187,6 +193,8 @@ const D = {
     'Searching the web': 'Шукаю в інтернеті',
     'Reading {n} sources': 'Читаю джерел: {n}',
     'Reading 1 source': 'Читаю 1 джерело',
+    'Result types': 'Типи результатів',
+    'Results for "{q}"': 'Результати для «{q}»',
     'Writing the overview': 'Пишу огляд',
   },
   zh: {
@@ -229,6 +237,8 @@ const D = {
     'Searching the web': '正在搜索网页',
     'Reading {n} sources': '正在阅读 {n} 个来源',
     'Reading 1 source': '正在阅读 1 个来源',
+    'Result types': '结果类型',
+    'Results for "{q}"': '“{q}”的搜索结果',
     'Writing the overview': '正在撰写概览',
   },
   ja: {
@@ -271,6 +281,8 @@ const D = {
     'Searching the web': 'ウェブを検索中',
     'Reading {n} sources': '{n} 件の情報源を読み込み中',
     'Reading 1 source': '1 件の情報源を読み込み中',
+    'Result types': '結果の種類',
+    'Results for "{q}"': '「{q}」の検索結果',
     'Writing the overview': '概要を作成中',
   },
   ko: {
@@ -313,6 +325,8 @@ const D = {
     'Searching the web': '웹 검색 중',
     'Reading {n} sources': '출처 {n}개 읽는 중',
     'Reading 1 source': '출처 1개 읽는 중',
+    'Result types': '결과 유형',
+    'Results for "{q}"': '“{q}” 검색 결과',
     'Writing the overview': '개요 작성 중',
   },
 };
