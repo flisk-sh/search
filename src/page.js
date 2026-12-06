@@ -84,6 +84,8 @@ main.res.one{grid-template-columns:minmax(0,650px)}
 .card{border:1px solid #dadce0;border-radius:14px;overflow:hidden;background:#fff}
 .card h2{font-size:16px;margin:0;padding:14px 16px 6px;display:flex;align-items:center;gap:8px}
 .preview{position:relative;height:200px;overflow:hidden;background:#e8eaed;display:block}
+.preview-link{display:block;height:100%}
+.preview .attr{position:absolute;right:4px;bottom:4px;font-size:11px;line-height:1.3;padding:2px 5px;border-radius:4px;background:#fff;color:#1f2328;text-decoration:underline}
 .preview img.t{position:absolute;width:256px;height:256px}.preview .p{position:absolute;color:#d93025;transform:translate(-50%,-100%)}
 .preview .p svg{fill:#ea4335;stroke:#fff;width:34px;height:34px}
 .pl{display:flex;gap:12px;padding:12px 16px;border-top:1px solid #f1f3f4;color:inherit}.pl:hover{background:#f8f9fa;text-decoration:none}
@@ -166,7 +168,7 @@ const preview = (p, tile, maps) => {
       imgs.push(`<img class="t" alt="" loading="lazy" src="https://tile.openstreetmap.org/${tile.z}/${tile.x + dx}/${tile.y + dy}.png" style="left:${left}px;top:${top}px">`);
     }
   }
-  return `<a class="preview" href="${esc(mapsPlaceLink(maps, p))}" aria-label="${esc(t('Open {name} on the map', { name: p.name }))}">${imgs.join('')}<span class="p" style="left:${w / 2}px;top:${h / 2}px">${ICON.pin(34)}</span></a>`;
+  return `<div class="preview"><a class="preview-link" href="${esc(mapsPlaceLink(maps, p))}" aria-label="${esc(t('Open {name} on the map', { name: p.name }))}">${imgs.join('')}<span class="p" style="left:${w / 2}px;top:${h / 2}px">${ICON.pin(34)}</span></a><a class="attr" href="https://www.openstreetmap.org/copyright" rel="noopener">© OpenStreetMap contributors</a></div>`;
 };
 
 export const placesCard = ({ q, places, maps, tile, limit = 4 }) =>
