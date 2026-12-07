@@ -68,9 +68,21 @@ async function both(q, url, deps) {
   let timedOut = false;
   const slow = new Promise((resolve) => setTimeout(() => { timedOut = true; resolve([]); }, deps.placesWaitMs ?? PLACES_WAIT_MS));
   let sources = null;
+  let webError = null;
+  let degraded = false;
+  let placesFailed = false;
   const emptyMore = { images: [], library: [], videos: [], games: [] };
-  const [web, places, more] = await Promise.all([searchWeb(q, deps).then((r) => { sources = r.sources || null; return r.results || []; }), Promise.race([searchPlaces(q, { lat, lon, ...deps }).catch(() => []), slow]), searchMore(q, { fetch: deps.fetch }).catch(() => emptyMore)]);
-  return { web, places, more, slow: timedOut && !places.length, sources };
+  const [web, places, more] = await Promise.all([
+    searchWeb(q, deps).then((r) => {
+      sources = r.sources || null;
+      webError = r.error || null;
+      degraded = Boolean(r.degraded);
+      return r.results || [];
+    }),
+    Promise.race([searchPlaces(q, { lat, lon, ...deps }).catch(() => { placesFailed = true; return []; }), slow]),
+    searchMore(q, { fetch: deps.fetch }).catch(() => emptyMore)
+  ]);
+  return { web, webError, degraded, places, placesFailed, more, slow: timedOut && !places.length, sources };
 }
 
 export async function handle(request, env = {}, deps = {}) {
@@ -89,15 +101,19 @@ export async function handle(request, env = {}, deps = {}) {
       const lang = pickLang(request.headers.get('accept-language'), langParam);
       const explicit = LANGS.includes(langParam.toLowerCase().slice(0, 2));
       if (!q) return html(homePage({ ...o, lang, explicit }), { cacheSeconds: 300 });
-      const { web, places, more, slow } = await both(q, url, deps);
+      const { web, webError, places, more, slow } = await both(q, url, deps);
       const tile = places[0] ? tileFor(places[0].lat, places[0].lon, 15) : null;
-      return html(resultsPage({ q, tab: url.searchParams.get('tab') || 'all', web, places, more, slow, tile, lang, explicit, ...o }));
+      return html(resultsPage({ q, tab: url.searchParams.get('tab') || 'all', web, webError, places, more, slow, tile, lang, explicit, ...o }));
     }
     case '/embed':
       return html(embedPage({ q, ...o }), { framedBy: o.maps, cacheSeconds: q ? 0 : 300 });
     case '/api/search':
       if (!q) return json({ error: 'add ?q=' }, 400);
-      { const { web, places, more, sources } = await both(q, url, deps); return json({ q, web, places, ...more, ...(url.searchParams.get('debug') ? { sources } : {}) }); }
+      {
+        const { web, webError, degraded, places, placesFailed, more, sources } = await both(q, url, deps);
+        if (webError === 'upstream_unavailable') return json({ q, error: 'upstream_unavailable', sources }, 503);
+        return json({ q, web, places, ...more, ...(degraded || placesFailed ? { degraded: true } : {}), ...(url.searchParams.get('debug') ? { sources } : {}) });
+      }
     case '/api/places': {
       if (!q) return json({ error: 'add ?q=' }, 400);
       return json({ q, places: await searchPlaces(q, { ...near(url), ...deps }) });
