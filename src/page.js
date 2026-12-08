@@ -306,6 +306,7 @@ html,body{background:transparent}body{padding:0;font-size:14px}
 `;
 
 export function embedPage({ q = '', chat, maps, self }) {
+  setLang('en', false); // the embed body is English until it is translated; never inherit it
   const cfg = { chat, maps, self, q };
   const script = `<script>(()=>{const C=${jsonScript(cfg)};const $=s=>document.querySelector(s);const inp=$('input'),drop=$('.drop'),adv=$('[data-adv]'),clr=$('[data-clear]');
 const framed=window.parent!==window;let center=null,items=[],sel=-1,timer=0,seq=0;
