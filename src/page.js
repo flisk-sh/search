@@ -260,7 +260,7 @@ const moreSections = (more = {}, q = '') => {
   return parts.join('');
 };
 
-export function resultsPage({ q, tab, web, places, more = {}, slow = false, tile, chat, maps, lang = 'en', explicit = false }) {
+export function resultsPage({ q, tab, web, places, more = {}, slow = false, shownFor = '', tile, chat, maps, lang = 'en', explicit = false }) {
   setLang(lang, explicit);
   const tabKey = TABS.some(([k]) => k === tab) ? tab : 'all';
   const tabs = `<nav class="tabs" aria-label="${esc(t('Result types'))}">${TABS.map(([k, label, icon]) => {
@@ -270,8 +270,9 @@ export function resultsPage({ q, tab, web, places, more = {}, slow = false, tile
   const heading = `<h1 class="sr-only">${esc(t('Results for “{q}”', { q }))}</h1>`;
   // Places ran out of time: say so, with a retry, so a cold lookup is not read as "nothing found".
   const retry = slow ? `<p class="empty">${t('Places are slow to load. {link}, it is usually quick the second time.', { link: `<a href="/?q=${encodeURIComponent(q)}${tabKey === 'all' ? '' : `&tab=${tabKey}`}${langQ()}">${esc(t('Try again'))}</a>` })}</p>` : '';
+  const note = shownFor ? `<p class="empty">${esc(t('No web results for “{q}”.', { q }))} <b>${esc(t('Showing results for “{q}”.', { q: shownFor }))}</b></p>` : '';
   const webList = web.length
-    ? web.map(webResult).join('')
+    ? note + web.map(webResult).join('')
     : `<p class="empty"><b>${esc(t('No web results for “{q}”.', { q }))}</b> ${t('Try other words, or ask {link}.', { link: `<a href="${esc(chatLink(chat, q))}">${esc(t('Advanced search'))}</a>` })}</p>`;
   let main;
   if (tabKey === 'places') {

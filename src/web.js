@@ -260,12 +260,44 @@ export function gather(jobs, grace, gate = -1, gateMs = 0) {
   });
 }
 
-// Returns { results: [{ title, url, snippet, source }] } or { error }. `cache` defaults to the data centre's Cache API.
-export async function searchWeb(query, { fetch = globalThis.fetch, only = null, cache = globalThis.caches?.default, searx = null, soft = SOFT_GRACE_MS } = {}) {
+// A model code typed with two characters swapped ("3fa" for "F3A") matches nothing, and the page came back empty.
+// Only a word mixing letters and digits counts as a code. Returns the other spellings to try, and the question without it.
+export function codeRetries(q) {
+  const words = q.split(' ');
+  const i = words.findIndex((w) => /^(?=.*\p{L})(?=.*\p{N})[\p{L}\p{N}]{3,5}$/u.test(w));
+  if (i < 0) return { swapped: [], without: '' };
+  const w = words[i].toLowerCase();
+  const swapped = [...new Set([...w].slice(1).map((c, j) => w.slice(0, j) + c + w[j] + w.slice(j + 2)))].filter((x) => x !== w);
+  const rest = words.filter((_, j) => j !== i).join(' ');
+  return { swapped: swapped.slice(0, 2).map((x) => words.map((y, j) => (j === i ? x : y)).join(' ')), without: topicWords(rest).length ? rest : '' };
+}
+// Retries ask only these, so an empty search stays well inside the Worker's subrequest limit.
+const RETRY_SOURCES = ['searxng', 'duckduckgo', 'hackernews'];
+
+// Returns { results: [{ title, url, snippet, source }], shownFor? } or { error }. `shownFor` is set when the question found
+// nothing and the results are for other words. `cache` defaults to the data centre's Cache API.
+export async function searchWeb(query, options = {}) {
+  const first = await searchExact(query, options);
+  if (!first.sources || first.results) return first;
+  const q = cleanQuery(query);
+  const { swapped, without } = codeRetries(q);
+  const only = (options.only || RETRY_SOURCES).filter((n) => RETRY_SOURCES.includes(n));
+  const retry = (text) => searchExact(text, { ...options, only, cache: null }).then((r) => ({ text, results: r.results || [] }));
+  // A swapped spelling counts only when a page names every word of it: that is the evidence the code exists.
+  const found = (await Promise.all(swapped.map(retry))).find((t) => t.results.some((r) => covers(t.text, r) === 1))
+    || (without ? await retry(without) : null);
+  if (!found?.results.length) return first;
+  const answer = { results: found.results, shownFor: found.text };
+  await cachePut(options.cache === undefined ? globalThis.caches?.default : options.cache, q, answer, 300);
+  return { ...answer, sources: first.sources };
+}
+
+async function searchExact(query, { fetch = globalThis.fetch, only = null, cache = globalThis.caches?.default, searx = null, soft = SOFT_GRACE_MS } = {}) {
   const q = cleanQuery(query);
   if (!q) return { error: 'the search needs words to look for' };
   const saved = await cacheGet(cache, q);
   if (saved?.length) return { results: saved, cached: true };
+  if (saved?.shownFor) return { ...saved, cached: true };
   // searx sleeps on E2B when idle and its first answer after that takes about 1 s longer, so it gets more time.
   const timed = (ms) => (url, init) => fetch(url, { ...init, signal: AbortSignal.timeout(ms) });
   const names = (only || Object.keys(SOURCES)).filter((n) => SOURCES[n]);
