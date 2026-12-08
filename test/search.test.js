@@ -60,6 +60,11 @@ describe('pages', () => {
     const h = await (await get('/?q=%22%3E%3Cscript%3Ealert(1)%3C%2Fscript%3E')).text();
     expect(h).not.toContain('<script>alert(1)</script>');
   });
+  test('the embed does not inherit the previous page language', async () => {
+    await (await get('/?lang=de')).text();
+    const h = await (await get('/embed')).text();
+    expect(h).toContain('<html lang="en">');
+  });
   test('the embed may be framed only by maps and talks only to maps', async () => {
     const r = await get('/embed');
     expect(r.headers.get('content-security-policy')).toContain('frame-ancestors https://maps.flisk.si;');
