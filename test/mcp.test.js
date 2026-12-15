@@ -87,6 +87,47 @@ describe('mcp protocol', () => {
   });
 });
 
+describe('mcp 2026-07-28 (no handshake)', () => {
+  const V = '2026-07-28';
+  const META = 'io.modelcontextprotocol/protocolVersion';
+  const modern = (method, params = {}, version = V, headers = {}) =>
+    handle(new Request('https://search.flisk.si/mcp', { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params: { ...params, _meta: { [META]: version } } }) }), env, deps);
+  test('server/discover offers it first, so a client can skip initialize', async () => {
+    const r = await modern('server/discover', {}, V, { 'mcp-protocol-version': V, 'mcp-method': 'server/discover' });
+    expect(r.status).toBe(200);
+    const { result } = await r.json();
+    expect(result).toMatchObject({ resultType: 'complete', supportedVersions: [V, '2025-03-26'], capabilities: { tools: {}, prompts: {} }, cacheScope: 'public' });
+    expect(result.instructions).toContain('search_web');
+  });
+  test('lists carry a cache hint and the server name; older clients get neither', async () => {
+    for (const method of ['tools/list', 'prompts/list']) {
+      const { result } = await (await modern(method)).json();
+      expect(result).toMatchObject({ resultType: 'complete', ttlMs: 3600000, cacheScope: 'public' });
+      expect(result._meta['io.modelcontextprotocol/serverInfo'].name).toBe('flisk-search');
+      expect(Object.keys((await (await rpc(method)).json()).result)).toEqual([method.split('/')[0]]);
+    }
+  });
+  test('a tool call answers without any initialize', async () => {
+    const { result } = await (await modern('tools/call', { name: 'search_places', arguments: { q: 'cafe' } })).json();
+    expect(result.resultType).toBe('complete');
+    expect(result.isError).toBeUndefined();
+    expect(result.content[0].type).toBe('text');
+  });
+  test('an unknown version and headers that disagree are 400', async () => {
+    const unknown = await modern('tools/list', {}, '2099-01-01');
+    expect(unknown.status).toBe(400);
+    expect((await unknown.json()).error).toMatchObject({ code: -32022, data: { requested: '2099-01-01' } });
+    for (const headers of [{ 'mcp-protocol-version': '2025-03-26' }, { 'mcp-method': 'ping' }]) {
+      const r = await modern('tools/list', {}, V, headers);
+      expect(r.status).toBe(400);
+      expect((await r.json()).error.code).toBe(-32020);
+    }
+  });
+  test('initialize never agrees on it', async () => {
+    expect((await (await rpc('initialize', { protocolVersion: V })).json()).result.protocolVersion).toBe('2025-03-26');
+  });
+});
+
 describe('mcp tools', () => {
   test('search_web returns results as text and structuredContent', async () => {
     const r = await call('search_web', { q: 'ljubljana coffee' });
