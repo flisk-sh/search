@@ -5,6 +5,11 @@ compatibility_date = "2026-10-01"
 # search.flisk.si on the flisk.si zone. No database, no KV, no secrets: free sources, answers kept in the Cache API.
 routes = [{ pattern = "search.flisk.si", custom_domain = true }]
 
+# The answers to a Claude session's two opening questions, as files (see test/mcp-lists.test.js). Cloudflare serves files without
+# running the Worker, so they do not use the free plan's daily requests. A redirect rule on the zone sends clients there.
+[assets]
+directory = "./public"
+
 # Bots: src/guard.js gives one address more than 60 requests a minute a 429. The binding counts per data centre and
 # keeps no storage (available on Workers Free), so it stops one loud IP. A spread-out flood has to be stopped earlier,
 # in the dashboard (Security > Bots: Bot Fight Mode, Block AI bots; Security > WAF: a rate limiting rule on /api/*).
