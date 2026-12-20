@@ -14,7 +14,7 @@ const httpsUrl = (u, base) => {
     return '';
   }
 };
-const clip = (s, n) => String(s ?? '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
+const clip = (s, n) => String(s ?? '').split("<").map((part, i) => (!i ? part : /^[\s\d=-]/.test(part) ? "<" + part : part.slice(part.indexOf(">") + 1))).join("").replace(/\s+/g, ' ').trim().slice(0, n);
 const words = (q) => [...new Set(String(q).toLowerCase().match(/[\p{L}\p{N}]{2,}/gu) || [])];
 
 const getJson = async (fetch, url) => {

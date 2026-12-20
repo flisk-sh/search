@@ -31,7 +31,7 @@ const host = (u) => {
 export { SYSTEM };
 
 // What the model writes is shown as text: no HTML, and no link or image that a source could have smuggled in.
-export const scrubText = (t) => String(t).replace(/<[^>]*>/g, '').replace(/!?\[([^\]]*)\]\((?!#)[^)]*\)/g, '$1');
+export const scrubText = (t) => String(t).split("<").map((part, i) => (!i ? part : /^[\s\d=-]/.test(part) ? "<" + part : part.slice(part.indexOf(">") + 1))).join("").replace(/!?\[([^\]]*)\]\((?!#)[^)]*\)/g, '$1');
 
 export function buildPrompt(q, web, places, about = null) {
   const sources = [
