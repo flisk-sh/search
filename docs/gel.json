@@ -47,5 +47,8 @@
     "llm-surface": "report"
   },
   "status": "active",
-  "owner": "@odykyi"
+  "owner": "@odykyi",
+  "mcp_server": {
+    "url": "https://search.flisk.si/mcp"
+  }
 }
