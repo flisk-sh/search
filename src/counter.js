@@ -1,3 +1,4 @@
+// gel:shared mcp-count/counter.js 00d02b98
 // How many MCP tool calls were made, kept in one SQLite-backed Durable Object: one total per tool name and nothing
 // else (no address, argument, URL or user data). A counter that fails never fails the call it was counting.
 

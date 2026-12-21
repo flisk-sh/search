@@ -44,7 +44,8 @@
     "log-injection": "report",
     "workflow-checkout-safety": "report",
     "model-deprecation": "report",
-    "llm-surface": "report"
+    "llm-surface": "report",
+    "shared-files": "block"
   },
   "status": "active",
   "owner": "@odykyi",
