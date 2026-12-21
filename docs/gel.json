@@ -45,11 +45,16 @@
     "workflow-checkout-safety": "report",
     "model-deprecation": "report",
     "llm-surface": "report",
-    "shared-files": "block"
+    "shared-files": "block",
+    "endowment": "report"
   },
   "status": "active",
   "owner": "@odykyi",
   "mcp_server": {
     "url": "https://search.flisk.si/mcp"
+  },
+  "endowment": {
+    "unit": "MCP tool calls",
+    "count": "https://search.flisk.si/api/count"
   }
 }
