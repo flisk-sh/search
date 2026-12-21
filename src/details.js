@@ -92,7 +92,7 @@ const firstImage = (img) => {
 export function readSite(html, base) {
   const out = { phone: '', hours: '', image: '', images: [], description: '', email: '' };
   const nodes = [];
-  for (const m of String(html).matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+  for (const m of String(html).matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script\b[^>]*>/gi)) {
     try {
       const j = JSON.parse(m[1].trim());
       const walk = (x) => {
