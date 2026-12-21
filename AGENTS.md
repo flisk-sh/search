@@ -1,6 +1,6 @@
 # AGENTS.md
 
-search.flisk.si: a Cloudflare Worker (`src/index.js`). No database, no secrets, no dependencies.
+search.flisk.si: a Cloudflare Worker (`src/index.js`). No database, no secrets, no dependencies. The one stored thing is the count of MCP tool calls (a Durable Object, `src/counter.js`): a tool name and a number.
 
 - Check before you push: `bun test` and `bunx wrangler@4 deploy --dry-run --outdir dist-worker` (CI runs both).
 - Run locally: `bun run dev` (port 8798), with maps.flisk.si's `bun run dev` on 8797. `wrangler dev` does not work under Bun.

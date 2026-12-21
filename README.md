@@ -1,6 +1,6 @@
 # search.flisk.si
 
-Search the web and the map in one box. A Cloudflare Worker with no database, no keys and no dependencies.
+Search the web and the map in one box. A Cloudflare Worker with no database, no keys and no dependencies. The one thing it keeps is a count of MCP tool calls.
 
 - Web results: our own SearXNG ([flisk-sh/searx](https://github.com/flisk-sh/searx), when `SEARXNG_URL` and the `SEARXNG_TOKEN` secret are set), Wikipedia, Hacker News, GitHub, Stack Overflow, arXiv and DuckDuckGo, ranked with bm25 (`src/web.js`, taken from chat.flisk.si). DuckDuckGo, Google and Bing block Cloudflare, so without SearXNG the general web results are thin.
 - Places: [Photon](https://photon.komoot.io), the free OpenStreetMap geocoder (`src/places.js`). Each place links to maps.flisk.si.
@@ -38,7 +38,7 @@ The site publishes an OpenSearch descriptor at `https://search.flisk.si/opensear
 
 ## Use it from Claude
 
-A read-only remote MCP server at `https://search.flisk.si/mcp` (JSON-RPC 2.0 over HTTP POST, no account, no keys). Tools: `search_web`, `search_places`, `reverse_geocode`, `place_details`. Prompts: `search_the_web`, `find_a_place`.
+A read-only remote MCP server at `https://search.flisk.si/mcp` (JSON-RPC 2.0 over HTTP POST, no account, no keys). Tool calls are counted: a tool name and a total in a Durable Object, nothing about the call; `GET /api/count` answers `{"made": N}`. Tools: `search_web`, `search_places`, `reverse_geocode`, `place_details`. Prompts: `search_the_web`, `find_a_place`.
 
 ```bash
 claude mcp add --transport http flisk-search https://search.flisk.si/mcp

@@ -1,4 +1,4 @@
-// A small, read-only MCP server (JSON-RPC 2.0 over HTTP POST, no sessions, no storage), after app-factory's.
+// A small, read-only MCP server (JSON-RPC 2.0 over HTTP POST, no sessions, no storage of its own), after app-factory's.
 // Nothing here reads a secret: tools get the same `deps` (fetch, cache, searx) the HTTP API uses and never echo them.
 const PROTOCOL = '2025-03-26';
 // The stateless revision: no initialize handshake, and lists say how long they may be cached. A client that finds it in
@@ -62,6 +62,7 @@ export async function handleMcp(request, product, deps = {}) {
   if (method === 'tools/call') {
     const tool = product.tools.find((t) => t.name === params?.name);
     if (!tool) return json(fail(id, -32602, `Unknown tool: ${String(params?.name).slice(0, 60)}`));
+    deps.onCall?.(tool.name);
     const args = params?.arguments;
     if (args != null && (typeof args !== 'object' || Array.isArray(args))) return ok(problem('arguments must be an object'));
     try {

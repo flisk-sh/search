@@ -2,7 +2,7 @@ name = "flisk-search"
 main = "src/index.js"
 compatibility_date = "2026-10-01"
 
-# search.flisk.si on the flisk.si zone. No database, no KV, no secrets: free sources, answers kept in the Cache API.
+# search.flisk.si on the flisk.si zone. No database, no KV, no secrets: free sources, answers kept in the Cache API. Only the count of MCP tool calls is stored (a Durable Object, below).
 routes = [{ pattern = "search.flisk.si", custom_domain = true }]
 
 # The answers to a Claude session's two opening questions, as files (see test/mcp-lists.test.js). Cloudflare serves files without
@@ -22,6 +22,15 @@ simple = { limit = 60, period = 60 }
 # Workers, chat.flisk.si included; overviews are cached 6 hours per query to spend as little as possible.
 [ai]
 binding = "AI"
+
+# The count of MCP tool calls (src/counter.js), numbers only. Deploy creates the object.
+[[durable_objects.bindings]]
+name = "COUNTER"
+class_name = "CallCounter"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["CallCounter"]
 
 [vars]
 PUBLIC_ORIGIN = "https://search.flisk.si"

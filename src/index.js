@@ -6,10 +6,11 @@
 //   GET /api/reverse      { place }                what is at ?lat=&lon=
 //   GET /api/overview     Server-Sent Events: the AI overview (steps, sources, streamed text) for ?q=
 //   POST /mcp             read-only MCP server (JSON-RPC 2.0): search_web, search_places, reverse_geocode, place_details
+//   GET /api/count        {"made": N}: the number of MCP tool calls so far (src/counter.js), read by GEL's endowment check
 //   GET /icon-512.png     the product icon (also /icon.svg and /favicon.ico)
 //   GET /opensearch.xml   the OpenSearch descriptor: a browser can add the site as its default search engine
 //   GET /api/details      { website, phone, hours, photos, ... }  for the place card (?osm=W1&name=&town=&lat=&lon=)
-// No database, no keys: free public sources, answers cached in the Cache API.
+// No database, no keys: free public sources, answers cached in the Cache API. The one thing kept is the count of MCP tool calls.
 import { searchWeb, cleanQuery, searxFrom } from './web.js';
 import { searchMore } from './more.js';
 import { searchPlaces, reversePlace, coord, tileFor } from './places.js';
@@ -23,6 +24,9 @@ import { ICON_SVG, ICON_PNG_BASE64 } from './icon.js';
 import { openSearchXml, OPENSEARCH_TYPE } from './opensearch.js';
 import { ICON_16_PNG_BASE64 } from './icon-16.js';
 import { guard } from './guard.js';
+import { addCall, CallCounter, totalCalls } from './counter.js';
+
+export { CallCounter };
 
 const origins = (env) => ({
   self: String(env.PUBLIC_ORIGIN || 'https://search.flisk.si').replace(/\/+$/, ''),
@@ -81,7 +85,11 @@ export async function handle(request, env = {}, deps = {}) {
   deps = { searx: searxFrom(env), ...deps };
   const url = new URL(request.url);
   const o = origins(env);
-  if (url.pathname === '/mcp') return handleMcp(request, searchProduct, deps);
+  if (url.pathname === '/mcp') {
+    // GEL's own checks (user agent "gel-...") are not someone using a tool.
+    const counts = env.COUNTER && deps.waitUntil && !request.headers.get('user-agent')?.startsWith('gel-');
+    return handleMcp(request, searchProduct, { ...deps, onCall: counts ? (tool) => deps.waitUntil(addCall(env.COUNTER, tool)) : undefined });
+  }
   if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405, headers: { allow: 'GET, HEAD' } });
   const q = cleanQuery(url.searchParams.get('q'));
   switch (url.pathname) {
@@ -99,6 +107,10 @@ export async function handle(request, env = {}, deps = {}) {
     case '/api/search':
       if (!q) return json({ error: 'add ?q=' }, 400);
       { const { web, places, more, sources, shownFor } = await both(q, url, deps); return json({ q, ...(shownFor ? { shownFor } : {}), web, places, ...more, ...(url.searchParams.get('debug') ? { sources } : {}) }); }
+    case '/api/count': {
+      const made = env.COUNTER ? await totalCalls(env.COUNTER) : undefined;
+      return made === undefined ? json({ error: 'Count unavailable' }, 503) : json({ made });
+    }
     case '/api/places': {
       if (!q) return json({ error: 'add ?q=' }, 400);
       return json({ q, places: await searchPlaces(q, { ...near(url), ...deps }) });
