@@ -78,6 +78,14 @@ async function both(q, url, deps) {
   return { web, places, more, slow: timedOut && !places.length, sources, shownFor };
 }
 
+// Which JSON-RPC ids clients use for the list questions, so the answers can be files that repeat the right id (gel ADR 0019).
+// Temporary: seen only in `wrangler tail`, never stored. No tool call, argument, address or free text.
+const LISTS = new Set(['server/discover', 'initialize', 'tools/list', 'prompts/list']);
+const plain = (value) => (/^[\w.-]{1,40}$/.test(String(value ?? '')) ? value : 'other');
+function logListQuestion({ headers }, method, id) {
+  if (LISTS.has(method)) console.log(JSON.stringify({ list: method, id: plain(id), type: typeof id, version: plain(headers.get('mcp-protocol-version')), named: plain(headers.get('mcp-method')), client: plain(headers.get('x-anthropic-client')), claude: headers.get('user-agent') === 'Claude-User' }));
+}
+
 export async function handle(request, env = {}, deps = {}) {
   // Bots, floods and the AI-overview route are settled before any source is called (see src/guard.js).
   const refused = await guard(request, env);
@@ -88,7 +96,7 @@ export async function handle(request, env = {}, deps = {}) {
   if (url.pathname === '/mcp') {
     // GEL's own checks (user agent "gel-...") are not someone using a tool.
     const counts = env.COUNTER && deps.waitUntil && !request.headers.get('user-agent')?.startsWith('gel-');
-    return handleMcp(request, searchProduct, { ...deps, onCall: counts ? (tool) => deps.waitUntil(addCall(env.COUNTER, tool)) : undefined });
+    return handleMcp(request, searchProduct, { ...deps, onList: (method, id) => logListQuestion(request, method, id), onCall: counts ? (tool) => deps.waitUntil(addCall(env.COUNTER, tool)) : undefined });
   }
   if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405, headers: { allow: 'GET, HEAD' } });
   const q = cleanQuery(url.searchParams.get('q'));
