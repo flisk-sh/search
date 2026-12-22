@@ -20,9 +20,9 @@ import { placeDetails } from './details.js';
 import { overviewResponse } from './overview.js';
 import { handleMcp } from './mcp.js';
 import { searchProduct } from './mcp-tools.js';
-import { ICON_SVG, FAVICON_ICO_BASE64, TOUCH_PNG_BASE64 } from './icon.js';
-import { ICON_512_PNG_BASE64 } from './icon-512.js';
+import { ICON_SVG, ICON_PNG_BASE64 } from './icon.js';
 import { openSearchXml, OPENSEARCH_TYPE } from './opensearch.js';
+import { ICON_16_PNG_BASE64 } from './icon-16.js';
 import { guard } from './guard.js';
 import { addCall, CallCounter, totalCalls } from './counter.js';
 
@@ -142,11 +142,9 @@ export async function handle(request, env = {}, deps = {}) {
     }
     case '/icon-512.png':
     case '/favicon.ico': // the PNG: browsers and the Claude directory read PNG data at this path
-      return new Response(request.method === 'HEAD' ? null : Uint8Array.from(atob(ICON_512_PNG_BASE64), (c) => c.charCodeAt(0)), { headers: { ...BASE_HEADERS, 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' } });
-    case '/icon-16.png': // the search engine's icon in Dia, Chrome and Edge (they take only 16x16): the 16x16 PNG inside the delivered favicon.ico
-      return new Response(request.method === 'HEAD' ? null : icoImage(FAVICON_ICO_BASE64, 16), { headers: { ...BASE_HEADERS, 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' } });
-    case '/apple-touch-icon.png': // the phone icon
-      return new Response(request.method === 'HEAD' ? null : Uint8Array.from(atob(TOUCH_PNG_BASE64), (c) => c.charCodeAt(0)), { headers: { ...BASE_HEADERS, 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' } });
+      return new Response(request.method === 'HEAD' ? null : Uint8Array.from(atob(ICON_PNG_BASE64), (c) => c.charCodeAt(0)), { headers: { ...BASE_HEADERS, 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' } });
+    case '/icon-16.png': // the search engine's icon in Dia, Chrome and Edge (they take only 16x16)
+      return new Response(request.method === 'HEAD' ? null : Uint8Array.from(atob(ICON_16_PNG_BASE64), (c) => c.charCodeAt(0)), { headers: { ...BASE_HEADERS, 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' } });
     case '/opensearch.xml': // browsers read it to add search.flisk.si as a search engine (Dia, Chrome, Edge, Firefox)
       return new Response(request.method === 'HEAD' ? null : openSearchXml(o.self), { headers: { ...BASE_HEADERS, 'content-type': OPENSEARCH_TYPE, 'cache-control': 'public, max-age=86400' } });
     case '/icon.svg':
@@ -170,15 +168,6 @@ export async function handle(request, env = {}, deps = {}) {
     default:
       return new Response('Not found', { status: 404, headers: { ...BASE_HEADERS, 'content-type': 'text/plain' } });
   }
-}
-
-/** One size from an .ico file. Its place is read from the file, because it moves when the icon changes. */
-function icoImage(base64, size) {
-  const ico = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0)), view = new DataView(ico.buffer);
-  for (let at = 6; at < 6 + 16 * view.getUint16(4, true); at += 16) {
-    if (ico[at] === size) return ico.slice(view.getUint32(at + 12, true), view.getUint32(at + 12, true) + view.getUint32(at + 8, true));
-  }
-  throw new Error(`no ${size} px image in the icon`);
 }
 
 export default { fetch: (request, env, ctx) => handle(request, env, { waitUntil: (p) => ctx?.waitUntil?.(p) }) };
