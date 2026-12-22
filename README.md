@@ -44,7 +44,7 @@ A read-only remote MCP server at `https://search.flisk.si/mcp` (JSON-RPC 2.0 ove
 claude mcp add --transport http flisk-search https://search.flisk.si/mcp
 ```
 
-Or add it as a custom connector in Claude with that URL. The icon is at `/icon-512.png` (regenerate with `bun scripts/make-icon.js`).
+Or add it as a custom connector in Claude with that URL. The icon is at `/icon-512.png` (delivered from flisk-sh/flisk-emoji as `src/icon.js` and `src/icon-512.js`; do not edit them).
 
 ```bash
 bun test
