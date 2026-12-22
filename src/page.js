@@ -45,7 +45,7 @@ const favicon = (u) => `https://icons.duckduckgo.com/ip3/${encodeURIComponent(ho
 const SOURCE = { wikipedia: 'Wikipedia', hackernews: 'Hacker News', github: 'GitHub', stackoverflow: 'Stack Overflow', arxiv: 'arXiv', duckduckgo: 'DuckDuckGo' };
 const SOURCE_SITE = { wikipedia: 'https://wikipedia.org', hackernews: 'https://news.ycombinator.com', github: 'https://github.com', stackoverflow: 'https://stackoverflow.com', arxiv: 'https://arxiv.org', duckduckgo: 'https://duckduckgo.com' };
 
-const FONTS = '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">';
+const FONTS = '<link rel="stylesheet" href="/fonts/fonts-b68c9970.css">';
 const BAR = '<script src="https://flisk.si/assets/bar.js" data-product="Search" data-icon="search" data-accent="#2563eb" data-text="Search the web and the map in one box." defer></script>';
 
 const CSS = `
