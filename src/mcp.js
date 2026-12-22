@@ -47,7 +47,6 @@ export async function handleMcp(request, product, deps = {}) {
   const refused = versionError(id, method, version, request.headers);
   if (refused) return json(refused, 400);
   if (id === undefined) return new Response(null, { status: 202, headers: CORS });
-  deps.onList?.(method, id);
   const modern = (version ?? request.headers.get('mcp-protocol-version')) === MODERN;
   const serverInfo = { name: product.serverName, version: product.version };
   // 2026-07-28 wants `resultType` on every result and the server's name beside it; older clients get the plain result.
