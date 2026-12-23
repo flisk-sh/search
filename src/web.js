@@ -308,7 +308,14 @@ async function searchExact(query, { fetch = globalThis.fetch, only = null, cache
   const gateIdx = searx ? names.indexOf('searxng') : -1;
   const eq = q.replace(/^(.+?)\s+(?:near|nearby|around|close to)\s+(.+)$/i, '$1 $2'); // web engines read "near" as a place of their own (Maricopa for "coffee near Ljubljana")
   const bq = brandQuery(q);
-  const run = (n, text, tag) => SOURCES[n](text, timed(n === 'searxng' ? SEARX_TIMEOUT_MS : TIMEOUT_MS), searx).then((rs) => {
+  // The sources that really got an answer. Some return an empty list without asking anyone, so "no error" is not enough.
+  const answered = new Set();
+  const heard = (tag, get) => async (url, init) => {
+    const res = await get(url, init);
+    if (res.ok) answered.add(tag);
+    return res;
+  };
+  const run = (n, text, tag) => SOURCES[n](text, heard(tag, timed(n === 'searxng' ? SEARX_TIMEOUT_MS : TIMEOUT_MS)), searx).then((rs) => {
     // Full search engines (our SearXNG, DuckDuckGo) already rank by relevance: a good result for "pizza in Maribor" need not name both words
     // in its title and snippet. Sources that answer with their closest page (Wikipedia, GitHub...) still must.
     const kept = rs.filter((x) => x.url && x.title && (TRUSTED.has(n) || relevant(q, x))).map((x) => ({ ...x, source: n }));
@@ -333,9 +340,13 @@ async function searchExact(query, { fetch = globalThis.fetch, only = null, cache
     return true;
   });
   const ranked = bm25Rank(q, merged).slice(0, MAX_RESULTS);
-  if (!ranked.length) return { error: `no web results for "${q}"`, sources: report };
+  const anyError = Object.values(report).some((r) => r.error);
+  // An outage is no source answering at all. One that answers with nothing has still answered.
+  if (!ranked.length) {
+    return { error: anyError && !answered.size ? 'upstream_unavailable' : `no web results for "${q}"`, sources: report, ...(anyError ? { degraded: true } : {}) };
+  }
   const results = ranked.map(({ title, url, snippet, source }) => ({ title, url, snippet, source }));
   // A cut-short answer (a slow source left out) is kept 5 minutes, not an hour, so the next ask can have the full set.
   await cachePut(cache, q, results, live.partial ? 300 : CACHE_SECONDS);
-  return { results, sources: report };
+  return { results, sources: report, ...(anyError || live.partial ? { degraded: true } : {}) };
 }

@@ -123,7 +123,10 @@ export function overviewResponse(query, env = {}, { cachedOnly = false, fetch = 
       await send('step', { text: 'Searching the web' });
       const [webR, places] = await Promise.all([searchWeb(q, { fetch, cache, searx }).catch(() => ({})), searchPlaces(q, { fetch, cache }).catch(() => [])]);
       const web = webR.results || [];
-      if (!web.length && !places.length) return send('error', { message: 'Nothing to base an overview on.' });
+      if (!web.length && !places.length) {
+        if (webR.error === 'upstream_unavailable') return send('error', { message: 'Search sources are unavailable right now. Try again.', retryable: true });
+        return send('error', { message: 'Nothing to base an overview on.' });
+      }
       const p0 = places[0];
       const about = p0 ? await placeDetails({ osm: p0.osm, name: p0.name, town: p0.town, lat: p0.lat, lon: p0.lon }, { fetch, cache, searx }).catch(() => null) : null;
       const { sources, messages } = buildPrompt(q, web, places, about);
