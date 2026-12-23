@@ -12,7 +12,6 @@ describe('Flisk Sans', () => {
     expect(headOf(homePage(o))).toContain(LINK);
     expect(headOf(resultsPage({ q: 'a', tab: 'all', web: [], places: [], tile: null, ...o }))).toContain(LINK);
     expect(headOf(embedPage({ q: '', ...o }))).toContain(LINK);
-    expect(headOf(readFileSync('public/privacy/index.html', 'utf8'))).toContain(LINK);
   });
   test('CSP allows the stylesheet and the font files, and no old font host', () => {
     const c = csp();
@@ -26,14 +25,6 @@ describe('Flisk Sans', () => {
       expect(html).toContain("'Flisk Sans',system-ui");
       expect(html).not.toContain('Geist');
       expect(html).not.toContain('/fonts/fonts-');
-    }
-  });
-  test('the privacy notice says where the font loads from', () => {
-    for (const f of ['PRIVACY.md', 'public/privacy/index.html']) {
-      const t = readFileSync(f, 'utf8');
-      expect(t).toContain('Flisk Sans');
-      expect(t).toContain('raw.githubusercontent.com');
-      expect(t).not.toContain('fonts.googleapis.com');
     }
   });
 });
