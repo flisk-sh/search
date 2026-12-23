@@ -38,8 +38,9 @@ const origins = (env) => ({
 export const csp = ({ framedBy = 'https://analytics.flisk.si' } = {}) =>
   [
     "default-src 'none'",
-    "style-src 'self' 'unsafe-inline'",
-    'font-src \'self\'',
+    "style-src 'unsafe-inline' https://flisk.si",
+    // Flisk Sans: its stylesheet comes from flisk.si, its font files from GitHub. flisk.si also serves the bar's fonts.
+    'font-src https://raw.githubusercontent.com https://flisk.si',
     "script-src 'unsafe-inline' https://flisk.si https://flisk.sh",
     "img-src 'self' data: https://flisk.si https://icons.duckduckgo.com https://tile.openstreetmap.org https://upload.wikimedia.org https://thumb.wikimedia.org https://sepiasearch.org https://games.flisk.si https://videos.flisk.si https://library.flisk.si",
     "connect-src 'self' https://analytics.flisk.si https://flisk.sh",

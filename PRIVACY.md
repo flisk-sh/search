@@ -18,8 +18,10 @@ The code calls or loads these hosts:
 - export.arxiv.org
 - flisk.sh (a script: flisk.sh/a.js)
 - flisk.si (a script: flisk.si/assets/bar.js)
-- fonts.googleapis.com
+- raw.githubusercontent.com (the typeface Flisk Sans; its stylesheet comes from flisk.si)
 - html.duckduckgo.com
+
+Fonts: the typeface, Flisk Sans, loads from GitHub (raw.githubusercontent.com, with its stylesheet from flisk.si), so GitHub receives your IP address. The Flisk bar loads its fonts from flisk.si.
 
 ## Signing in
 
