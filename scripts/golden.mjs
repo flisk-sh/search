@@ -26,7 +26,7 @@ const matchesHost = (host, pattern) => {
 };
 
 async function loadGolden() {
-  const files = (await readdir(goldenDir)).filter((f) => f.endsWith('.json')).sort();
+  const files = (await readdir(goldenDir)).filter((f) => f.endsWith('.json')).sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0));
   const sets = [];
   for (const f of files) {
     sets.push(JSON.parse(await readFile(path.join(goldenDir, f), 'utf8')));
