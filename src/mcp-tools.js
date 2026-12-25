@@ -1,10 +1,10 @@
-// The MCP product definition for search.flisk.si: four read-only tools, two prompts, the instructions.
+// The MCP product definition for search.flisk.si: four read-only tools and the instructions.
 // Every tool calls the same functions as the HTTP API, with the same deps and caches, so fair use is unchanged.
 import { searchWeb, cleanQuery } from './web.js';
 import { searchPlaces, reversePlace, coord } from './places.js';
 import { placeDetails } from './details.js';
 import { reply, problem } from './mcp.js';
-import { INSTRUCTIONS, PROMPT_SEARCH_WEB, PROMPT_FIND_PLACE } from './prompts.js';
+import { INSTRUCTIONS } from './prompts.js';
 
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true };
 const OSM = /^[NWR]\d{1,12}$/;
@@ -93,28 +93,9 @@ const tools = [
   },
 ].map((t) => ({ ...t, annotations: { ...t.annotations, title: t.title } }));
 
-const asked = (q) => String(q).replace(/\s+/g, ' ').trim().slice(0, 200);
-const prompts = [
-  {
-    name: 'search_the_web',
-    title: 'Search the web',
-    description: 'Look something up on the web and answer with sources.',
-    arguments: [{ name: 'q', description: 'What to look up.', required: true }],
-    build: ({ q }) => ({ messages: [{ role: 'user', content: { type: 'text', text: PROMPT_SEARCH_WEB(asked(q)) } }] }),
-  },
-  {
-    name: 'find_a_place',
-    title: 'Find a place',
-    description: 'Find a place on the map and say how to reach it.',
-    arguments: [{ name: 'q', description: 'The place to find, for example "bakery in Ljubljana".', required: true }],
-    build: ({ q }) => ({ messages: [{ role: 'user', content: { type: 'text', text: PROMPT_FIND_PLACE(asked(q)) } }] }),
-  },
-];
-
 export const searchProduct = {
   serverName: 'flisk-search',
   version: '1.0.0',
   instructions: INSTRUCTIONS,
   tools,
-  prompts,
 };

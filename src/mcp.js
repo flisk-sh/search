@@ -5,6 +5,9 @@ const PROTOCOL = '2025-03-26';
 // `server/discover` skips `initialize` and `notifications/initialized`, which saves Worker requests on every session.
 const MODERN = '2026-07-28';
 const VERSIONS = [MODERN, PROTOCOL];
+// Tools only. Claude asks for every list named here in each session, and each question runs the Worker, so do not name a
+// list the server can do without (flisk-sh/gel docs/adr/0019).
+const CAPABILITIES = { tools: {} };
 const META_VERSION = 'io.modelcontextprotocol/protocolVersion';
 const META_SERVER = 'io.modelcontextprotocol/serverInfo';
 const CACHE_HINT = { ttlMs: 3600 * 1000, cacheScope: 'public' }; // the lists change only with a deploy
@@ -53,12 +56,11 @@ export async function handleMcp(request, product, deps = {}) {
   const ok = (result) => json(rpc(id, modern ? { resultType: 'complete', ...result, _meta: { ...result._meta, [META_SERVER]: serverInfo } } : result));
   const cached = (result) => ok(modern ? { ...result, ...CACHE_HINT } : result);
   if (method === 'server/discover')
-    return json(rpc(id, { resultType: 'complete', supportedVersions: VERSIONS, capabilities: { tools: {}, prompts: {} }, instructions: product.instructions, _meta: { [META_SERVER]: serverInfo }, ...CACHE_HINT }));
+    return json(rpc(id, { resultType: 'complete', supportedVersions: VERSIONS, capabilities: CAPABILITIES, instructions: product.instructions, _meta: { [META_SERVER]: serverInfo }, ...CACHE_HINT }));
   if (method === 'initialize')
-    return ok({ protocolVersion: PROTOCOL, capabilities: { tools: {}, prompts: {} }, serverInfo, instructions: product.instructions });
+    return ok({ protocolVersion: PROTOCOL, capabilities: CAPABILITIES, serverInfo, instructions: product.instructions });
   if (method === 'ping') return ok({});
   if (method === 'tools/list') return cached({ tools: product.tools.map(({ run, ...t }) => t) });
-  if (method === 'prompts/list') return cached({ prompts: product.prompts.map(({ build, ...p }) => p) });
   if (method === 'tools/call') {
     const tool = product.tools.find((t) => t.name === params?.name);
     if (!tool) return json(fail(id, -32602, `Unknown tool: ${String(params?.name).slice(0, 60)}`));
@@ -70,13 +72,6 @@ export async function handleMcp(request, product, deps = {}) {
     } catch {
       return ok(problem('The search failed. Try again in a moment.')); // no detail: it could carry a URL
     }
-  }
-  if (method === 'prompts/get') {
-    const prompt = product.prompts.find((p) => p.name === params?.name);
-    const args = params?.arguments ?? {};
-    const missing = (prompt?.arguments ?? []).filter((a) => a.required && !(typeof args[a.name] === 'string' && args[a.name].trim()));
-    if (!prompt || missing.length) return json(fail(id, -32602, `Unknown prompt or missing argument: ${String(params?.name).slice(0, 60)}`));
-    return ok(prompt.build(args));
   }
   return json(fail(id, -32601, `Method not found: ${String(method).slice(0, 60)}`));
 }
