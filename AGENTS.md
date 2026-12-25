@@ -1,6 +1,6 @@
 # AGENTS.md
 
-search.flisk.si: a Cloudflare Worker (`src/index.js`). No database, no secrets, no dependencies. The one stored thing is the count of MCP tool calls (a Durable Object, `src/counter.js`): a tool name and a number.
+search.flisk.si: a Cloudflare Worker (`src/index.js`). No database, no secrets, no dependencies. Two things are stored, both numbers in a Durable Object: the count of MCP tool calls per tool name (`src/counter.js`), and how many Workers AI neurons the site used today (`src/share.js`). Call the model only through `sharedAI()`, which stops at this site's share (`AI_SHARE_NEURONS`).
 
 - Check before you push: `bun test` and `bunx wrangler@4 deploy --dry-run --outdir dist-worker` (CI runs both).
 - Run locally: `bun run dev` (port 8798), with maps.flisk.si's `bun run dev` on 8797. `wrangler dev` does not work under Bun.

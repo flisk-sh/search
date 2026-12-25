@@ -1,10 +1,10 @@
 # Privacy
 
-This page says what this app stores and who it talks to. GEL first wrote it from what the code does; it is now kept by hand because the MCP call count is stored in a Durable Object, which GEL's generator does not read.
+This page says what this app stores and who it talks to. GEL first wrote it from what the code does; it is now kept by hand because its two numbers are stored in Durable Objects, which GEL's generator does not read.
 
 ## What is stored
 
-Only a count of MCP tool calls. Each time the MCP server runs one of its tools, the service adds one to a total for that tool, kept in Cloudflare Durable Object storage. It stores the tool's name and the number, and nothing about the call: no query, IP address, arguments or result. Requests from the web page and the JSON API are not counted. The total is public at /api/count.
+Two numbers: a count of MCP tool calls, and how much of its free Workers AI share the site used today (one number for everybody, replaced each day). Each time the MCP server runs one of its tools, the service adds one to a total for that tool, kept in Cloudflare Durable Object storage. It stores the tool's name and the number, and nothing about the call: no query, IP address, arguments or result. Requests from the web page and the JSON API are not counted. The total is public at /api/count.
 
 ## Cookies
 

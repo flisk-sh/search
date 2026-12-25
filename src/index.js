@@ -10,7 +10,8 @@
 //   GET /icon-512.png     the product icon (also /icon.svg and /favicon.ico)
 //   GET /opensearch.xml   the OpenSearch descriptor: a browser can add the site as its default search engine
 //   GET /api/details      { website, phone, hours, photos, ... }  for the place card (?osm=W1&name=&town=&lat=&lon=)
-// No database, no keys: free public sources, answers cached in the Cache API. The one thing kept is the count of MCP tool calls.
+// No database, no keys: free public sources, answers cached in the Cache API. The only things kept are the count of MCP tool calls and how
+// much of its share of the free AI the site used today (src/share.js).
 import { searchWeb, cleanQuery, searxFrom } from './web.js';
 import { searchMore } from './more.js';
 import { searchPlaces, reversePlace, coord, tileFor } from './places.js';
@@ -25,8 +26,9 @@ import { ICON_512_PNG_BASE64 } from './icon-512.js';
 import { openSearchXml, OPENSEARCH_TYPE } from './opensearch.js';
 import { guard } from './guard.js';
 import { addCall, CallCounter, totalCalls } from './counter.js';
+import { AiShare } from './share.js';
 
-export { CallCounter };
+export { AiShare, CallCounter };
 
 const origins = (env) => ({
   self: String(env.PUBLIC_ORIGIN || 'https://search.flisk.si').replace(/\/+$/, ''),
