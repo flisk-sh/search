@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { searchWeb, searxFrom } from '../src/web.js';
+import { dropFirstWordOnly, searchWeb, searxFrom } from '../src/web.js';
 import { handle } from '../src/index.js';
 
 const TOKEN = 'test-token-not-a-real-one-123456';
@@ -60,5 +60,45 @@ describe('SearXNG source', () => {
     const j = await res.json();
     expect(j.web.some((w) => w.source === 'searxng')).toBe(true);
     expect(JSON.stringify(j)).not.toContain(TOKEN);
+  });
+});
+
+describe('an engine that read only the first word of the question', () => {
+  const page = (title, engine = 'bing', content = '') => ({ title, content, engine, url: `https://${title.toLowerCase().replace(/[^a-z]+/g, '-')}.test/` });
+  const texas = ['Dentist in Richardson, TX', 'Richardson Dentistry dentist', 'Dentist near me'].map((t) => page(t));
+  const ask = (q, results) => searchWeb(q, { fetch: fakeFetch([], { results }), cache: null, searx: SEARX });
+
+  test('its pages are dropped, so "dentist Amsterdam" does not list dentists in Texas', async () => {
+    const r = await ask('dentist Amsterdam', texas);
+    expect(r.results).toBeUndefined();
+    expect(r.error).toContain('no web results');
+  });
+
+  test('another engine that read the whole question keeps its pages', async () => {
+    const r = await ask('dentist Amsterdam', [...texas, page('Dentist in Amsterdam Oost', 'brave')]);
+    expect(r.results.map((x) => x.title)).toEqual(['Dentist in Amsterdam Oost']);
+  });
+
+  test('one page that names another word, inflected or misspelled, keeps the engine', async () => {
+    const pages = ['Weather today', 'Weather radar', 'Weather in Ljubljana'].map((t) => page(t));
+    for (const q of ['weather ljubljana', 'weather Ljubljani', 'weather ljublana']) expect((await ask(q, pages)).results).toHaveLength(3);
+  });
+
+  test('a word that pages write in another way, and the added "official site", do not count against an engine', async () => {
+    const york = ['Weather in New York', 'New York weather radar', 'Weather today, New York City'].map((t) => page(t));
+    for (const q of ['weather NYC', 'weather Köln']) expect((await ask(q, york)).results).toHaveLength(3);
+    const kiro = ['Kiro', 'Kiro docs', 'Kiro changelog'].map((t) => page(t));
+    expect(dropFirstWordOnly('kiro official site', kiro)).toHaveLength(3);
+  });
+
+  test('one topic word, or fewer than three pages, is left alone', async () => {
+    expect((await ask('the best dentist', texas)).results).toHaveLength(3);
+    expect((await ask('dentist Amsterdam', texas.slice(0, 2))).results).toHaveLength(2);
+  });
+
+  test('SearXNG is asked with a region, which Bing needs to read the whole question', async () => {
+    const calls = [];
+    await searchWeb('dentist Amsterdam', { fetch: fakeFetch(calls), cache: null, searx: SEARX });
+    expect(new URL(calls.find((c) => c.url.startsWith('https://searx.test/')).url).searchParams.get('language')).toBe('en-GB');
   });
 });
