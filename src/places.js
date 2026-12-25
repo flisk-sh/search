@@ -121,6 +121,8 @@ const STREETISH = /\b(street|st|road|rd|avenue|ave|ulica|cesta|straat|weg|strass
 const AREA = /^(.+?)\s+(?:near|in|around|close to|by)\s+(.+)$/i;
 const FILLER = new Set(['the', 'a', 'an', 'best', 'good', 'top', 'cheap', 'open', 'nearby', 'me', 'my', 'some', 'places', 'place']);
 const ALSO = { coffee: ['cafe', 'café', 'coffee shop'], cafe: ['coffee'], pizza: ['pizzeria'], pizzeria: ['pizza'], beer: ['pub', 'bar', 'biergarten'], pub: ['bar'], hotel: ['hostel', 'guest house', 'motel'], food: ['restaurant', 'fast food'] };
+// Nominatim answers "cafe near Haarlem" with cafes, but it has no kind called coffee, beer or food.
+const MAP_WORD = { coffee: 'cafe', beer: 'pub', food: 'restaurant' };
 export function topicOf(q) {
   const m = AREA.exec(String(q).trim());
   const what = (m ? m[1] : String(q)).toLowerCase().match(/[\p{L}\p{N}]{2,}/gu) || [];
@@ -203,24 +205,13 @@ const getJson = async (fetch, url) => {
     return null;
   }
 };
-// Photon refuses requests that come too close together, and one refused request used to look like "nothing found":
-// "coffee near Haarlem" showed no place at all. A refusal gets one more try after a pause, unless Photon asks for a longer one.
-// `asked` collects what was asked and what came back, for /api/places?debug=1.
-const RETRY_AFTER_MS = 600;
+// `asked` collects what was asked and what came back, for /api/places?debug=1: on 2026-12-25 Photon answered 521 (its server was
+// down) to some or all requests, and that looked the same as "nothing found".
 const photon = async (fetch, url, asked = null) => {
-  const note = (status, j) => asked?.push({ url: url.slice(PHOTON.length), status, found: j?.features?.length ?? 0 });
-  for (let last = false; ; last = true) {
-    try {
-      const r = await fetch(url, { headers: UA, signal: AbortSignal.timeout(TIMEOUT_MS) });
-      const j = r.ok ? await r.json() : null;
-      note(r.status, j);
-      if (j || last || ![429, 503].includes(r.status) || Number(r.headers.get('retry-after')) > 1) return j;
-    } catch (e) {
-      note(e?.name || 'error');
-      return null;
-    }
-    await new Promise((resolve) => setTimeout(resolve, RETRY_AFTER_MS));
-  }
+  let status = 'error';
+  const j = await getJson(async (...a) => { const r = await fetch(...a); status = r.status; return r; }, url);
+  asked?.push({ url: url.slice(PHOTON.length), status, found: j?.features?.length ?? 0 });
+  return j;
 };
 
 // Nominatim (OpenStreetMap's own geocoder) is the fallback when Photon fails. Its rule is at most one request a second,
@@ -275,6 +266,7 @@ export async function searchPlaces(q, { lat = null, lon = null, limit = MAX_PLAC
   const words = query || raw;
   const near = lat != null && lon != null ? `&lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}` : '';
   let down = false;
+  let askedSpare = false;
   const ask = (text, cc) => {
     const url = `${PHOTON}/api/?lang=en&limit=15&q=${encodeURIComponent(text)}${cc ? `&countrycode=${cc}` : ''}${near}`;
     return cached(cache, `https://search.flisk.si/cache/places/v3?${url.split('?')[1].toLowerCase()}`, async () => {
@@ -285,19 +277,27 @@ export async function searchPlaces(q, { lat = null, lon = null, limit = MAX_PLAC
   };
   const askAround = (text, cc, at) => {
     const url = `${PHOTON}/api/?lang=en&limit=15&q=${encodeURIComponent(text)}${cc ? `&countrycode=${cc}` : ''}&lat=${at.lat.toFixed(2)}&lon=${at.lon.toFixed(2)}&location_bias_scale=0.5&zoom=12`;
-    return cached(cache, `https://search.flisk.si/cache/places/v3?${url.split('?')[1].toLowerCase()}`, async () => parsePhoton(await photon(fetch, url, asked), 15)).then((r) => r.map((p) => renamed(p)));
+    return cached(cache, `https://search.flisk.si/cache/places/v3?${url.split('?')[1].toLowerCase()}`, async () => {
+      const j = await photon(fetch, url, asked);
+      if (!j) down = true;
+      return parsePhoton(j, 15);
+    }).then((r) => r.map((p) => renamed(p)));
   };
+  const viaNominatim = (text) => {
+    const path = `/search?limit=10&q=${encodeURIComponent(text)}${country ? `&countrycodes=${country.toLowerCase()}` : ''}`;
+    return cached(cache, `https://search.flisk.si/cache/nominatim/v1?${path.split('?')[1].toLowerCase()}`, async () => parsePhoton(await nominatim(fetch, path), 10));
+  };
+  const ar = areaOf(words);
+  const mapWord = ar && topicOf(words).words.length === 1 ? MAP_WORD[topicOf(words).words[0]] : '';
+  const spare = mapWord ? `${mapWord} near ${ar.where}` : words; // what to ask Nominatim when Photon is down
   const known = knownFor(words);
   const variants = [words, joined(words), ...known.map((k) => k.ask)].filter(Boolean);
   let found = (await Promise.all(variants.map((v) => ask(v, country)))).flat().map((p) => renamed(p));
   if (!found.length && country && !down) found = await ask(raw, ''); // the "country" was part of a name after all
   if (!found.length && down) {
-    const viaNominatim = (text) => {
-      const path = `/search?limit=10&q=${encodeURIComponent(text)}${country ? `&countrycodes=${country.toLowerCase()}` : ''}`;
-      return cached(cache, `https://search.flisk.si/cache/nominatim/v1?${path.split('?')[1].toLowerCase()}`, async () => parsePhoton(await nominatim(fetch, path), 10));
-    };
     const wait = () => new Promise((r) => setTimeout(r, nominatimGap)); // its rule: at most one request a second
-    found = await viaNominatim(words);
+    found = await viaNominatim(spare);
+    askedSpare = true;
     if (!found.length && joined(words)) {
       await wait();
       found = await viaNominatim(joined(words));
@@ -314,7 +314,6 @@ export async function searchPlaces(q, { lat = null, lon = null, limit = MAX_PLAC
   }
   const ranked = rankPlaces(words, found.map((p) => renamed(p))).slice(0, limit);
   // The whole sentence found streets or far-away cafes: look X up alone and search around it instead.
-  const ar = areaOf(words);
   if (ar && ar.what && ar.where) {
     const spots = (await ask(ar.where, country)).filter((p) => PLACE_KIND.test(p.tag));
     const RANK = { city: 0, town: 1, municipality: 2, village: 3 };
@@ -324,20 +323,23 @@ export async function searchPlaces(q, { lat = null, lon = null, limit = MAX_PLAC
     if (exact) {
       const at = { lat: exact.lat, lon: exact.lon };
       const topic = topicOf(words);
-      const localRanked = ranked.filter((p) => km(at, p) <= AROUND_KM);
-      const close = (list) => list.filter((p) => km(at, p) <= AROUND_KM && (!topic.words.length || onTopic(topic, p)));
+      const street = (p) => mapWord && /^highway=/.test(p.tag); // Beerhorstkade is not a place for beer
+      const localRanked = ranked.filter((p) => km(at, p) <= AROUND_KM && !street(p));
+      const close = (list) => list.filter((p) => km(at, p) <= AROUND_KM && !street(p) && (!topic.words.length || onTopic(topic, p)));
       // Photon matches names and kinds, and no kind is called "coffee": the one hit around Ljubljana was a vending machine
       // 43 km away. When few places came back, the same sentence is asked with the map's own word ("cafe near Ljubljana").
       // Only for a topic of one word: "Pizza Hut near X" is a name, and every closer pizzeria would push it off the list.
       const also = topic.words.length === 1 && localRanked.length < limit ? ALSO[topic.words[0]]?.[0] : '';
       // Both at once: places get 4 s in all (PLACES_WAIT_MS), and a late answer loses the ones already found.
-      const [hits, more] = (await Promise.all([askAround(ar.what, country, at), also ? ask(`${also} near ${ar.where}`, country) : []])).map(close);
+      const [hits, more] = (await Promise.all([askAround(ar.what, country, at), also ? askAround(`${also} near ${ar.where}`, country, at) : []])).map(close);
       const seen = new Set();
       const isNew = (p) => {
         const key = `${squash(p.name)}:${p.lat.toFixed(4)}:${p.lon.toFixed(4)}`;
         return !seen.has(key) && Boolean(seen.add(key));
       };
       const merged = [...localRanked, ...hits].filter(isNew);
+      // Photon went down half-way: what it did not say, Nominatim may (one request, its limit).
+      if (down && !askedSpare && merged.length + more.length === 0) more.push(...close(await viaNominatim(spare)));
       const direct = nearestTo(at, merged).slice(0, limit);
       // Substitutes only fill the places left, so they never push a direct match off the list.
       const extra = more.map((p) => renamed(p)).filter(isNew);
@@ -350,6 +352,7 @@ export async function searchPlaces(q, { lat = null, lon = null, limit = MAX_PLAC
   if (!ar && ws.length >= 3) {
     return ranked.filter((p) => { const h = `${p.name} ${p.kind}`.toLowerCase(); return ws.filter((w) => h.includes(w)).length >= Math.ceil(ws.length * 0.6); }).map(publicPlace);
   }
+  if (ar && !ranked.length && down && !askedSpare) return rankPlaces(spare, await viaNominatim(spare)).slice(0, limit).map(publicPlace);
   return ranked.map(publicPlace);
 }
 

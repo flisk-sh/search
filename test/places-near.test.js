@@ -100,25 +100,33 @@ describe('places near/in/around anchor filtering (#57)', () => {
     expect(asked.filter((q) => q.startsWith('cafe') || q.startsWith('pub'))).toEqual([]);
   });
 
-  it('asks again after a refusal instead of showing no place, and does not ask for "coffeenear"', async () => {
-    const tries = {};
-    const fetchStub = async (url) => {
-      const u = new URL(url);
-      const q = u.searchParams.get('q') || '';
-      tries[q] = (tries[q] || 0) + 1;
-      if (q === 'cafe near Ljubljana' && tries[q] === 1) return new Response('', { status: 429 });
-      const features = q === 'Ljubljana' ? [photonFeature('Ljubljana', LJUBLJANA.lat, LJUBLJANA.lon, { osm_key: 'place', osm_value: 'city' })]
-        : q === 'cafe near Ljubljana' ? [photonFeature('Robba', 46.0502, 14.5067)] : [];
-      return new Response(JSON.stringify({ features }));
-    };
-    const r = await handle(new Request('https://search.flisk.si/api/places?q=coffee+near+Ljubljana&debug=1'), {}, { fetch: fetchStub, cache: null });
-    const { places, asked } = await r.json();
-    expect(places.map((p) => p.name)).toEqual(['Robba']);
-    expect(tries).toEqual({ 'coffee near Ljubljana': 1, Ljubljana: 1, coffee: 1, 'cafe near Ljubljana': 2 });
-    expect(asked.map((a) => a.status).sort()).toEqual([200, 200, 200, 200, 429]);
-    // A pause longer than a visitor should wait is respected: no second try.
-    let n = 0;
-    await searchPlaces('Haarlem', { cache: null, nominatimGap: 0, fetch: async (url) => (url.includes('photon') ? (n++, new Response('', { status: 429, headers: { 'retry-after': '30' } })) : new Response('{}')) });
-    expect(n).toBe(1);
+  // One stand-in for both maps: `photon` maps a question to features, or to null when Photon's server is down.
+  const maps = (photon, spare, asked = []) => async (url) => {
+    const u = new URL(url);
+    const q = u.searchParams.get('q') || '';
+    asked.push(`${u.hostname.split('.')[0]}: ${q}`);
+    if (u.hostname.startsWith('nominatim')) return new Response(JSON.stringify({ features: (spare[q] || []).map(([name, lat, lon]) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [lon, lat] }, properties: { geocoding: { name, osm_key: 'amenity', osm_value: 'cafe', city: 'Ljubljana', country: 'Slovenia', country_code: 'si' } } })) }));
+    const features = photon[q];
+    return features ? new Response(JSON.stringify({ features })) : new Response('', { status: 521 });
+  };
+  const TOWN = [photonFeature('Ljubljana', LJUBLJANA.lat, LJUBLJANA.lon, { osm_key: 'place', osm_value: 'city' })];
+  const CAFE = { 'cafe near Ljubljana': [['Robba', 46.0502, 14.5067]] };
+
+  it('asks the second map for cafes, not for "coffee", when Photon is down from the start or half-way', async () => {
+    for (const photon of [{}, { Ljubljana: TOWN }, { 'coffee near Ljubljana': [] }, { 'coffee near Ljubljana': [], Ljubljana: TOWN }]) {
+      const asked = [];
+      const r = await handle(new Request('https://search.flisk.si/api/places?q=coffee+near+Ljubljana&debug=1'), {}, { fetch: maps(photon, CAFE, asked), cache: null });
+      const j = await r.json();
+      expect(j.places.map((p) => p.name)).toEqual(['Robba']);
+      expect(asked.filter((a) => a.startsWith('nominatim'))).toEqual(['nominatim: cafe near Ljubljana']); // once: its limit is one a second
+      expect(asked).not.toContain('photon: coffeenear Ljubljana');
+      expect(j.asked.some((a) => a.status === 521)).toBe(true);
+    }
+  });
+
+  it('does not take a street called Beer... for a place to drink beer', async () => {
+    const street = photonFeature('Beerhorstkade', 46.0512, 14.5052, { osm_key: 'highway', osm_value: 'residential' });
+    const photon = { 'beer near Ljubljana': [street], Ljubljana: TOWN, beer: [street], 'pub near Ljubljana': [photonFeature('Cutty Sark', 46.0503, 14.5031, { osm_value: 'pub' })] };
+    expect((await searchPlaces('beer near Ljubljana', { fetch: maps(photon, {}), cache: null })).map((p) => p.name)).toEqual(['Cutty Sark']);
   });
 });
