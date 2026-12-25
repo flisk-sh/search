@@ -306,7 +306,12 @@ export async function searchPlaces(q, { lat = null, lon = null, limit = MAX_PLAC
       const at = { lat: exact.lat, lon: exact.lon };
       const topic = topicOf(words);
       const localRanked = ranked.filter((p) => km(at, p) <= AROUND_KM);
-      const hits = (await askAround(ar.what, country, at)).filter((p) => km(at, p) <= AROUND_KM && (!topic.words.length || onTopic(topic, p)));
+      const close = (list) => list.filter((p) => km(at, p) <= AROUND_KM && (!topic.words.length || onTopic(topic, p)));
+      const hits = close(await askAround(ar.what, country, at));
+      // Photon matches names and kinds, and no kind is called "coffee": the one hit around Ljubljana was a vending machine
+      // 43 km away. When few places came back, the same sentence is asked with the map's own word ("cafe near Ljubljana").
+      // Only for a topic of one word: "Pizza Hut near X" is a name, and every closer pizzeria would push it off the list.
+      const also = topic.words.length === 1 ? ALSO[topic.words[0]]?.[0] : '';
       const seen = new Set();
       const merged = [];
       for (const p of [...localRanked, ...hits]) {
@@ -315,7 +320,12 @@ export async function searchPlaces(q, { lat = null, lon = null, limit = MAX_PLAC
         seen.add(key);
         merged.push(p);
       }
-      return nearestTo(at, merged).slice(0, limit).map(publicPlace);
+      const direct = nearestTo(at, merged).slice(0, limit);
+      if (!also || direct.length >= limit) return direct.map(publicPlace);
+      // Substitutes only fill the places left, so they never push a direct match off the list.
+      const more = close((await ask(`${also} near ${ar.where}`, country)).map((p) => renamed(p)));
+      const extra = more.filter((p) => !seen.has(`${squash(p.name)}:${p.lat.toFixed(4)}:${p.lon.toFixed(4)}`));
+      return nearestTo(at, [...direct, ...nearestTo(at, extra).slice(0, limit - direct.length)]).map(publicPlace);
     }
   }
   // A question of three or more words that is not "X near Y" is rarely a place ("kiro amazon install"): keep only places

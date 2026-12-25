@@ -70,6 +70,24 @@ export function relevant(q, r) {
 }
 
 
+// Bing answers some data centres with pages for the first word only: "dentist Amsterdam" brought dentists in Texas, and
+// "Amsterdam dentist" brought tourist guides (seen on 2026-12-25; searxng/searxng#6671 describes the same). Naming a
+// region (language=en-GB) made it worse: unrelated pages for every question, tried live the same day. An engine whose
+// pages name the first topic word but never any other did not read the question, so its whole answer goes. Judged per engine,
+// and only on 3 pages or more. The first 4 letters are enough to count as naming a word: "Ljubljani" and "ljublana" are Ljubljana.
+// A right answer can use another name for a short, numbered or accented word (NYC, 3.12, Köln): such a question is not judged.
+const plain = (s) => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const saysWord = (r, w) => (plain(`${r.title} ${r.snippet} ${r.url}`).match(/[\p{L}\p{N}]+/gu) || []).some((t) => t.startsWith(w.slice(0, 4)));
+export function dropFirstWordOnly(q, results) {
+  // "official site" is what brandQuery adds; a vendor's own pages rarely say it.
+  const [first, ...rest] = topicWords(q).filter((w) => w !== 'official' && w !== 'site');
+  if (!rest.length || !rest.every((w) => /^[a-z]{4,}$/.test(w))) return results;
+  const engines = new Map(); // SearXNG lists a page once, with every engine that found it
+  for (const r of results) for (const e of r.engines) engines.set(e, [...(engines.get(e) || []), r]);
+  const misread = (rs) => rs.length >= 3 && rs.some((r) => saysWord(r, plain(first))) && !rs.some((r) => rest.some((w) => saysWord(r, w)));
+  return results.filter((r) => !r.engines.every((e) => misread(engines.get(e))));
+}
+
 const TIMEOUT_MS = 4000;
 const SEARX_TIMEOUT_MS = 6000;
 const UA = { 'user-agent': 'flisk-search/1.0 (+https://search.flisk.si)' };
@@ -91,7 +109,8 @@ const SOURCES = {
     if (!searx) return [];
     const j = await json(fetch, `${searx.url}/search?format=json&safesearch=1&q=${encodeURIComponent(q)}`, { headers: { authorization: `Bearer ${searx.token}` } });
     // Some engines answer with redirect stubs like "http:///go/v1/..." that lead nowhere: keep only links with a real host.
-    return (j?.results || []).slice(0, MAX_RESULTS * 2).map((x) => ({ title: text(x.title, 120), url: safeUrl(x.url), snippet: text(x.content, 300) })).filter((x) => /^https?:\/\/[^/?#]+\.[^/?#]+/.test(x.url));
+    const found = (j?.results || []).map((x) => ({ title: text(x.title, 120), url: safeUrl(x.url), snippet: text(x.content, 300), engines: x.engines?.length ? x.engines : [String(x.engine || '')] })).filter((x) => /^https?:\/\/[^/?#]+\.[^/?#]+/.test(x.url));
+    return dropFirstWordOnly(q, found).slice(0, MAX_RESULTS * 2);
   },
   wikipedia: async (q, fetch) => {
     const j = await json(fetch, `https://en.wikipedia.org/w/api.php?action=query&list=search&format=json&srlimit=${MAX_RESULTS}&srsearch=${encodeURIComponent(q)}`);
@@ -215,7 +234,7 @@ const sameUrl = (u) => String(u).toLowerCase().replace(/^https?:\/\/(www\.)?/, '
 
 // ---- cache: the Cache API of the Worker's data centre (free, no binding, nothing to create) ----
 const CACHE_SECONDS = 3600;
-const cacheKey = (q) => new Request(`https://search.flisk.si/cache/web/v5?q=${encodeURIComponent(q.toLowerCase())}`);
+const cacheKey = (q) => new Request(`https://search.flisk.si/cache/web/v7?q=${encodeURIComponent(q.toLowerCase())}`);
 async function cacheGet(cache, q) {
   try {
     const hit = await cache?.match(cacheKey(q));

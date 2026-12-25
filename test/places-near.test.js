@@ -77,4 +77,25 @@ describe('places near/in/around anchor filtering (#57)', () => {
     expect(places.length).toBe(1);
     expect(places[0].name).toBe('Local Pizza');
   });
+
+  it('asks for cafes too when "coffee" finds almost nothing around the town', async () => {
+    const asked = [];
+    const fetchStub = async (url) => {
+      const u = new URL(url);
+      const q = u.searchParams.get('q') || '';
+      asked.push(q);
+      const features = q === 'Ljubljana' ? [photonFeature('Ljubljana', LJUBLJANA.lat, LJUBLJANA.lon, { osm_key: 'place', osm_value: 'city' })]
+        : q === 'cafe near Ljubljana' ? [photonFeature('Robba', 46.0502, 14.5067), photonFeature('Teta Frida', 46.0499, 14.5065)]
+          : q === 'coffee' ? [photonFeature('Coffee', 46.31414, 14.90858, { osm_value: 'vending_machine' })] : [];
+      return new Response(JSON.stringify({ features }));
+    };
+    const places = await searchPlaces('coffee near Ljubljana', { fetch: fetchStub, cache: null });
+    expect(places.map((p) => p.name)).toEqual(['Robba', 'Teta Frida', 'Coffee']);
+    // A substitute only fills a free place: with room for one, the direct match stays.
+    expect((await searchPlaces('coffee near Ljubljana', { fetch: fetchStub, cache: null, limit: 1 })).map((p) => p.name)).toEqual(['Coffee']);
+    asked.length = 0;
+    await searchPlaces('museum near Ljubljana', { fetch: fetchStub, cache: null });
+    await searchPlaces('Coffee Park near Ljubljana', { fetch: fetchStub, cache: null }); // a name, not a kind
+    expect(asked.filter((q) => q.startsWith('cafe') || q.startsWith('pub'))).toEqual([]);
+  });
 });
