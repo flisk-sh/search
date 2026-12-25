@@ -272,8 +272,17 @@ export function resultsPage({ q, tab, web, webError = null, places, more = {}, s
   // Places ran out of time: say so, with a retry, so a cold lookup is not read as "nothing found".
   const retry = slow ? `<p class="empty">${t('Places are slow to load. {link}, it is usually quick the second time.', { link: `<a href="/?q=${encodeURIComponent(q)}${tabKey === 'all' ? '' : `&tab=${tabKey}`}${langQ()}">${esc(t('Try again'))}</a>` })}</p>` : '';
   const note = shownFor ? `<p class="empty">${esc(t('No web results for “{q}”.', { q }))} <b>${esc(t('Showing results for “{q}”.', { q: shownFor }))}</b></p>` : '';
+  // Pages that answer only the first word (markFirstWordOnly in web.js): left out where the map already answers, with a link to
+  // see them; where nothing else fills the page they stay, under a line that says what they are.
+  const word = web.find((r) => r.matchesOnly)?.matchesOnly;
+  const hide = Boolean(word) && tabKey === 'all' && places.length > 0;
+  const full = web.filter((r) => !r.matchesOnly);
+  const shown = hide ? full : web;
+  const line = !word ? '' : hide
+    ? `<p class="empty">${t('Pages that match only “{w}” are left out. {link}', { w: esc(word), link: `<a href="/?q=${encodeURIComponent(q)}&tab=web${langQ()}">${esc(t('Show them'))}</a>` })}</p>`
+    : `<p class="empty">${esc(t('These pages match only “{w}”, not the whole search.', { w: word }))}</p>`;
   const webList = web.length
-    ? note + web.map(webResult).join('')
+    ? note + full.map(webResult).join('') + line + (hide ? '' : web.filter((r) => r.matchesOnly).map(webResult).join(''))
     : webError === 'upstream_unavailable'
       ? `<p class="empty"><b>Search sources are not answering right now.</b> <a href="/?q=${encodeURIComponent(q)}${tabKey === 'all' ? '' : `&tab=${tabKey}`}${langQ()}">${esc(t('Try again'))}</a> — the query itself is fine.</p>`
       : `<p class="empty"><b>${esc(t('No web results for “{q}”.', { q }))}</b> ${t('Try other words, or ask {link}.', { link: `<a href="${esc(chatLink(chat, q))}">${esc(t('Advanced search'))}</a>` })}</p>`;
@@ -284,9 +293,12 @@ export function resultsPage({ q, tab, web, webError = null, places, more = {}, s
     const body = more[tabKey]?.length ? moreSections({ [tabKey]: more[tabKey] }, q) : `<p class="empty"><b>${esc(t('Nothing found for “{q}”.', { q }))}</b></p>`;
     main = `<main class="res one"><div>${body}${askCard(chat, q)}</div></main>`;
   } else if (tabKey === 'web') {
-    main = `<main class="res one"><div><p class="meta">${t.count('result', web.length)}</p>${webList}${askCard(chat, q)}</div></main>`;
+    main = `<main class="res one"><div><p class="meta">${t.count('result', shown.length)}</p>${webList}${askCard(chat, q)}</div></main>`;
+  } else if (hide && !full.length) {
+    // The map is the whole answer: it takes the main column, not a card beside an empty one.
+    main = `<main class="res one"><div>${overviewBox(q, chat, maps)}<p class="meta">${t.count('place', places.length)}</p>${placesCard({ q, places, maps, tile, limit: 20 })}${moreSections({ images: more.images }, q)}${webList}${moreSections({ videos: more.videos, library: more.library, games: more.games }, q)}${askCard(chat, q)}</div></main>`;
   } else {
-    main = `<main class="res${places.length ? '' : ' one'}"><div>${web.length || places.length ? overviewBox(q, chat, maps) : ''}<p class="meta">${t.count('web', web.length)}${places.length ? `, ${t.count('place', places.length)}` : ''}</p>${retry}${moreSections({ images: more.images }, q)}${webList}${moreSections({ videos: more.videos, library: more.library, games: more.games }, q)}</div>${places.length ? `<aside>${placesCard({ q, places, maps, tile })}${askCard(chat, q)}</aside>` : ''}</main>`;
+    main = `<main class="res${places.length ? '' : ' one'}"><div>${full.length || places.length ? overviewBox(q, chat, maps) : ''}<p class="meta">${t.count('web', shown.length)}${places.length ? `, ${t.count('place', places.length)}` : ''}</p>${retry}${moreSections({ images: more.images }, q)}${webList}${moreSections({ videos: more.videos, library: more.library, games: more.games }, q)}</div>${places.length ? `<aside>${placesCard({ q, places, maps, tile })}${askCard(chat, q)}</aside>` : ''}</main>`;
     if (!places.length) main = main.replace('</div></main>', `${askCard(chat, q)}</div></main>`);
   }
   return shell(t.lang, `${q} - search.flisk.si`, `<header class="top"><a class="logo" href="/" aria-label="search.flisk">${ICON.search(24)}<b>search<span>.</span>flisk</b></a>${searchBox(q, chat)}${langPill((l) => `/?q=${encodeURIComponent(q)}${tabKey === 'all' ? '' : `&tab=${tabKey}`}&lang=${l}`)}</header>${tabs}${heading}${main}${ADV_SCRIPT(chat)}`, { extraHead: REFERRER_ORIGIN });

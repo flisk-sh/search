@@ -123,7 +123,7 @@ export function overviewResponse(query, env = {}, { cachedOnly = false, fetch = 
       if (!env.AI?.run) return send('error', { message: 'The AI overview is not available here.' });
       await send('step', { text: 'Searching the web' });
       const [webR, places] = await Promise.all([searchWeb(q, { fetch, cache, searx }).catch(() => ({})), searchPlaces(q, { fetch, cache }).catch(() => [])]);
-      const web = webR.results || [];
+      const web = (webR.results || []).filter((r) => !r.matchesOnly); // pages about another town would make a wrong overview
       if (!web.length && !places.length) {
         if (webR.error === 'upstream_unavailable') return send('error', { message: 'Search sources are unavailable right now. Try again.', retryable: true });
         return send('error', { message: 'Nothing to base an overview on.' });
