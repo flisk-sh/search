@@ -323,9 +323,9 @@ export async function searchPlaces(q, { lat = null, lon = null, limit = MAX_PLAC
     if (exact) {
       const at = { lat: exact.lat, lon: exact.lon };
       const topic = topicOf(words);
-      const street = (p) => mapWord && /^highway=/.test(p.tag); // Beerhorstkade is not a place for beer
-      const localRanked = ranked.filter((p) => km(at, p) <= AROUND_KM && !street(p));
-      const close = (list) => list.filter((p) => km(at, p) <= AROUND_KM && !street(p) && (!topic.words.length || onTopic(topic, p)));
+      const other = (p) => mapWord && !/^(amenity|shop|tourism|leisure|craft=(brewery|distillery|winery|coffee_roaster))/.test(p.tag); // Beerkanaal is a canal, not a place for beer
+      const localRanked = ranked.filter((p) => km(at, p) <= AROUND_KM && !other(p));
+      const close = (list) => list.filter((p) => km(at, p) <= AROUND_KM && !other(p) && (!topic.words.length || onTopic(topic, p)));
       // Photon matches names and kinds, and no kind is called "coffee": the one hit around Ljubljana was a vending machine
       // 43 km away. When few places came back, the same sentence is asked with the map's own word ("cafe near Ljubljana").
       // Only for a topic of one word: "Pizza Hut near X" is a name, and every closer pizzeria would push it off the list.
@@ -338,8 +338,13 @@ export async function searchPlaces(q, { lat = null, lon = null, limit = MAX_PLAC
         return !seen.has(key) && Boolean(seen.add(key));
       };
       const merged = [...localRanked, ...hits].filter(isNew);
-      // Photon went down half-way: what it did not say, Nominatim may (one request, its limit).
-      if (down && !askedSpare && merged.length + more.length === 0) more.push(...close(await viaNominatim(spare)));
+      // Photon went down half-way: what it did not say, Nominatim may (one request, its limit). For coffee also when a few
+      // direct matches are known: around Celje those were a vending machine and two cafes in other towns. They wait 1.5 s at most, so a slow answer
+      // does not use up the 4 s the page gives to places and lose them.
+      if (down && !askedSpare && !more.length && merged.length < (mapWord ? limit : 1)) {
+        const late = merged.length ? [new Promise((resolve) => setTimeout(resolve, 1500, []))] : [];
+        more.push(...close(await Promise.race([viaNominatim(spare), ...late])));
+      }
       const direct = nearestTo(at, merged).slice(0, limit);
       // Substitutes only fill the places left, so they never push a direct match off the list.
       const extra = more.map((p) => renamed(p)).filter(isNew);

@@ -124,9 +124,19 @@ describe('places near/in/around anchor filtering (#57)', () => {
     }
   });
 
-  it('does not take a street called Beer... for a place to drink beer', async () => {
+  it('fills up from the second map when Photon knew only a far-away match', async () => {
+    const photon = { 'coffee near Ljubljana': [photonFeature('Coffee', 46.31414, 14.90858, { osm_value: 'vending_machine' })], Ljubljana: TOWN };
+    const asked = [];
+    expect((await searchPlaces('coffee near Ljubljana', { fetch: maps(photon, CAFE, asked), cache: null })).map((p) => p.name)).toEqual(['Robba', 'Coffee']);
+    expect(asked.filter((a) => a.startsWith('nominatim')).length).toBe(1);
+    // The second map hangs: the match already known still comes, inside the page's 4 s.
+    const hangs = (url) => (url.includes('nominatim') ? new Promise(() => {}) : maps(photon, {})(url));
+    expect((await searchPlaces('coffee near Ljubljana', { fetch: hangs, cache: null })).map((p) => p.name)).toEqual(['Coffee']);
+  });
+
+  it('does not take a street or a canal called Beer... for a place to drink beer', async () => {
     const street = photonFeature('Beerhorstkade', 46.0512, 14.5052, { osm_key: 'highway', osm_value: 'residential' });
-    const photon = { 'beer near Ljubljana': [street], Ljubljana: TOWN, beer: [street], 'pub near Ljubljana': [photonFeature('Cutty Sark', 46.0503, 14.5031, { osm_value: 'pub' })] };
-    expect((await searchPlaces('beer near Ljubljana', { fetch: maps(photon, {}), cache: null })).map((p) => p.name)).toEqual(['Cutty Sark']);
+    const photon = { 'beer near Ljubljana': [street], Ljubljana: TOWN, beer: [street, photonFeature('Beerkanaal', 46.0513, 14.5053, { osm_key: 'waterway', osm_value: 'canal' })], 'pub near Ljubljana': [photonFeature('Cutty Sark', 46.0503, 14.5031, { osm_value: 'pub' }), photonFeature('Beer Works', 46.0504, 14.5021, { osm_key: 'craft', osm_value: 'brewery' })] };
+    expect((await searchPlaces('beer near Ljubljana', { fetch: maps(photon, {}), cache: null })).map((p) => p.name)).toEqual(['Cutty Sark', 'Beer Works']);
   });
 });
