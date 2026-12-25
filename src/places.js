@@ -306,7 +306,13 @@ export async function searchPlaces(q, { lat = null, lon = null, limit = MAX_PLAC
       const at = { lat: exact.lat, lon: exact.lon };
       const topic = topicOf(words);
       const localRanked = ranked.filter((p) => km(at, p) <= AROUND_KM);
-      const hits = (await askAround(ar.what, country, at)).filter((p) => km(at, p) <= AROUND_KM && (!topic.words.length || onTopic(topic, p)));
+      const around = async (text) => (await askAround(text, country, at)).filter((p) => km(at, p) <= AROUND_KM && (!topic.words.length || onTopic(topic, p)));
+      const hits = await around(ar.what);
+      // Photon matches names and kinds, and no kind is called "coffee": the one hit around Ljubljana was a vending machine
+      // 43 km away. When few places came back, the map's own word for the topic ("cafe") is asked too.
+      // Only for a topic of one word: "Pizza Hut near X" is a name, and every closer pizzeria would push it off the list.
+      const also = topic.words.length === 1 ? ALSO[topic.words[0]]?.[0] : '';
+      if (also && hits.length < limit) hits.push(...(await around(also)));
       const seen = new Set();
       const merged = [];
       for (const p of [...localRanked, ...hits]) {
