@@ -70,22 +70,22 @@ export function relevant(q, r) {
 }
 
 
-// Bing answers some data centres with pages for the first word only: "dentist Amsterdam" brought dentists in Texas, and
-// "Amsterdam dentist" brought tourist guides (seen on 2026-12-25; searxng/searxng#6671 describes the same). Naming a
-// region (language=en-GB) made it worse: unrelated pages for every question, tried live the same day. An engine whose
-// pages name the first topic word but never any other did not read the question, so its whole answer goes. Judged per engine,
-// and only on 3 pages or more. The first 4 letters are enough to count as naming a word: "Ljubljani" and "ljublana" are Ljubljana.
+// Bing gives data centres in the US a reduced answer: pages for the first word only. "dentist Amsterdam" brought dentists in
+// Texas (2026-12-25; searxng/searxng#6671 and serpapi/public-roadmap#4523 describe the same). Asking for another region
+// (language=en-GB) brought unrelated pages for every question, so do not send one. An engine whose pages name the first topic
+// word but never any other did not read the question: its pages get `matchesOnly: "dentist"`, and the page says so or leaves
+// them out. Judged per engine, on 3 pages or more. The first 4 letters count as naming a word: "Ljubljani" is Ljubljana.
 // A right answer can use another name for a short, numbered or accented word (NYC, 3.12, Köln): such a question is not judged.
 const plain = (s) => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const saysWord = (r, w) => (plain(`${r.title} ${r.snippet} ${r.url}`).match(/[\p{L}\p{N}]+/gu) || []).some((t) => t.startsWith(w.slice(0, 4)));
-export function dropFirstWordOnly(q, results) {
+export function markFirstWordOnly(q, results) {
   // "official site" is what brandQuery adds; a vendor's own pages rarely say it.
   const [first, ...rest] = topicWords(q).filter((w) => w !== 'official' && w !== 'site');
-  if (!rest.length || !rest.every((w) => /^[a-z]{4,}$/.test(w))) return results;
-  const engines = new Map(); // SearXNG lists a page once, with every engine that found it
-  for (const r of results) for (const e of r.engines) engines.set(e, [...(engines.get(e) || []), r]);
+  const judged = rest.length > 0 && rest.every((w) => /^[a-z]{4,}$/.test(w));
+  const pages = new Map(); // SearXNG lists a page once, with every engine that found it
+  for (const r of results) for (const e of r.engines) pages.set(e, [...(pages.get(e) || []), r]);
   const misread = (rs) => rs.length >= 3 && rs.some((r) => saysWord(r, plain(first))) && !rs.some((r) => rest.some((w) => saysWord(r, w)));
-  return results.filter((r) => !r.engines.every((e) => misread(engines.get(e))));
+  return results.map(({ engines, ...r }) => (judged && engines.every((e) => misread(pages.get(e))) ? { ...r, matchesOnly: first } : r));
 }
 
 const TIMEOUT_MS = 4000;
@@ -110,7 +110,8 @@ const SOURCES = {
     const j = await json(fetch, `${searx.url}/search?format=json&safesearch=1&q=${encodeURIComponent(q)}`, { headers: { authorization: `Bearer ${searx.token}` } });
     // Some engines answer with redirect stubs like "http:///go/v1/..." that lead nowhere: keep only links with a real host.
     const found = (j?.results || []).map((x) => ({ title: text(x.title, 120), url: safeUrl(x.url), snippet: text(x.content, 300), engines: x.engines?.length ? x.engines : [String(x.engine || '')] })).filter((x) => /^https?:\/\/[^/?#]+\.[^/?#]+/.test(x.url));
-    return dropFirstWordOnly(q, found).slice(0, MAX_RESULTS * 2);
+    const marked = markFirstWordOnly(q, found);
+    return [...marked.filter((r) => !r.matchesOnly), ...marked.filter((r) => r.matchesOnly)].slice(0, MAX_RESULTS * 2);
   },
   wikipedia: async (q, fetch) => {
     const j = await json(fetch, `https://en.wikipedia.org/w/api.php?action=query&list=search&format=json&srlimit=${MAX_RESULTS}&srsearch=${encodeURIComponent(q)}`);
@@ -352,19 +353,21 @@ async function searchExact(query, { fetch = globalThis.fetch, only = null, cache
   // cover (nearly) every topic word, and a real engine's page at least one of them once the question has 3 or more.
   const many = topicWords(q).length >= 3;
   // The same page from two sources keeps the copy of the more trusted one: SearXNG's kiro.dev used to hide the ranker's.
-  const merged = live.flat().sort((x, y) => (PRIOR[y.source] || 0) - (PRIOR[x.source] || 0)).filter((r) => (TRUSTED.has(r.source) ? !many || covers(q, r) > 0 : relevant(q, r) && titled(q, r) && (!CLOSEST_PAGE.has(r.source) || covers(q, r) >= (many ? 0.8 : 1)))).filter((r) => {
+  // A copy that matches the whole question goes before one marked matchesOnly.
+  const merged = live.flat().sort((x, y) => Boolean(x.matchesOnly) - Boolean(y.matchesOnly) || (PRIOR[y.source] || 0) - (PRIOR[x.source] || 0)).filter((r) => (TRUSTED.has(r.source) ? !many || covers(q, r) > 0 : relevant(q, r) && titled(q, r) && (!CLOSEST_PAGE.has(r.source) || covers(q, r) >= (many ? 0.8 : 1)))).filter((r) => {
     const k = sameUrl(r.url);
     if (seen.has(k)) return false;
     seen.add(k);
     return true;
   });
-  const ranked = bm25Rank(q, merged).slice(0, MAX_RESULTS);
+  const byScore = bm25Rank(q, merged);
+  const ranked = [...byScore.filter((r) => !r.matchesOnly), ...byScore.filter((r) => r.matchesOnly)].slice(0, MAX_RESULTS);
   const anyError = Object.values(report).some((r) => r.error);
   // An outage is no source answering at all. One that answers with nothing has still answered.
   if (!ranked.length) {
     return { error: anyError && !answered.size ? 'upstream_unavailable' : `no web results for "${q}"`, sources: report, ...(anyError ? { degraded: true } : {}) };
   }
-  const results = ranked.map(({ title, url, snippet, source }) => ({ title, url, snippet, source }));
+  const results = ranked.map(({ title, url, snippet, source, matchesOnly }) => ({ title, url, snippet, source, ...(matchesOnly ? { matchesOnly } : {}) }));
   // A cut-short answer (a slow source left out) is kept 5 minutes, not an hour, so the next ask can have the full set.
   await cachePut(cache, q, results, live.partial ? 300 : CACHE_SECONDS);
   return { results, sources: report, ...(anyError || live.partial ? { degraded: true } : {}) };

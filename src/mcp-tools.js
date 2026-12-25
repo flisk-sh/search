@@ -29,7 +29,7 @@ const tools = [
       if (r.error === 'upstream_unavailable') {
         return reply({ q, results: [], note: 'upstream_unavailable: search sources are not answering right now, try again', degraded: true });
       }
-      return reply({ q, results: r.results || [], ...(r.error ? { note: r.error } : {}), ...(r.degraded ? { degraded: true } : {}) });
+      return reply({ q, results: r.results || [], ...(r.error ? { note: r.error } : {}), ...(r.results?.some((x) => x.matchesOnly) ? { note: 'Results with matchesOnly answer only that word, not the whole question.' } : {}), ...(r.degraded ? { degraded: true } : {}) });
     },
   },
   {

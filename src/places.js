@@ -307,24 +307,21 @@ export async function searchPlaces(q, { lat = null, lon = null, limit = MAX_PLAC
       const topic = topicOf(words);
       const localRanked = ranked.filter((p) => km(at, p) <= AROUND_KM);
       const close = (list) => list.filter((p) => km(at, p) <= AROUND_KM && (!topic.words.length || onTopic(topic, p)));
-      const hits = close(await askAround(ar.what, country, at));
       // Photon matches names and kinds, and no kind is called "coffee": the one hit around Ljubljana was a vending machine
       // 43 km away. When few places came back, the same sentence is asked with the map's own word ("cafe near Ljubljana").
       // Only for a topic of one word: "Pizza Hut near X" is a name, and every closer pizzeria would push it off the list.
-      const also = topic.words.length === 1 ? ALSO[topic.words[0]]?.[0] : '';
+      const also = topic.words.length === 1 && localRanked.length < limit ? ALSO[topic.words[0]]?.[0] : '';
+      // Both at once: places get 4 s in all (PLACES_WAIT_MS), and a late answer loses the ones already found.
+      const [hits, more] = (await Promise.all([askAround(ar.what, country, at), also ? ask(`${also} near ${ar.where}`, country) : []])).map(close);
       const seen = new Set();
-      const merged = [];
-      for (const p of [...localRanked, ...hits]) {
+      const isNew = (p) => {
         const key = `${squash(p.name)}:${p.lat.toFixed(4)}:${p.lon.toFixed(4)}`;
-        if (seen.has(key)) continue;
-        seen.add(key);
-        merged.push(p);
-      }
+        return !seen.has(key) && Boolean(seen.add(key));
+      };
+      const merged = [...localRanked, ...hits].filter(isNew);
       const direct = nearestTo(at, merged).slice(0, limit);
-      if (!also || direct.length >= limit) return direct.map(publicPlace);
       // Substitutes only fill the places left, so they never push a direct match off the list.
-      const more = close((await ask(`${also} near ${ar.where}`, country)).map((p) => renamed(p)));
-      const extra = more.filter((p) => !seen.has(`${squash(p.name)}:${p.lat.toFixed(4)}:${p.lon.toFixed(4)}`));
+      const extra = more.map((p) => renamed(p)).filter(isNew);
       return nearestTo(at, [...direct, ...nearestTo(at, extra).slice(0, limit - direct.length)]).map(publicPlace);
     }
   }

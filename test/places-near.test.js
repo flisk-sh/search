@@ -85,7 +85,7 @@ describe('places near/in/around anchor filtering (#57)', () => {
       const q = u.searchParams.get('q') || '';
       asked.push(q);
       const features = q === 'Ljubljana' ? [photonFeature('Ljubljana', LJUBLJANA.lat, LJUBLJANA.lon, { osm_key: 'place', osm_value: 'city' })]
-        : q === 'cafe near Ljubljana' ? [photonFeature('Robba', 46.0502, 14.5067), photonFeature('Teta Frida', 46.0499, 14.5065)]
+        : q === 'cafe near Ljubljana' ? [photonFeature('Robba', 46.0502, 14.5067), photonFeature('Teta Frida', 46.0499, 14.5065), photonFeature('Teta Frida', 46.04991, 14.50651)]
           : q === 'coffee' ? [photonFeature('Coffee', 46.31414, 14.90858, { osm_value: 'vending_machine' })] : [];
       return new Response(JSON.stringify({ features }));
     };
