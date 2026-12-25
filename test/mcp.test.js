@@ -24,11 +24,11 @@ const rpc = (method, params, id = 1) => post({ jsonrpc: '2.0', id, method, param
 const call = async (name, args) => (await (await rpc('tools/call', { name, arguments: args })).json()).result;
 
 describe('mcp protocol', () => {
-  test('initialize advertises tools and prompts as flisk-search', async () => {
+  test('initialize advertises only tools as flisk-search', async () => {
     const r = await rpc('initialize', { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 't', version: '1' } });
     expect(r.status).toBe(200);
     const { result } = await r.json();
-    expect(result.capabilities).toEqual({ tools: {}, prompts: {} });
+    expect(result.capabilities).toEqual({ tools: {} });
     expect(result.serverInfo.name).toBe('flisk-search');
     expect(result.instructions).toContain('search_web');
   });
@@ -44,20 +44,8 @@ describe('mcp protocol', () => {
       for (const p of Object.values(t.inputSchema.properties)) expect(p.description).toBeTruthy();
     }
   });
-  test('prompts/list shows 2 prompts, each with a required q', async () => {
-    const { prompts } = (await (await rpc('prompts/list')).json()).result;
-    expect(prompts.map((p) => p.name)).toEqual(['search_the_web', 'find_a_place']);
-    for (const p of prompts) expect(p.arguments).toEqual([expect.objectContaining({ name: 'q', required: true })]);
-  });
-  test('prompts/get names the tool to call, and needs q', async () => {
-    const { messages } = (await (await rpc('prompts/get', { name: 'search_the_web', arguments: { q: 'bun runtime' } })).json()).result;
-    expect(messages[0]).toMatchObject({ role: 'user', content: { type: 'text' } });
-    expect(messages[0].content.text).toContain('search_web');
-    expect(messages[0].content.text).toContain('bun runtime');
-    const p = (await (await rpc('prompts/get', { name: 'find_a_place', arguments: { q: 'bakery' } })).json()).result;
-    expect(p.messages[0].content.text).toContain('search_places');
-    expect((await (await rpc('prompts/get', { name: 'find_a_place', arguments: {} })).json()).error.code).toBe(-32602);
-    expect((await (await rpc('prompts/get', { name: 'nope', arguments: { q: 'x' } })).json()).error.code).toBe(-32602);
+  test('prompts are not offered: both methods are -32601', async () => {
+    for (const method of ['prompts/list', 'prompts/get']) expect((await (await rpc(method, { name: 'search_the_web', arguments: { q: 'x' } })).json()).error.code).toBe(-32601);
   });
   test('an unknown tool is -32602, an unknown method -32601', async () => {
     expect((await (await rpc('tools/call', { name: 'delete_all' })).json()).error.code).toBe(-32602);
@@ -96,16 +84,15 @@ describe('mcp 2026-07-28 (no handshake)', () => {
     const r = await modern('server/discover', {}, V, { 'mcp-protocol-version': V, 'mcp-method': 'server/discover' });
     expect(r.status).toBe(200);
     const { result } = await r.json();
-    expect(result).toMatchObject({ resultType: 'complete', supportedVersions: [V, '2025-03-26'], capabilities: { tools: {}, prompts: {} }, cacheScope: 'public' });
+    expect(result.capabilities).toEqual({ tools: {} });
+    expect(result).toMatchObject({ resultType: 'complete', supportedVersions: [V, '2025-03-26'], cacheScope: 'public' });
     expect(result.instructions).toContain('search_web');
   });
-  test('lists carry a cache hint and the server name; older clients get neither', async () => {
-    for (const method of ['tools/list', 'prompts/list']) {
-      const { result } = await (await modern(method)).json();
-      expect(result).toMatchObject({ resultType: 'complete', ttlMs: 3600000, cacheScope: 'public' });
-      expect(result._meta['io.modelcontextprotocol/serverInfo'].name).toBe('flisk-search');
-      expect(Object.keys((await (await rpc(method)).json()).result)).toEqual([method.split('/')[0]]);
-    }
+  test('the tool list carries a cache hint and the server name; older clients get neither', async () => {
+    const { result } = await (await modern('tools/list')).json();
+    expect(result).toMatchObject({ resultType: 'complete', ttlMs: 3600000, cacheScope: 'public' });
+    expect(result._meta['io.modelcontextprotocol/serverInfo'].name).toBe('flisk-search');
+    expect(Object.keys((await (await rpc('tools/list')).json()).result)).toEqual(['tools']);
   });
   test('a tool call answers without any initialize', async () => {
     const { result } = await (await modern('tools/call', { name: 'search_places', arguments: { q: 'cafe' } })).json();

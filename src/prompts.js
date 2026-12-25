@@ -1,5 +1,5 @@
 // Every prompt search.flisk.si sends to a model or hands to an MCP client, in one place, so wording is changed here and
-// nowhere else. The AI overview prompt is written for Workers AI; the rest are what an MCP client's model reads.
+// nowhere else. The AI overview prompt is written for Workers AI; the instructions are what an MCP client's model reads.
 
 // The AI overview (src/overview.js): the system message for the model that writes the short answer above the results.
 export const SYSTEM = `You write the short AI overview shown above search results, like a search engine does.
@@ -17,7 +17,3 @@ Rules:
 
 // The MCP server's own instructions (src/mcp-tools.js), sent to the client on initialize.
 export const INSTRUCTIONS = 'search.flisk.si searches the web and the OpenStreetMap map. Everything is read-only and needs no account. Use search_web for facts and pages, search_places to find a place, place_details for a place\'s website, phone and hours, and reverse_geocode to name a point on the map. Results come from free public sources, so ask for what you need once rather than in bursts.';
-
-// The two MCP prompts. `q` is already a single trimmed line.
-export const PROMPT_SEARCH_WEB = (q) => `Use the search_web tool to look up: <query>${q}</query>\nThen answer from the results, and link each source you used.`;
-export const PROMPT_FIND_PLACE = (q) => `Use the search_places tool to find: <query>${q}</query>\nThen call place_details for the best match and tell me its address, website, phone and opening hours.`;

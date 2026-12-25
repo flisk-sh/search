@@ -2,30 +2,6 @@
  "_": "Every place this repo touches an LLM. Written by `gel llm-surface --write`, checked by the llm-surface guard. Add \"accepted\": \"<reason>\" to an entry to accept its finding.",
  "entries": [
   {
-   "id": "input:src/mcp-tools.js:user:type+text+asked",
-   "kind": "input",
-   "file": "src/mcp-tools.js",
-   "line": 99,
-   "name": "user:type+text+asked",
-   "hash": "c75d7fb7",
-   "source": "user text",
-   "cap": true,
-   "fence": true,
-   "label": true
-  },
-  {
-   "id": "input:src/mcp-tools.js:user:type+text+asked#2",
-   "kind": "input",
-   "file": "src/mcp-tools.js",
-   "line": 106,
-   "name": "user:type+text+asked",
-   "hash": "4898dfde",
-   "source": "user text",
-   "cap": true,
-   "fence": true,
-   "label": true
-  },
-  {
    "id": "prompt:src/overview.js:SYSTEM",
    "kind": "prompt",
    "file": "src/overview.js",

@@ -38,7 +38,7 @@ The site publishes an OpenSearch descriptor at `https://search.flisk.si/opensear
 
 ## Use it from Claude
 
-A read-only remote MCP server at `https://search.flisk.si/mcp` (JSON-RPC 2.0 over HTTP POST, no account, no keys). Tool calls are counted: a tool name and a total in a Durable Object, nothing about the call; `GET /api/count` answers `{"made": N}`. Tools: `search_web`, `search_places`, `reverse_geocode`, `place_details`. Prompts: `search_the_web`, `find_a_place`.
+A read-only remote MCP server at `https://search.flisk.si/mcp` (JSON-RPC 2.0 over HTTP POST, no account, no keys). Tool calls are counted: a tool name and a total in a Durable Object, nothing about the call; `GET /api/count` answers `{"made": N}`. Tools: `search_web`, `search_places`, `reverse_geocode`, `place_details`. It has no prompts: Claude would ask for the list in every session, and each question runs the Worker.
 
 ```bash
 claude mcp add --transport http flisk-search https://search.flisk.si/mcp
