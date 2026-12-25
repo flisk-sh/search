@@ -7,6 +7,7 @@ search.flisk.si: a Cloudflare Worker (`src/index.js`). No database, no secrets, 
 - `wrangler deploy` is the user's call. Never run it without asking.
 - `/embed` may be framed only by `MAPS_ORIGIN` and posts messages only to it. Keep both.
 - Places come from Photon (photon.komoot.io), with Nominatim as the fallback. Both are free, fair-use services: keep the Cache API in front of them, never send Nominatim more than one request a second, and do not hammer Photon from tests or scripts (it blocked a dev machine on 2026-11-28 after a burst of ~25 requests).
+- Why search works as it does: [docs/adr](docs/adr). Read 0001 before a change to web results and 0002 before a change to places.
 - Web results (`src/web.js`) come from chat.flisk.si's search engine; fixes there may apply here too.
 
 <!-- gel:principles:start -->
