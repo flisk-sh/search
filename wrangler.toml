@@ -2,7 +2,7 @@ name = "flisk-search"
 main = "src/index.js"
 compatibility_date = "2026-10-01"
 
-# search.flisk.si on the flisk.si zone. No database, no KV, no secrets: free sources, answers kept in the Cache API. Only the count of MCP tool calls is stored (a Durable Object, below).
+# search.flisk.si on the flisk.si zone. No database, no KV, no secrets: free sources, answers kept in the Cache API. Only two numbers are stored, in Durable Objects (below): MCP tool calls, and the free AI used today.
 routes = [{ pattern = "search.flisk.si", custom_domain = true }]
 
 # The answers to a Claude session's two opening questions, as files (see test/mcp-lists.test.js). Cloudflare serves files without
@@ -32,7 +32,19 @@ class_name = "CallCounter"
 tag = "v1"
 new_sqlite_classes = ["CallCounter"]
 
+# How much of the free allowance this site used today, one number (src/share.js). Deploy creates the object.
+[[durable_objects.bindings]]
+name = "AI_SHARE"
+class_name = "AiShare"
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["AiShare"]
+
 [vars]
+# This site's part of the account's 10,000 free neurons a day, so it cannot use up what Translate and Chat need: about 25
+# new overviews. The parts of all services: ADR-0012 in flisk-sh/.github.
+AI_SHARE_NEURONS = "500"
 PUBLIC_ORIGIN = "https://search.flisk.si"
 MAPS_ORIGIN = "https://maps.flisk.si"   # the only page allowed to frame /embed and receive its messages
 CHAT_ORIGIN = "https://chat.flisk.si"   # Advanced search opens chat.flisk.si/?mode=search&q=

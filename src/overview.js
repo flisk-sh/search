@@ -12,6 +12,7 @@ import { searchWeb, cleanQuery } from './web.js';
 import { searchPlaces } from './places.js';
 import { placeDetails } from './details.js';
 import { SYSTEM } from './prompts.js';
+import { isQuota, sharedAI } from './share.js';
 
 // Cheapest first: the free allowance is 10,000 neurons a day for the whole account, and a 24B model spends it fast.
 export const OVERVIEW_MODEL = '@cf/zai-org/glm-4.7-flash';
@@ -98,7 +99,7 @@ export function pieceOf(line) {
 const event = (name, data) => `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
 const cacheKey = (q) => new Request(`https://search.flisk.si/cache/overview/v4?q=${encodeURIComponent(q.toLowerCase())}`);
 
-export const isQuota = (m) => /\b4006\b|daily free allocation/i.test(String(m));
+export { isQuota };
 
 export function overviewResponse(query, env = {}, { cachedOnly = false, fetch = globalThis.fetch, cache = globalThis.caches?.default, waitUntil = () => {}, searx = null } = {}) {
   const q = cleanQuery(query);
@@ -133,13 +134,14 @@ export function overviewResponse(query, env = {}, { cachedOnly = false, fetch = 
       await send('step', { text: `Reading ${sources.length} source${sources.length === 1 ? '' : 's'}` });
       await send('sources', sources.map(({ text, place, ...s }) => ({ ...s, ...(place ? { lat: place.lat, lon: place.lon } : {}) })));
       await send('step', { text: 'Writing the overview' });
+      const ai = sharedAI(env, { waitUntil }); // stops at this site's share of the allowance (share.js)
       const why = [];
       let text = '';
       // A model whose stream ends with no answer counts as failed too: the next one gets the question.
       for (const model of [env.OVERVIEW_MODEL || OVERVIEW_MODEL, ...FALLBACK_MODELS]) {
         let stream = null;
         try {
-          stream = await env.AI.run(model, { messages, stream: true, max_tokens: MAX_TOKENS, temperature: 0.1, ...modelOptions(model) });
+          stream = await ai.run(model, { messages, stream: true, max_tokens: MAX_TOKENS, temperature: 0.1, ...modelOptions(model) });
         } catch (e) {
           why.push(`${model.split('/').pop()}: ${String(e?.message || e).slice(0, 110)}`);
           console.error('overview model failed', why[why.length - 1]);

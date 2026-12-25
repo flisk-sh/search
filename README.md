@@ -1,6 +1,6 @@
 # search.flisk.si
 
-Search the web and the map in one box. A Cloudflare Worker with no database, no keys and no dependencies. The one thing it keeps is a count of MCP tool calls.
+Search the web and the map in one box. A Cloudflare Worker with no database, no keys and no dependencies. It keeps two numbers: a count of MCP tool calls, and how much of its free AI it used today.
 
 - Web results: our own SearXNG ([flisk-sh/searx](https://github.com/flisk-sh/searx), when `SEARXNG_URL` and the `SEARXNG_TOKEN` secret are set), Wikipedia, Hacker News, GitHub, Stack Overflow, arXiv and DuckDuckGo, ranked with bm25 (`src/web.js`, taken from chat.flisk.si). DuckDuckGo, Google and Bing block Cloudflare, so without SearXNG the general web results are thin.
 - Places: [Photon](https://photon.komoot.io), the free OpenStreetMap geocoder (`src/places.js`). Each place links to maps.flisk.si.
@@ -11,7 +11,7 @@ API: `/api/search?q=`, `/api/places?q=&lat=&lon=`, `/api/reverse?lat=&lon=` (pub
 
 ## Bots and the free plan
 
-The Worker runs on Workers Free: 100,000 requests a day for the whole account, 50 subrequests per request, and 10,000 Workers AI neurons a day shared with chat.flisk.si. A scraper walking `/?q=` URLs spends all three, which is what happened in December 2026.
+The Worker runs on Workers Free: 100,000 requests a day for the whole account, 50 subrequests per request, and 10,000 Workers AI neurons a day shared with chat.flisk.si and others (this site stops at its own share of them, `AI_SHARE_NEURONS`: [ADR-0012](https://github.com/flisk-sh/.github/blob/main/docs/adr/0012-each-service-has-a-share-of-the-free-ai.md)). A scraper walking `/?q=` URLs spends all three, which is what happened in December 2026.
 
 Two layers, and both are needed:
 
