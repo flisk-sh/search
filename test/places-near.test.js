@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { handle } from '../src/index.js';
 import { searchPlaces } from '../src/places.js';
 
 const km = (a, b) => {
@@ -97,5 +98,27 @@ describe('places near/in/around anchor filtering (#57)', () => {
     await searchPlaces('museum near Ljubljana', { fetch: fetchStub, cache: null });
     await searchPlaces('Coffee Park near Ljubljana', { fetch: fetchStub, cache: null }); // a name, not a kind
     expect(asked.filter((q) => q.startsWith('cafe') || q.startsWith('pub'))).toEqual([]);
+  });
+
+  it('asks again after a refusal instead of showing no place, and does not ask for "coffeenear"', async () => {
+    const tries = {};
+    const fetchStub = async (url) => {
+      const u = new URL(url);
+      const q = u.searchParams.get('q') || '';
+      tries[q] = (tries[q] || 0) + 1;
+      if (q === 'cafe near Ljubljana' && tries[q] === 1) return new Response('', { status: 429 });
+      const features = q === 'Ljubljana' ? [photonFeature('Ljubljana', LJUBLJANA.lat, LJUBLJANA.lon, { osm_key: 'place', osm_value: 'city' })]
+        : q === 'cafe near Ljubljana' ? [photonFeature('Robba', 46.0502, 14.5067)] : [];
+      return new Response(JSON.stringify({ features }));
+    };
+    const r = await handle(new Request('https://search.flisk.si/api/places?q=coffee+near+Ljubljana&debug=1'), {}, { fetch: fetchStub, cache: null });
+    const { places, asked } = await r.json();
+    expect(places.map((p) => p.name)).toEqual(['Robba']);
+    expect(tries).toEqual({ 'coffee near Ljubljana': 1, Ljubljana: 1, coffee: 1, 'cafe near Ljubljana': 2 });
+    expect(asked.map((a) => a.status).sort()).toEqual([200, 200, 200, 200, 429]);
+    // A pause longer than a visitor should wait is respected: no second try.
+    let n = 0;
+    await searchPlaces('Haarlem', { cache: null, nominatimGap: 0, fetch: async (url) => (url.includes('photon') ? (n++, new Response('', { status: 429, headers: { 'retry-after': '30' } })) : new Response('{}')) });
+    expect(n).toBe(1);
   });
 });
