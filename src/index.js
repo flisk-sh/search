@@ -134,7 +134,9 @@ export async function handle(request, env = {}, deps = {}) {
     }
     case '/api/places': {
       if (!q) return json({ error: 'add ?q=' }, 400);
-      return json({ q, places: await searchPlaces(q, { ...near(url), ...deps }) });
+      const asked = url.searchParams.get('debug') ? [] : null;
+      const places = await searchPlaces(q, { ...near(url), ...deps, asked });
+      return json({ q, places, ...(asked ? { asked } : {}) });
     }
     case '/api/reverse': {
       const { lat, lon } = near(url);

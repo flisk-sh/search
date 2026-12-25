@@ -107,6 +107,7 @@ export function splitCountry(q) {
 export function joined(q) {
   const w = String(q).trim().split(/\s+/);
   if (w.length < 2 || w.length > 5 || !/^\p{L}{2,}$/u.test(w[0]) || !/^\p{L}{2,}$/u.test(w[1])) return '';
+  if (/^(near|in|around|close|by)$/i.test(w[1]) && w.length > 2) return ''; // "coffee near Haarlem" has no brand called "coffeenear"
   return [w[0] + w[1], ...w.slice(2)].join(' ');
 }
 
@@ -202,7 +203,25 @@ const getJson = async (fetch, url) => {
     return null;
   }
 };
-const photon = getJson;
+// Photon refuses requests that come too close together, and one refused request used to look like "nothing found":
+// "coffee near Haarlem" showed no place at all. A refusal gets one more try after a pause, unless Photon asks for a longer one.
+// `asked` collects what was asked and what came back, for /api/places?debug=1.
+const RETRY_AFTER_MS = 600;
+const photon = async (fetch, url, asked = null) => {
+  const note = (status, j) => asked?.push({ url: url.slice(PHOTON.length), status, found: j?.features?.length ?? 0 });
+  for (let last = false; ; last = true) {
+    try {
+      const r = await fetch(url, { headers: UA, signal: AbortSignal.timeout(TIMEOUT_MS) });
+      const j = r.ok ? await r.json() : null;
+      note(r.status, j);
+      if (j || last || ![429, 503].includes(r.status) || Number(r.headers.get('retry-after')) > 1) return j;
+    } catch (e) {
+      note(e?.name || 'error');
+      return null;
+    }
+    await new Promise((resolve) => setTimeout(resolve, RETRY_AFTER_MS));
+  }
+};
 
 // Nominatim (OpenStreetMap's own geocoder) is the fallback when Photon fails. Its rule is at most one request a second,
 // so it gets one request per search, never the variants. geocodejson -> the same shape Photon answers with.
@@ -249,7 +268,7 @@ export function renamed(p, known = KNOWN) {
 
 // Places matching `q`, nearest to (lat, lon) first when the map gives a centre (rounded to ~1 km for the cache key).
 // A country in the words becomes Photon's countrycode filter, and "Snow World" is also asked as "SnowWorld".
-export async function searchPlaces(q, { lat = null, lon = null, limit = MAX_PLACES, fetch = globalThis.fetch, cache = globalThis.caches?.default, nominatimGap = 1100 } = {}) {
+export async function searchPlaces(q, { lat = null, lon = null, limit = MAX_PLACES, fetch = globalThis.fetch, cache = globalThis.caches?.default, nominatimGap = 1100, asked = null } = {}) {
   const raw = clip(q, 200);
   if (!raw) return [];
   const { query, country } = splitCountry(raw);
@@ -259,14 +278,14 @@ export async function searchPlaces(q, { lat = null, lon = null, limit = MAX_PLAC
   const ask = (text, cc) => {
     const url = `${PHOTON}/api/?lang=en&limit=15&q=${encodeURIComponent(text)}${cc ? `&countrycode=${cc}` : ''}${near}`;
     return cached(cache, `https://search.flisk.si/cache/places/v3?${url.split('?')[1].toLowerCase()}`, async () => {
-      const j = await photon(fetch, url);
+      const j = await photon(fetch, url, asked);
       if (!j) down = true;
       return parsePhoton(j, 15);
     });
   };
   const askAround = (text, cc, at) => {
     const url = `${PHOTON}/api/?lang=en&limit=15&q=${encodeURIComponent(text)}${cc ? `&countrycode=${cc}` : ''}&lat=${at.lat.toFixed(2)}&lon=${at.lon.toFixed(2)}&location_bias_scale=0.5&zoom=12`;
-    return cached(cache, `https://search.flisk.si/cache/places/v3?${url.split('?')[1].toLowerCase()}`, async () => parsePhoton(await photon(fetch, url), 15)).then((r) => r.map((p) => renamed(p)));
+    return cached(cache, `https://search.flisk.si/cache/places/v3?${url.split('?')[1].toLowerCase()}`, async () => parsePhoton(await photon(fetch, url, asked), 15)).then((r) => r.map((p) => renamed(p)));
   };
   const known = knownFor(words);
   const variants = [words, joined(words), ...known.map((k) => k.ask)].filter(Boolean);

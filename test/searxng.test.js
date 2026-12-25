@@ -88,6 +88,13 @@ describe('an engine that read only the first word of the question', () => {
     expect(markFirstWordOnly('kiro official site', kiro).some((r) => r.matchesOnly)).toBe(false);
   });
 
+  test('a year is judged like a word', async () => {
+    const slovenia = ['Slovenia', 'History of Slovenia', 'Slovenia travel guide'].map((t) => page(t));
+    expect(marked(await ask('Slovenia public holidays 2027', slovenia)).length).toBe(3);
+    expect(marked(await ask('Slovenia public holidays 2027', [...slovenia, page('Slovenia 2027 calendar')]))).toEqual([]);
+    expect(marked(await ask('Slovenia 2027', slovenia))).toEqual([]);
+  });
+
   test('a page that two engines found counts for both of them', async () => {
     expect(marked(await ask('dentist Amsterdam', [...texas, page('Dentist in Amsterdam Oost', 'brave', 'bing')]))).toEqual([]);
     const shared = page('Dentist in Richardson, TX', 'brave', 'bing');

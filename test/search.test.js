@@ -124,6 +124,8 @@ describe('places: what people type', () => {
     expect(joined('Presernov trg')).toBe('Presernovtrg');
     expect(joined('Snow World rucphen')).toBe('SnowWorld rucphen');
     expect(joined('Mc Donalds Ljubljana')).toBe('McDonalds Ljubljana');
+    expect(joined('Snow World near Rucphen')).toBe('SnowWorld near Rucphen');
+    expect(joined('coffee near Haarlem')).toBe('');
     expect(joined('SnowWorld')).toBe('');
     expect(joined('a b c d')).toBe('');
     expect(joined('Hotel 21 Ljubljana')).toBe('');

@@ -76,12 +76,13 @@ export function relevant(q, r) {
 // word but never any other did not read the question: its pages get `matchesOnly: "dentist"`, and the page says so or leaves
 // them out. Judged per engine, on 3 pages or more. The first 4 letters count as naming a word: "Ljubljani" is Ljubljana.
 // A right answer can use another name for a short, numbered or accented word (NYC, 3.12, Köln): such a question is not judged.
+// A year has no other name, so it counts next to an ordinary word ("Slovenia public holidays 2027"); alone it does not (LA28 for "Olympics 2028").
 const plain = (s) => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const saysWord = (r, w) => (plain(`${r.title} ${r.snippet} ${r.url}`).match(/[\p{L}\p{N}]+/gu) || []).some((t) => t.startsWith(w.slice(0, 4)));
 export function markFirstWordOnly(q, results) {
   // "official site" is what brandQuery adds; a vendor's own pages rarely say it.
   const [first, ...rest] = topicWords(q).filter((w) => w !== 'official' && w !== 'site');
-  const judged = rest.length > 0 && rest.every((w) => /^[a-z]{4,}$/.test(w));
+  const judged = rest.some((w) => /^[a-z]{4,}$/.test(w)) && rest.every((w) => /^([a-z]{4,}|(19|20)\d\d)$/.test(w));
   const pages = new Map(); // SearXNG lists a page once, with every engine that found it
   for (const r of results) for (const e of r.engines) pages.set(e, [...(pages.get(e) || []), r]);
   const misread = (rs) => rs.length >= 3 && rs.some((r) => saysWord(r, plain(first))) && !rs.some((r) => rest.some((w) => saysWord(r, w)));
