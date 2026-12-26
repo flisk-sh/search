@@ -9,7 +9,8 @@ export const NAMES = { en: 'English', nl: 'Nederlands', fr: 'Français', es: 'Es
 
 // "uk-UA,uk;q=0.9,en;q=0.5" -> 'uk'. zh-TW, zh-HK and the like all map to zh.
 export function pickLang(acceptLanguage, override = '', cookie = '') {
-  const remembered = /(?:^|;\s*)flisk_lang=([a-z]{2})/.exec(cookie || '')?.[1];
+  // An old cookie of this site alone and the shared one can both be there: the newer, shared one comes last.
+  const remembered = [...String(cookie || '').matchAll(/(?:^|;\s*)flisk_lang=([a-z]{2})/g)].pop()?.[1];
   for (const asked of [override, remembered]) {
     const o = String(asked || '').toLowerCase().slice(0, 2);
     if (LANGS.includes(o)) return o;

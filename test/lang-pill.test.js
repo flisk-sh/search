@@ -34,16 +34,18 @@ function runPillScript(html) {
     addEventListener: (type, fn) => { pillListeners[type] = fn; },
     querySelector: (sel) => (sel === 'summary' ? summary : null),
   };
+  const writes = [];
   const doc = {
+    set cookie(value) { writes.push(value); },
     querySelector: (sel) => (sel === 'details.lp' ? pill : null),
     addEventListener: (type, fn) => { docListeners[type] = fn; },
   };
-  new Function('document', 'location', script)(doc, { protocol: 'https:' });
+  new Function('document', 'location', script)(doc, { protocol: 'https:', hostname: 'search.flisk.si' });
   return {
     pill,
     summary,
     click: (target) => docListeners.click({ target }),
-    pick: (lang) => { pillListeners.click({ target: { closest: () => ({ getAttribute: () => lang }) } }); return doc.cookie; },
+    pick: (lang) => { pillListeners.click({ target: { closest: () => ({ getAttribute: () => lang }) } }); return writes; },
     key: (k) => pillListeners.keydown({ key: k }),
     inside,
   };
@@ -133,9 +135,9 @@ describe('language pill', () => {
     expect(page.pill.open).toBe(false);
   });
 
-  test('a language picked in the pill is remembered in the flisk_lang cookie', async () => {
+  test('a language picked in the pill is remembered for every flisk.si site, and the older cookie of this site goes', async () => {
     const page = runPillScript(await (await get('/')).text());
-    expect(page.pick('nl')).toBe('flisk_lang=nl; Path=/; Max-Age=31536000; SameSite=Lax; Secure');
+    expect(page.pick('nl')).toEqual(['flisk_lang=; Path=/; Max-Age=0', 'flisk_lang=nl; Path=/; Max-Age=31536000; SameSite=Lax; Domain=.flisk.si; Secure']);
   });
 
   test('the header bar is laid out to hold the pill at phone and desktop widths', async () => {
