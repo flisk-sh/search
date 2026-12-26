@@ -27,6 +27,7 @@ describe('language detection', () => {
     expect(pickLang('de', '', 'a=1; flisk_lang=nl')).toBe('nl');
     expect(pickLang('de', 'uk', 'flisk_lang=nl')).toBe('uk');
     expect(pickLang('de', '', 'flisk_lang=xx')).toBe('de');
+    expect(pickLang('de', '', 'flisk_lang=nl; b=2; flisk_lang=uk')).toBe('uk'); // this site's old cookie, then the shared one
     expect(pickLang('de', '', 'not_flisk_lang=nl')).toBe('de');
   });
   test('every language translates every phrase the English page uses', () => {
