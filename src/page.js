@@ -2,6 +2,7 @@
 // maps.flisk.si embeds (/embed). Server-rendered HTML, no framework, no build step.
 import { SEARCH_LINK } from './opensearch.js';
 import { translator, LANGS, NAMES } from './i18n.js';
+import { topicOf } from './topics.js';
 
 // The translated pages set this rendering state at the start of each synchronous render.
 let t = translator('en');
@@ -109,7 +110,8 @@ const ANALYTICS = '<script defer data-domain="search.flisk.si" src="https://flis
 
 // The results page holds the query in its URL. Send only the origin as the referrer from here, so a click or a link to another page never carries the query to that site or to analytics.
 const REFERRER_ORIGIN = '<meta name="referrer" content="origin">';
-const shell = (lang, title, body, { bar = true, extraHead = '' } = {}) => `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="description" content="search.flisk.si: search the web and the map in one box. Free, no sign-in, no tracking ads."><link rel="icon" type="image/svg+xml" href="/icon.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="icon" type="image/png" sizes="16x16" href="/icon-16.png">${bar ? SEARCH_LINK : ''}${FONTS}<style>${CSS}${bar ? OV_CSS : ''}</style>${ANALYTICS}${extraHead}</head><body>${bar ? BAR : ''}${body}</body></html>`;
+// `topic`: one word of the list in topics.js. The tracker sends it when the page closes, and never with Do Not Track.
+const shell = (lang, title, body, { bar = true, extraHead = '', topic = '' } = {}) => `<!doctype html><html lang="${lang}"${topic ? ` data-flisk-topic="${topic}"` : ''}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="description" content="search.flisk.si: search the web and the map in one box. Free, no sign-in, no tracking ads."><link rel="icon" type="image/svg+xml" href="/icon.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="icon" type="image/png" sizes="16x16" href="/icon-16.png">${bar ? SEARCH_LINK : ''}${FONTS}<style>${CSS}${bar ? OV_CSS : ''}</style>${ANALYTICS}${extraHead}</head><body>${bar ? BAR : ''}${body}</body></html>`;
 
 const searchBox = (q, chat, autofocus = false) => `<form class="box" action="/" method="get" role="search">${explicitLang ? `<input type="hidden" name="lang" value="${explicitLang}">` : ''}<input name="q" value="${esc(q)}" aria-label="${esc(t('Search'))}" placeholder="${esc(t('Search the web and the map'))}" autocomplete="off"${autofocus ? ' autofocus' : ''}><a class="ib adv" href="${esc(chatLink(chat, q))}" title="${esc(t('Advanced search with chat.flisk.si'))}" aria-label="${esc(t('Advanced search with chat.flisk.si'))}" data-adv>${ICON.sparkle(20)}</a><button class="ib go" type="submit" aria-label="${esc(t('Search'))}">${ICON.search(20)}</button></form>`;
 // The advanced-search link follows what is typed, so it always asks chat the current words.
@@ -304,7 +306,7 @@ export function resultsPage({ q, tab, web, webError = null, places, more = {}, s
     main = `<main class="res${places.length ? '' : ' one'}"><div>${full.length || places.length ? overviewBox(q, chat, maps) : ''}<p class="meta">${t.count('web', shown.length)}${places.length ? `, ${t.count('place', places.length)}` : ''}</p>${retry}${moreSections({ images: more.images }, q)}${webList}${moreSections({ videos: more.videos, library: more.library, games: more.games }, q)}</div>${places.length ? `<aside>${placesCard({ q, places, maps, tile })}${askCard(chat, q)}</aside>` : ''}</main>`;
     if (!places.length) main = main.replace('</div></main>', `${askCard(chat, q)}</div></main>`);
   }
-  return shell(t.lang, `${q} - search.flisk.si`, `<header class="top"><a class="logo" href="/" aria-label="search.flisk">${ICON.search(24)}<b>search<span>.</span>flisk</b></a>${searchBox(q, chat)}${langPill((l) => `/?q=${encodeURIComponent(q)}${tabKey === 'all' ? '' : `&tab=${tabKey}`}&lang=${l}`)}</header>${tabs}${heading}${main}${ADV_SCRIPT(chat)}`, { extraHead: REFERRER_ORIGIN });
+  return shell(t.lang, `${q} - search.flisk.si`, `<header class="top"><a class="logo" href="/" aria-label="search.flisk">${ICON.search(24)}<b>search<span>.</span>flisk</b></a>${searchBox(q, chat)}${langPill((l) => `/?q=${encodeURIComponent(q)}${tabKey === 'all' ? '' : `&tab=${tabKey}`}&lang=${l}`)}</header>${tabs}${heading}${main}${ADV_SCRIPT(chat)}`, { extraHead: REFERRER_ORIGIN, topic: topicOf(q) });
 }
 
 // ---- /embed: the mini search bar inside maps.flisk.si ----
