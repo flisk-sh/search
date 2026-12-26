@@ -136,12 +136,14 @@ const LANG_SHORT = { en: 'EN', fr: 'FR', es: 'ES', de: 'DE', uk: 'UK', zh: 'ф╕нц
 const CHECK = '<svg class="ck" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
 const langPill = (hrefFor) => `<details class="lp"><summary aria-label="Language">${ICON.globe(15)}<span>${LANG_SHORT[t.lang]}</span></summary><ul class="lp-menu">${LANGS.map((l) => `<li><a href="${esc(hrefFor(l))}" hreflang="${l}" lang="${l}"${l === t.lang ? ' aria-current="true"' : ''}>${l === t.lang ? CHECK : '<span class="ck" aria-hidden="true"></span>'}${NAMES[l]}</a></li>`).join('')}</ul></details><script>(()=>{const d=document.querySelector('details.lp');if(!d)return;document.addEventListener('click',e=>{if(d.open&&!d.contains(e.target))d.open=false});d.addEventListener('keydown',e=>{if(e.key==='Escape'&&d.open){d.open=false;d.querySelector('summary').focus()}})})()</script>`;
 
-export const homePage = ({ chat, maps, lang = 'en', explicit = false }) => {
+export const homePage = ({ chat, maps, self = '', lang = 'en', explicit = false }) => {
   setLang(lang, explicit);
   return shell(
     t.lang,
     t('search.flisk.si: the web and the map in one box'),
     `<header class="top home-top">${langPill((l) => (l === 'en' ? '/' : `/?lang=${l}`))}</header><div class="home"><a class="logo" href="/">${ICON.search(40)}<b>search<span>.</span>flisk</b></a>${searchBox('', chat, true)}<div class="chips"><a class="chip" href="${esc(maps)}/">${ICON.map(16)}${t('Maps')}</a><a class="chip" href="${esc(chatLink(chat, ''))}">${ICON.sparkle(16)}${t('Advanced search')}</a><a class="chip" href="/?q=coffee+near+Ljubljana">${ICON.pin(16)}coffee near Ljubljana</a><button type="button" class="chip def" id="setdef">${ICON.search(16)}${t('Set as default search')}</button></div></div>${defaultDialog()}${ADV_SCRIPT(chat)}`,
+    // The page at "/" follows the visitor's language; each language has one address for search engines.
+    { extraHead: self && `<link rel="canonical" href="${esc(`${self}/${t.lang === 'en' ? '' : `?lang=${t.lang}`}`)}">` },
   );
 };
 
