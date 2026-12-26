@@ -5,7 +5,7 @@ const deps = { fetch: async () => new Response('no', { status: 503 }), cache: nu
 const env = { MAPS_ORIGIN: 'https://maps.flisk.si', CHAT_ORIGIN: 'https://chat.flisk.si' };
 const get = (path, headers = {}) => handle(new Request(`https://search.flisk.si${path}`, { headers }), env, deps);
 
-const ORDER = ['en', 'fr', 'es', 'de', 'uk', 'zh', 'ja', 'ko'];
+const ORDER = ['en', 'nl', 'fr', 'es', 'de', 'uk', 'zh', 'ja', 'ko'];
 
 // The <details class="lp"> pill: its rows as {href, lang, current}.
 function pillRows(html) {
@@ -38,11 +38,12 @@ function runPillScript(html) {
     querySelector: (sel) => (sel === 'details.lp' ? pill : null),
     addEventListener: (type, fn) => { docListeners[type] = fn; },
   };
-  new Function('document', script)(doc);
+  new Function('document', 'location', script)(doc, { protocol: 'https:' });
   return {
     pill,
     summary,
     click: (target) => docListeners.click({ target }),
+    pick: (lang) => { pillListeners.click({ target: { closest: () => ({ getAttribute: () => lang }) } }); return doc.cookie; },
     key: (k) => pillListeners.keydown({ key: k }),
     inside,
   };
@@ -73,14 +74,14 @@ describe('language pill', () => {
     expect(h.match(/<details class="lp"/g)).toHaveLength(1);
   });
 
-  test('the home page has a header bar holding the pill, and English links to /', async () => {
+  test('the home page has a header bar holding the pill, and English is asked for by name', async () => {
     const h = await (await get('/?lang=ko')).text();
     const bar = headerOf(h);
     expect(bar).toContain('<details class="lp">');
     const rows = pillRows(h);
     expect(rows.map((r) => r.lang)).toEqual(ORDER);
     expect(rows.find((r) => r.lang === 'ko').current).toBe(true);
-    expect(rows.find((r) => r.lang === 'en').href).toBe('/');
+    expect(rows.find((r) => r.lang === 'en').href).toBe('/?lang=en'); // "/" follows the browser, so it would answer a German browser in German again
     expect(rows.find((r) => r.lang === 'fr').href).toBe('/?lang=fr');
     expect(h).toMatch(/<summary aria-label="Language">[\s\S]*?<span>한국어<\/span><\/summary>/);
   });
@@ -130,6 +131,11 @@ describe('language pill', () => {
     expect(page.pill.open).toBe(true);
     page.click({});
     expect(page.pill.open).toBe(false);
+  });
+
+  test('a language picked in the pill is remembered in the flisk_lang cookie', async () => {
+    const page = runPillScript(await (await get('/')).text());
+    expect(page.pick('nl')).toBe('flisk_lang=nl; Path=/; Max-Age=31536000; SameSite=Lax; Secure');
   });
 
   test('the header bar is laid out to hold the pill at phone and desktop widths', async () => {

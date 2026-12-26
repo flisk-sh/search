@@ -24,5 +24,5 @@ const standIn = {
 };
 
 const env = { PUBLIC_ORIGIN: `http://localhost:${port}`, MAPS_ORIGIN: process.env.MAPS_ORIGIN || 'http://localhost:8797', CHAT_ORIGIN: 'https://chat.flisk.si', AI: standIn, SEARXNG_URL: process.env.SEARXNG_URL, SEARXNG_TOKEN: process.env.SEARXNG_TOKEN };
-Bun.serve({ port, idleTimeout: 60, fetch: (req) => handle(req, env, { cache: null }) });
+Bun.serve({ port, idleTimeout: 60, fetch: (req) => handle(Object.assign(req, { cf: { country: process.env.COUNTRY } }), env, { cache: null }) }); // COUNTRY=NL: where Cloudflare would say the visitor is
 console.log(`search on http://localhost:${port} (AI overview: local stand-in)`);

@@ -23,11 +23,17 @@ describe('language detection', () => {
     expect(pickLang('de', 'ja')).toBe('ja');
     expect(pickLang('de', 'xx')).toBe('de');
   });
+  test('a remembered choice wins over the browser, and ?lang= over both', () => {
+    expect(pickLang('de', '', 'a=1; flisk_lang=nl')).toBe('nl');
+    expect(pickLang('de', 'uk', 'flisk_lang=nl')).toBe('uk');
+    expect(pickLang('de', '', 'flisk_lang=xx')).toBe('de');
+    expect(pickLang('de', '', 'not_flisk_lang=nl')).toBe('de');
+  });
   test('every language translates every phrase the English page uses', () => {
     const en = translator('en');
     for (const l of LANGS.filter((x) => x !== 'en')) {
       const t = translator(l);
-      for (const k of ['Search', 'Set as default search', 'Show more', 'Searching the web', 'Reading {n} sources', 'Places are slow to load. {link}, it is usually quick the second time.', 'No places found for “{q}”.', 'Result types', 'Results for “{q}”']) {
+      for (const k of ['Search', 'Set as default search', 'Show more', 'Searching the web', 'Reading {n} sources', 'Places are slow to load. {link}, it is usually quick the second time.', 'No places found for “{q}”.', 'Result types', 'Results for “{q}”', 'Library', 'Nothing found', 'Search maps.flisk.si', 'Clear']) {
         expect(t(k, { q: 'x', n: 2, link: 'L' })).not.toBe(en(k, { q: 'x', n: 2, link: 'L' }));
       }
     }
@@ -35,7 +41,7 @@ describe('language detection', () => {
 });
 
 describe('pages in the visitor language', () => {
-  const home = { fr: 'Rechercher sur le web et la carte', es: 'Busca en la web y en el mapa', de: 'Im Web und auf der Karte suchen', uk: 'Шукайте в інтернеті й на карті', zh: '搜索网页和地图', ja: 'ウェブと地図を検索', ko: '웹과 지도 검색' };
+  const home = { nl: 'Zoek op het web en op de kaart', fr: 'Rechercher sur le web et la carte', es: 'Busca en la web y en el mapa', de: 'Im Web und auf der Karte suchen', uk: 'Шукайте в інтернеті й на карті', zh: '搜索网页和地图', ja: 'ウェブと地図を検索', ko: '웹과 지도 검색' };
   for (const [l, placeholder] of Object.entries(home)) {
     test(`the home page speaks ${l} from Accept-Language`, async () => {
       const r = await get('/', { 'accept-language': `${l};q=1, en;q=0.2` });
@@ -59,6 +65,32 @@ describe('pages in the visitor language', () => {
   });
   test('the home page lists every language', async () => {
     const h = await (await get('/')).text();
-    for (const n of ['Français', 'Español', 'Deutsch', 'Українська', '中文', '日本語', '한국어']) expect(h).toContain(n);
+    for (const n of ['Nederlands', 'Français', 'Español', 'Deutsch', 'Українська', '中文', '日本語', '한국어']) expect(h).toContain(n);
+  });
+});
+
+describe('the visitor and the country', () => {
+  const home = async (country, headers = {}, path = '/') => {
+    const r = await handle(Object.assign(new Request(`https://search.flisk.si${path}`, { headers }), { cf: { country } }), env, deps);
+    return { r, html: await r.text() };
+  };
+  test('the example search names the main city of their country, and an unknown country gets no example', async () => {
+    expect((await home('NL')).html).toContain('coffee near Amsterdam');
+    expect((await home('US')).html).toContain('coffee near New York');
+    expect((await home('SI')).html).toContain('coffee near Ljubljana');
+    for (const cc of [undefined, 'T1']) expect((await home(cc)).html).not.toContain('coffee near');
+  });
+  test('the country never decides the language', async () => {
+    expect((await home('DE')).html).toContain('<html lang="en">');
+  });
+  test('the page is private to the browser, and names the address of every language', async () => {
+    const { r, html } = await home('NL', { 'accept-language': 'nl' });
+    expect(r.headers.get('cache-control')).toBe('private, max-age=300');
+    expect(r.headers.get('vary')).toBe('Accept-Language, Cookie');
+    for (const l of LANGS) expect(html).toContain(`hreflang="${l}" href="https://search.flisk.si/${l === 'en' ? '' : `?lang=${l}`}"`);
+    expect(html).toContain('hreflang="x-default" href="https://search.flisk.si/"');
+    const robots = await (await get('/robots.txt')).text();
+    expect(robots).toContain('Allow: /?lang=nl$');
+    expect(robots).toContain('Disallow: /*?');
   });
 });

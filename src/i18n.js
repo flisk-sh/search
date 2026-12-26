@@ -1,13 +1,17 @@
-// The language of search.flisk.si's pages: English, French, Spanish, German, Ukrainian, Chinese, Japanese, Korean.
-// Picked from ?lang=, else from the browser's Accept-Language header, else English. No cookie: a ?lang= link carries it.
+// The language of search.flisk.si's pages: English, Dutch, French, Spanish, German, Ukrainian, Chinese, Japanese, Korean.
+// Picked from ?lang=, else the choice remembered in the flisk_lang cookie (set when someone clicks a language in the pill), else
+// the browser's Accept-Language header, else English. Never from the country (docs/adr/0003).
 // Phrases are keyed by their English text, so a missing translation falls back to English instead of breaking the page.
-export const LANGS = ['en', 'fr', 'es', 'de', 'uk', 'zh', 'ja', 'ko'];
-export const NAMES = { en: 'English', fr: 'Français', es: 'Español', de: 'Deutsch', uk: 'Українська', zh: '中文', ja: '日本語', ko: '한국어' };
+export const LANGS = ['en', 'nl', 'fr', 'es', 'de', 'uk', 'zh', 'ja', 'ko'];
+export const NAMES = { en: 'English', nl: 'Nederlands', fr: 'Français', es: 'Español', de: 'Deutsch', uk: 'Українська', zh: '中文', ja: '日本語', ko: '한국어' };
 
 // "uk-UA,uk;q=0.9,en;q=0.5" -> 'uk'. zh-TW, zh-HK and the like all map to zh.
-export function pickLang(acceptLanguage, override = '') {
-  const o = String(override || '').toLowerCase().slice(0, 2);
-  if (LANGS.includes(o)) return o;
+export function pickLang(acceptLanguage, override = '', cookie = '') {
+  const remembered = /(?:^|;\s*)flisk_lang=([a-z]{2})/.exec(cookie || '')?.[1];
+  for (const asked of [override, remembered]) {
+    const o = String(asked || '').toLowerCase().slice(0, 2);
+    if (LANGS.includes(o)) return o;
+  }
   const prefs = String(acceptLanguage || '')
     .split(',')
     .map((part, i) => {
@@ -21,6 +25,54 @@ export function pickLang(acceptLanguage, override = '') {
 }
 
 const D = {
+  nl: {
+    'Browsers do not let a website change this, so the last two clicks are yours.': 'Browsers laten een website dit niet wijzigen, dus de laatste twee klikken zijn aan jou.',
+    'Link copied. Press {keys}, paste it, press Enter.': 'Link gekopieerd. Druk op {keys}, plak hem en druk op Enter.',
+    'The list is already filtered to <b>Flisk Search</b>. Click the ⋮ menu → <b>Make default</b>.': 'De lijst is al gefilterd op <b>Flisk Search</b>. Klik op het menu ⋮ → <b>Als standaard instellen</b>.',
+    'Copy link again': 'Link opnieuw kopiëren',
+    'Firefox: click the address bar, choose “Add Flisk Search”, then open <b>Settings → Search</b> and pick it as the default search engine.': 'Firefox: klik op de adresbalk, kies ‘Flisk Search toevoegen’, open daarna <b>Instellingen → Zoeken</b> en kies het als standaardzoekmachine.',
+    'Safari cannot add a custom search engine. Open this page in Chrome, Edge, Firefox or Dia.': 'Safari kan geen eigen zoekmachine toevoegen. Open deze pagina in Chrome, Edge, Firefox of Dia.',
+    'Not in the list? Add it by hand': 'Niet in de lijst? Voeg hem met de hand toe',
+    'Places are slow to load. {link}, it is usually quick the second time.': 'Plaatsen laden langzaam. {link}, de tweede keer gaat het meestal snel.',
+    'Try again': 'Probeer het opnieuw',
+    'No web results for “{q}”.': 'Geen webresultaten voor ‘{q}’.',
+    'Showing results for “{q}”.': 'Resultaten voor ‘{q}’ worden getoond.',
+    'Result types': 'Soorten resultaten',
+    'Results for “{q}”': 'Resultaten voor ‘{q}’',
+    'Try other words, or ask {link}.': 'Probeer andere woorden, of gebruik {link}.',
+    'Pages that match only “{w}” are left out. {link}': 'Pagina’s die alleen met ‘{w}’ overeenkomen, zijn weggelaten. {link}',
+    'Show them': 'Toon ze',
+    'These pages match only “{w}”, not the whole search.': 'Deze pagina’s komen alleen overeen met ‘{w}’, niet met de hele zoekopdracht.',
+    'No places found for “{q}”.': 'Geen plaatsen gevonden voor ‘{q}’.',
+    'search.flisk.si: the web and the map in one box': 'search.flisk.si: het web en de kaart in één zoekvak',
+    'Search': 'Zoeken',
+    'Search the web and the map': 'Zoek op het web en op de kaart',
+    'Advanced search with chat.flisk.si': 'Uitgebreid zoeken met chat.flisk.si',
+    'Maps': 'Kaarten',
+    'Advanced search': 'Uitgebreid zoeken',
+    'Advanced': 'Uitgebreid',
+    'Set as default search': 'Als standaard instellen',
+    'Make Flisk Search your default': 'Maak van Flisk Search je standaardzoekmachine',
+    'Copy URL': 'URL kopiëren',
+    'Copied': 'Gekopieerd',
+    'Done': 'Klaar',
+    'All': 'Alles',
+    'Places': 'Plaatsen',
+    'Web': 'Web',
+    'Ask chat.flisk.si: it searches, reads the sources and answers “{q}” with citations.': 'Vraag het chat.flisk.si: die zoekt, leest de bronnen en beantwoordt ‘{q}’ met bronvermelding.',
+    'See all on maps.flisk.si': 'Alles bekijken op maps.flisk.si',
+    'Open {name} on the map': '{name} openen op de kaart',
+    'via': 'via',
+    'AI overview': 'AI-overzicht',
+    'Thinking…': 'Denkt na…',
+    'Show more': 'Meer tonen',
+    'AI can make mistakes. Check the sources.': 'AI kan fouten maken. Controleer de bronnen.',
+    'Ask a follow-up on chat.flisk.si': 'Stel een vervolgvraag op chat.flisk.si',
+    'Searching the web': 'Zoekt op het web',
+    'Reading {n} sources': 'Leest {n} bronnen',
+    'Reading 1 source': 'Leest 1 bron',
+    'Writing the overview': 'Schrijft het overzicht',
+  },
   fr: {
     'Browsers do not let a website change this, so the last two clicks are yours.': 'Les navigateurs ne laissent pas un site changer cela : les deux derniers clics sont pour vous.',
     'Link copied. Press {keys}, paste it, press Enter.': 'Lien copié. Appuyez sur {keys}, collez-le, puis Entrée.',
@@ -359,9 +411,30 @@ const D = {
   },
 };
 
+// Phrases added later, one row each in the order of LANGS after English: the mini search bar on the map, and the newer tabs.
+const ROWS = {
+  'Images': ['Afbeeldingen', 'Images', 'Imágenes', 'Bilder', 'Зображення', '图片', '画像', '이미지'],
+  'Library': ['Bibliotheek', 'Bibliothèque', 'Biblioteca', 'Bibliothek', 'Бібліотека', '图书馆', 'ライブラリ', '라이브러리'],
+  'Videos': ['Video’s', 'Vidéos', 'Vídeos', 'Videos', 'Відео', '视频', '動画', '동영상'],
+  'Games': ['Games', 'Jeux', 'Juegos', 'Spiele', 'Ігри', '游戏', 'ゲーム', '게임'],
+  'All results': ['Alle resultaten', 'Tous les résultats', 'Todos los resultados', 'Alle Ergebnisse', 'Усі результати', '所有结果', 'すべての結果', '모든 결과'],
+  'Clear': ['Wissen', 'Effacer', 'Borrar', 'Löschen', 'Очистити', '清除', '消去', '지우기'],
+  'Search Maps': ['Zoeken op de kaart', 'Rechercher sur la carte', 'Buscar en el mapa', 'Auf der Karte suchen', 'Пошук на карті', '在地图上搜索', '地図を検索', '지도에서 검색'],
+  'Search maps.flisk.si': ['Zoeken op maps.flisk.si', 'Rechercher sur maps.flisk.si', 'Buscar en maps.flisk.si', 'maps.flisk.si durchsuchen', 'Пошук на maps.flisk.si', '搜索 maps.flisk.si', 'maps.flisk.si を検索', 'maps.flisk.si 검색'],
+  'Press Enter to search the web too': ['Druk op Enter om ook op het web te zoeken', 'Appuyez sur Entrée pour chercher aussi sur le web', 'Pulsa Intro para buscar también en la web', 'Enter drücken, um auch im Web zu suchen', 'Натисніть Enter, щоб шукати й в інтернеті', '按 Enter 键同时搜索网页', 'Enter でウェブも検索', 'Enter를 누르면 웹도 검색합니다'],
+  'Searching…': ['Zoeken…', 'Recherche…', 'Buscando…', 'Suche läuft…', 'Шукаю…', '正在搜索…', '検索中…', '검색 중…'],
+  'Search is down, try again': ['Zoeken werkt nu niet, probeer het opnieuw', 'La recherche est indisponible, réessayez', 'La búsqueda no funciona, inténtalo de nuevo', 'Die Suche ist gestört, bitte erneut versuchen', 'Пошук не працює, спробуйте ще раз', '搜索暂时不可用，请重试', '検索が停止しています。もう一度お試しください', '검색을 사용할 수 없습니다. 다시 시도하세요'],
+  'Nothing found': ['Niets gevonden', 'Aucun résultat', 'No se encontró nada', 'Nichts gefunden', 'Нічого не знайдено', '未找到结果', '見つかりませんでした', '결과 없음'],
+  'Search failed, try again': ['Zoeken mislukt, probeer het opnieuw', 'La recherche a échoué, réessayez', 'La búsqueda falló, inténtalo de nuevo', 'Suche fehlgeschlagen, bitte erneut versuchen', 'Пошук не вдався, спробуйте ще раз', '搜索失败，请重试', '検索に失敗しました。もう一度お試しください', '검색에 실패했습니다. 다시 시도하세요'],
+};
+LANGS.slice(1).forEach((lang, i) => {
+  for (const [en, row] of Object.entries(ROWS)) D[lang][en] = row[i];
+});
+
 // "7 web results" in each language. Slavic plurals are avoided with a label and a colon.
 const COUNTS = {
   en: { web: (n) => `${n} web result${n === 1 ? '' : 's'}`, place: (n) => `${n} place${n === 1 ? '' : 's'}`, result: (n) => `${n} result${n === 1 ? '' : 's'}` },
+  nl: { web: (n) => `${n} webresulta${n === 1 ? 'at' : 'ten'}`, place: (n) => `${n} plaats${n === 1 ? '' : 'en'}`, result: (n) => `${n} resulta${n === 1 ? 'at' : 'ten'}` },
   fr: { web: (n) => `${n} résultat${n > 1 ? 's' : ''} web`, place: (n) => `${n} lieu${n > 1 ? 'x' : ''}`, result: (n) => `${n} résultat${n > 1 ? 's' : ''}` },
   es: { web: (n) => `${n} resultado${n === 1 ? '' : 's'} web`, place: (n) => `${n} lugar${n === 1 ? '' : 'es'}`, result: (n) => `${n} resultado${n === 1 ? '' : 's'}` },
   de: { web: (n) => `${n} Webergebnis${n === 1 ? '' : 'se'}`, place: (n) => `${n} Ort${n === 1 ? '' : 'e'}`, result: (n) => `${n} Ergebnis${n === 1 ? '' : 'se'}` },
