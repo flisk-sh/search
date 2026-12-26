@@ -1,7 +1,7 @@
 // The pages of search.flisk.si: the home page, the results page (web + places) and the mini search bar that
 // maps.flisk.si embeds (/embed). Server-rendered HTML, no framework, no build step.
 import { SEARCH_LINK } from './opensearch.js';
-import { translator, LANGS, NAMES } from './i18n.js';
+import { translator, homePath, LANGS, NAMES } from './i18n.js';
 import { topicOf } from './topics.js';
 
 // The translated pages set this rendering state at the start of each synchronous render.
@@ -111,7 +111,7 @@ const ANALYTICS = '<script defer data-domain="search.flisk.si" src="https://flis
 // The results page holds the query in its URL. Send only the origin as the referrer from here, so a click or a link to another page never carries the query to that site or to analytics.
 const REFERRER_ORIGIN = '<meta name="referrer" content="origin">';
 // `topic`: one word of the list in topics.js. The tracker sends it when the page closes, and never with Do Not Track.
-const shell = (lang, title, body, { bar = true, extraHead = '', topic = '' } = {}) => `<!doctype html><html lang="${lang}"${topic ? ` data-flisk-topic="${topic}"` : ''}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="description" content="search.flisk.si: search the web and the map in one box. Free, no sign-in, no tracking ads."><link rel="icon" type="image/svg+xml" href="/icon.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="icon" type="image/png" sizes="16x16" href="/icon-16.png">${bar ? SEARCH_LINK : ''}${FONTS}<style>${CSS}${bar ? OV_CSS : ''}</style>${ANALYTICS}${extraHead}</head><body>${bar ? BAR : ''}${body}</body></html>`;
+const shell = (lang, title, body, { bar = true, extraHead = '', topic = '' } = {}) => `<!doctype html><html lang="${lang}"${topic ? ` data-flisk-topic="${topic}"` : ''}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="description" content="${esc(t('search.flisk.si: search the web and the map in one box. Free, no sign-in, no tracking ads.'))}"><link rel="icon" type="image/svg+xml" href="/icon.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="icon" type="image/png" sizes="16x16" href="/icon-16.png">${bar ? SEARCH_LINK : ''}${FONTS}<style>${CSS}${bar ? OV_CSS : ''}</style>${ANALYTICS}${extraHead}</head><body>${bar ? BAR : ''}${body}</body></html>`;
 
 const searchBox = (q, chat, autofocus = false) => `<form class="box" action="/" method="get" role="search">${explicitLang ? `<input type="hidden" name="lang" value="${explicitLang}">` : ''}<input name="q" value="${esc(q)}" aria-label="${esc(t('Search'))}" placeholder="${esc(t('Search the web and the map'))}" autocomplete="off"${autofocus ? ' autofocus' : ''}><a class="ib adv" href="${esc(chatLink(chat, q))}" title="${esc(t('Advanced search with chat.flisk.si'))}" aria-label="${esc(t('Advanced search with chat.flisk.si'))}" data-adv>${ICON.sparkle(20)}</a><button class="ib go" type="submit" aria-label="${esc(t('Search'))}">${ICON.search(20)}</button></form>`;
 // The advanced-search link follows what is typed, so it always asks chat the current words.
@@ -144,9 +144,9 @@ export const homePage = ({ chat, maps, self = '', lang = 'en', explicit = false,
   return shell(
     t.lang,
     t('search.flisk.si: the web and the map in one box'),
-    `<header class="top home-top">${langPill((l) => `/?lang=${l}`)}</header><div class="home"><a class="logo" href="/">${ICON.search(40)}<b>search<span>.</span>flisk</b></a>${searchBox('', chat, true)}<div class="chips"><a class="chip" href="${esc(maps)}/">${ICON.map(16)}${t('Maps')}</a><a class="chip" href="${esc(chatLink(chat, ''))}">${ICON.sparkle(16)}${t('Advanced search')}</a>${city ? `<a class="chip" href="${esc(`/?q=${encodeURIComponent(`coffee near ${city}`)}${langQ()}`)}">${ICON.pin(16)}coffee near ${esc(city)}</a>` : ''}<button type="button" class="chip def" id="setdef">${ICON.search(16)}${t('Set as default search')}</button></div></div>${defaultDialog()}${ADV_SCRIPT(chat)}`,
+    `<header class="top home-top">${langPill((l) => (l === 'en' ? '/?lang=en' : homePath(l)))}</header><div class="home"><a class="logo" href="/">${ICON.search(40)}<b>search<span>.</span>flisk</b></a>${searchBox('', chat, true)}<div class="chips"><a class="chip" href="${esc(maps)}/">${ICON.map(16)}${t('Maps')}</a><a class="chip" href="${esc(chatLink(chat, ''))}">${ICON.sparkle(16)}${t('Advanced search')}</a>${city ? `<a class="chip" href="${esc(`/?q=${encodeURIComponent(`coffee near ${city}`)}${langQ()}`)}">${ICON.pin(16)}coffee near ${esc(city)}</a>` : ''}<button type="button" class="chip def" id="setdef">${ICON.search(16)}${t('Set as default search')}</button></div></div>${defaultDialog()}${ADV_SCRIPT(chat)}`,
     // The page at "/" follows the visitor's language; each language has one address for search engines.
-    { extraHead: self && `<link rel="canonical" href="${esc(`${self}/${t.lang === 'en' ? '' : `?lang=${t.lang}`}`)}">${LANGS.map((l) => `<link rel="alternate" hreflang="${l}" href="${esc(self)}/${l === 'en' ? '' : `?lang=${l}`}">`).join('')}<link rel="alternate" hreflang="x-default" href="${esc(self)}/">` },
+    { extraHead: self && `<link rel="canonical" href="${esc(self + homePath(t.lang))}">${LANGS.map((l) => `<link rel="alternate" hreflang="${l}" href="${esc(self + homePath(l))}">`).join('')}<link rel="alternate" hreflang="x-default" href="${esc(self)}/">` },
   );
 };
 
@@ -289,7 +289,7 @@ export function resultsPage({ q, tab, web, webError = null, places, more = {}, s
   const webList = web.length
     ? note + full.map(webResult).join('') + line + (hide ? '' : web.filter((r) => r.matchesOnly).map(webResult).join(''))
     : webError === 'upstream_unavailable'
-      ? `<p class="empty"><b>Search sources are not answering right now.</b> <a href="/?q=${encodeURIComponent(q)}${tabKey === 'all' ? '' : `&tab=${tabKey}`}${langQ()}">${esc(t('Try again'))}</a> — the query itself is fine.</p>`
+      ? `<p class="empty">${t('<b>Search sources are not answering right now.</b> {link} — the query itself is fine.', { link: `<a href="/?q=${encodeURIComponent(q)}${tabKey === 'all' ? '' : `&tab=${tabKey}`}${langQ()}">${esc(t('Try again'))}</a>` })}</p>`
       : `<p class="empty"><b>${esc(t('No web results for “{q}”.', { q }))}</b> ${t('Try other words, or ask {link}.', { link: `<a href="${esc(chatLink(chat, q))}">${esc(t('Advanced search'))}</a>` })}</p>`;
   let main;
   if (tabKey === 'places') {

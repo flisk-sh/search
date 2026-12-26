@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { handle } from '../src/index.js';
-import { pickLang, translator, LANGS } from '../src/i18n.js';
+import { homePath, pickLang, translator, LANGS } from '../src/i18n.js';
 
 const deps = { fetch: async () => new Response('no', { status: 503 }), cache: null };
 const env = { MAPS_ORIGIN: 'https://maps.flisk.si', CHAT_ORIGIN: 'https://chat.flisk.si' };
@@ -87,7 +87,7 @@ describe('the visitor and the country', () => {
     const { r, html } = await home('NL', { 'accept-language': 'nl' });
     expect(r.headers.get('cache-control')).toBe('private, max-age=300');
     expect(r.headers.get('vary')).toBe('Accept-Language, Cookie');
-    for (const l of LANGS) expect(html).toContain(`hreflang="${l}" href="https://search.flisk.si/${l === 'en' ? '' : `?lang=${l}`}"`);
+    for (const l of LANGS) expect(html).toContain(`hreflang="${l}" href="https://search.flisk.si${homePath(l)}"`);
     expect(html).toContain('hreflang="x-default" href="https://search.flisk.si/"');
     const robots = await (await get('/robots.txt')).text();
     expect(robots).toContain('Allow: /?lang=nl$');
