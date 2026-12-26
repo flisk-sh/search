@@ -121,7 +121,7 @@ export async function handle(request, env = {}, deps = {}) {
       return html(resultsPage({ q, tab: url.searchParams.get('tab') || 'all', web, webError, places, more, slow, shownFor, tile, lang, explicit, ...o }));
     }
     case '/embed':
-      return html(embedPage({ q, ...o, lang: pickLang('', url.searchParams.get('lang')) }), { framedBy: o.maps, cacheSeconds: q ? 0 : 300 });
+      return html(embedPage({ q, ...o, lang: url.searchParams.get('lang') ? pickLang('', url.searchParams.get('lang')) : '' }), { framedBy: o.maps, cacheSeconds: q ? 0 : 300 });
     case '/api/search':
       if (!q) return json({ error: 'add ?q=' }, 400);
       {

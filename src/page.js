@@ -324,9 +324,9 @@ html,body{background:transparent}body{padding:0;font-size:14px}
 .msg{padding:12px 16px;color:#5f6368}
 `;
 
-export function embedPage({ q = '', chat, maps, self, lang = 'en' }) {
-  setLang(lang, false); // the map says which language it speaks (?lang=)
-  const cfg = { chat, maps, self, q, lang: t.lang };
+export function embedPage({ q = '', chat, maps, self, lang = '' }) {
+  setLang(lang || 'en', false); // the map says which language it speaks (?lang=)
+  const cfg = { chat, maps, self, q, lang }; // a link to the results keeps that language, English too: the map's cookie is not ours to read
   const words = Object.fromEntries(['Places', 'Web', 'All results', 'Advanced search', 'Press Enter to search the web too', 'Searching…', 'Search is down, try again', 'Nothing found', 'Search failed, try again'].map((k) => [k, t(k)]));
   const script = `<script>(()=>{const C=${jsonScript(cfg)},W=${jsonScript(words)};const $=s=>document.querySelector(s);const inp=$('input'),drop=$('.drop'),adv=$('[data-adv]'),clr=$('[data-clear]');
 const framed=window.parent!==window;let center=null,items=[],sel=-1,timer=0,seq=0;
@@ -343,7 +343,7 @@ function render(places,web,q,note){items=[];sel=-1;let h='';
 if(places.length){h+='<div class="hd">'+esc(W.Places)+'</div>';places.forEach(p=>{items.push({kind:'place',p});h+='<button class="it" data-i="'+(items.length-1)+'"><span class="i p">'+pin+'</span><span><b>'+esc(p.name)+'</b><small>'+esc([p.kind,p.address].filter(Boolean).join(' · '))+'</small></span></button>'})}
 if(web.length){h+='<div class="hd">'+esc(W.Web)+'</div>';web.forEach(r=>{items.push({kind:'web',r});h+='<a class="it" target="_blank" rel="noopener" href="'+esc(r.url)+'" data-i="'+(items.length-1)+'"><img alt="" src="'+esc(fav(r.url))+'"><span><b>'+esc(r.title)+'</b><small>'+esc(r.url)+'</small></span></a>'})}
 if(note)h+='<div class="msg">'+esc(note)+'</div>';
-if(q)h+='<div class="ft"><a target="_blank" rel="noopener" href="'+esc(C.self+'/?q='+encodeURIComponent(q)+(C.lang==='en'?'':'&lang='+C.lang))+'">'+srch+esc(W['All results'])+'</a><a class="adv" target="_blank" rel="noopener" href="'+esc(chatLink(q))+'">'+spark+esc(W['Advanced search'])+'</a></div>';
+if(q)h+='<div class="ft"><a target="_blank" rel="noopener" href="'+esc(C.self+'/?q='+encodeURIComponent(q)+(C.lang?'&lang='+C.lang:''))+'">'+srch+esc(W['All results'])+'</a><a class="adv" target="_blank" rel="noopener" href="'+esc(chatLink(q))+'">'+spark+esc(W['Advanced search'])+'</a></div>';
 drop.innerHTML=h;drop.classList.toggle('on',!!h)}
 const near=()=>center?'&lat='+center.lat+'&lon='+center.lon:'';
 async function suggest(){const q=inp.value.trim(),my=++seq;if(!q){render([],[],'');return}

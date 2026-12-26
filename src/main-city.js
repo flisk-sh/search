@@ -8,7 +8,6 @@ export const MAIN_CITY = {
   AL: "Tirana",
   AM: "Yerevan",
   AO: "Luanda",
-  AQ: "McMurdo Station",
   AR: "Buenos Aires",
   AS: "Pago Pago",
   AT: "Vienna",
