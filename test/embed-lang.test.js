@@ -19,6 +19,18 @@ test('the English embed keeps its language between translated pages', async () =
   const french = await get('/?lang=fr');
   expect(await french.text()).toContain('<html lang="fr">');
 
-  const queriedEmbed = await get('/embed?q=coffee&lang=de', { 'Accept-Language': 'fr' });
+  const queriedEmbed = await get('/embed?q=coffee', { 'Accept-Language': 'fr', cookie: 'flisk_lang=fr' });
   expect(await queriedEmbed.text()).toContain('<html lang="en">');
+});
+
+test('the embed speaks the language the map asks for, and its script is still valid', async () => {
+  const html = await (await get('/embed?q=coffee&lang=de', { 'Accept-Language': 'fr' })).text();
+  expect(html).toContain('<html lang="de">');
+  expect(html).toContain('placeholder="maps.flisk.si durchsuchen"');
+  expect(html).toContain('"Nothing found":"Nichts gefunden"');
+  expect(await (await get('/embed?lang=en')).text()).toContain('"lang":"en"');
+  for (const l of ['en', 'nl', 'fr', 'uk', 'ja']) {
+    const page = await (await get(`/embed?lang=${l}`)).text();
+    for (const [, script] of page.matchAll(/<script>([\s\S]*?)<\/script>/g)) expect(() => new Function(script)).not.toThrow();
+  }
 });

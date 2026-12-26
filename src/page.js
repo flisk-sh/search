@@ -131,19 +131,20 @@ document.getElementById('setdefurlcopy').onclick=e=>{copy(u.textContent);e.targe
 document.getElementById('setdefclose').onclick=()=>d.close()})()</script>`;
 };
 
-// The header pill: a globe and the current language's short label. Each row is the same page in that language.
-const LANG_SHORT = { en: 'EN', fr: 'FR', es: 'ES', de: 'DE', uk: 'UK', zh: '中文', ja: '日本語', ko: '한국어' };
+// The header pill: a globe and the current language's short label. Each row is the same page in that language. A click on a row
+// is remembered for a year in the flisk_lang cookie (the language code, nothing else), as on flisk.si and maps.flisk.si.
+const LANG_SHORT = { en: 'EN', nl: 'NL', fr: 'FR', es: 'ES', de: 'DE', uk: 'UK', zh: '中文', ja: '日本語', ko: '한국어' };
 const CHECK = '<svg class="ck" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
-const langPill = (hrefFor) => `<details class="lp"><summary aria-label="Language">${ICON.globe(15)}<span>${LANG_SHORT[t.lang]}</span></summary><ul class="lp-menu">${LANGS.map((l) => `<li><a href="${esc(hrefFor(l))}" hreflang="${l}" lang="${l}"${l === t.lang ? ' aria-current="true"' : ''}>${l === t.lang ? CHECK : '<span class="ck" aria-hidden="true"></span>'}${NAMES[l]}</a></li>`).join('')}</ul></details><script>(()=>{const d=document.querySelector('details.lp');if(!d)return;document.addEventListener('click',e=>{if(d.open&&!d.contains(e.target))d.open=false});d.addEventListener('keydown',e=>{if(e.key==='Escape'&&d.open){d.open=false;d.querySelector('summary').focus()}})})()</script>`;
+const langPill = (hrefFor) => `<details class="lp"><summary aria-label="Language">${ICON.globe(15)}<span>${LANG_SHORT[t.lang]}</span></summary><ul class="lp-menu">${LANGS.map((l) => `<li><a href="${esc(hrefFor(l))}" hreflang="${l}" lang="${l}"${l === t.lang ? ' aria-current="true"' : ''}>${l === t.lang ? CHECK : '<span class="ck" aria-hidden="true"></span>'}${NAMES[l]}</a></li>`).join('')}</ul></details><script>(()=>{const d=document.querySelector('details.lp');if(!d)return;document.addEventListener('click',e=>{if(d.open&&!d.contains(e.target))d.open=false});d.addEventListener('keydown',e=>{if(e.key==='Escape'&&d.open){d.open=false;d.querySelector('summary').focus()}});d.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[lang]');if(a)document.cookie='flisk_lang='+a.getAttribute('lang')+'; Path=/; Max-Age=31536000; SameSite=Lax'+(location.protocol==='https:'?'; Secure':'')})})()</script>`;
 
-export const homePage = ({ chat, maps, self = '', lang = 'en', explicit = false }) => {
+export const homePage = ({ chat, maps, self = '', lang = 'en', explicit = false, city = '' }) => {
   setLang(lang, explicit);
   return shell(
     t.lang,
     t('search.flisk.si: the web and the map in one box'),
-    `<header class="top home-top">${langPill((l) => (l === 'en' ? '/' : `/?lang=${l}`))}</header><div class="home"><a class="logo" href="/">${ICON.search(40)}<b>search<span>.</span>flisk</b></a>${searchBox('', chat, true)}<div class="chips"><a class="chip" href="${esc(maps)}/">${ICON.map(16)}${t('Maps')}</a><a class="chip" href="${esc(chatLink(chat, ''))}">${ICON.sparkle(16)}${t('Advanced search')}</a><a class="chip" href="/?q=coffee+near+Ljubljana">${ICON.pin(16)}coffee near Ljubljana</a><button type="button" class="chip def" id="setdef">${ICON.search(16)}${t('Set as default search')}</button></div></div>${defaultDialog()}${ADV_SCRIPT(chat)}`,
+    `<header class="top home-top">${langPill((l) => `/?lang=${l}`)}</header><div class="home"><a class="logo" href="/">${ICON.search(40)}<b>search<span>.</span>flisk</b></a>${searchBox('', chat, true)}<div class="chips"><a class="chip" href="${esc(maps)}/">${ICON.map(16)}${t('Maps')}</a><a class="chip" href="${esc(chatLink(chat, ''))}">${ICON.sparkle(16)}${t('Advanced search')}</a>${city ? `<a class="chip" href="${esc(`/?q=${encodeURIComponent(`coffee near ${city}`)}${langQ()}`)}">${ICON.pin(16)}coffee near ${esc(city)}</a>` : ''}<button type="button" class="chip def" id="setdef">${ICON.search(16)}${t('Set as default search')}</button></div></div>${defaultDialog()}${ADV_SCRIPT(chat)}`,
     // The page at "/" follows the visitor's language; each language has one address for search engines.
-    { extraHead: self && `<link rel="canonical" href="${esc(`${self}/${t.lang === 'en' ? '' : `?lang=${t.lang}`}`)}">` },
+    { extraHead: self && `<link rel="canonical" href="${esc(`${self}/${t.lang === 'en' ? '' : `?lang=${t.lang}`}`)}">${LANGS.map((l) => `<link rel="alternate" hreflang="${l}" href="${esc(self)}/${l === 'en' ? '' : `?lang=${l}`}">`).join('')}<link rel="alternate" hreflang="x-default" href="${esc(self)}/">` },
   );
 };
 
@@ -323,10 +324,11 @@ html,body{background:transparent}body{padding:0;font-size:14px}
 .msg{padding:12px 16px;color:#5f6368}
 `;
 
-export function embedPage({ q = '', chat, maps, self }) {
-  setLang('en', false); // the embed body is English until it is translated; never inherit it
-  const cfg = { chat, maps, self, q };
-  const script = `<script>(()=>{const C=${jsonScript(cfg)};const $=s=>document.querySelector(s);const inp=$('input'),drop=$('.drop'),adv=$('[data-adv]'),clr=$('[data-clear]');
+export function embedPage({ q = '', chat, maps, self, lang = '' }) {
+  setLang(lang || 'en', false); // the map says which language it speaks (?lang=)
+  const cfg = { chat, maps, self, q, lang }; // a link to the results keeps that language, English too: the map's cookie is not ours to read
+  const words = Object.fromEntries(['Places', 'Web', 'All results', 'Advanced search', 'Press Enter to search the web too', 'Searching…', 'Search is down, try again', 'Nothing found', 'Search failed, try again'].map((k) => [k, t(k)]));
+  const script = `<script>(()=>{const C=${jsonScript(cfg)},W=${jsonScript(words)};const $=s=>document.querySelector(s);const inp=$('input'),drop=$('.drop'),adv=$('[data-adv]'),clr=$('[data-clear]');
 const framed=window.parent!==window;let center=null,items=[],sel=-1,timer=0,seq=0;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const send=m=>{if(framed)window.parent.postMessage(Object.assign({source:'flisk-search'},m),C.maps)};
@@ -338,16 +340,16 @@ const mapsLink=p=>C.maps+'/?place='+p.lat+','+p.lon+'&name='+encodeURIComponent(
 const chatLink=q=>C.chat+'/?mode=search'+(q?'&q='+encodeURIComponent(q):'');
 const sync=()=>{const q=inp.value.trim();adv.href=chatLink(q);clr.style.display=q?'':'none'};
 function render(places,web,q,note){items=[];sel=-1;let h='';
-if(places.length){h+='<div class="hd">Places</div>';places.forEach(p=>{items.push({kind:'place',p});h+='<button class="it" data-i="'+(items.length-1)+'"><span class="i p">'+pin+'</span><span><b>'+esc(p.name)+'</b><small>'+esc([p.kind,p.address].filter(Boolean).join(' · '))+'</small></span></button>'})}
-if(web.length){h+='<div class="hd">Web</div>';web.forEach(r=>{items.push({kind:'web',r});h+='<a class="it" target="_blank" rel="noopener" href="'+esc(r.url)+'" data-i="'+(items.length-1)+'"><img alt="" src="'+esc(fav(r.url))+'"><span><b>'+esc(r.title)+'</b><small>'+esc(r.url)+'</small></span></a>'})}
+if(places.length){h+='<div class="hd">'+esc(W.Places)+'</div>';places.forEach(p=>{items.push({kind:'place',p});h+='<button class="it" data-i="'+(items.length-1)+'"><span class="i p">'+pin+'</span><span><b>'+esc(p.name)+'</b><small>'+esc([p.kind,p.address].filter(Boolean).join(' · '))+'</small></span></button>'})}
+if(web.length){h+='<div class="hd">'+esc(W.Web)+'</div>';web.forEach(r=>{items.push({kind:'web',r});h+='<a class="it" target="_blank" rel="noopener" href="'+esc(r.url)+'" data-i="'+(items.length-1)+'"><img alt="" src="'+esc(fav(r.url))+'"><span><b>'+esc(r.title)+'</b><small>'+esc(r.url)+'</small></span></a>'})}
 if(note)h+='<div class="msg">'+esc(note)+'</div>';
-if(q)h+='<div class="ft"><a target="_blank" rel="noopener" href="'+esc(C.self+'/?q='+encodeURIComponent(q))+'">'+srch+'All results</a><a class="adv" target="_blank" rel="noopener" href="'+esc(chatLink(q))+'">'+spark+'Advanced search</a></div>';
+if(q)h+='<div class="ft"><a target="_blank" rel="noopener" href="'+esc(C.self+'/?q='+encodeURIComponent(q)+(C.lang?'&lang='+C.lang:''))+'">'+srch+esc(W['All results'])+'</a><a class="adv" target="_blank" rel="noopener" href="'+esc(chatLink(q))+'">'+spark+esc(W['Advanced search'])+'</a></div>';
 drop.innerHTML=h;drop.classList.toggle('on',!!h)}
 const near=()=>center?'&lat='+center.lat+'&lon='+center.lon:'';
 async function suggest(){const q=inp.value.trim(),my=++seq;if(!q){render([],[],'');return}
-try{const r=await fetch('/api/places?q='+encodeURIComponent(q)+near());const j=await r.json();if(my!==seq)return;render(j.places||[],[],q,(j.places||[]).length?'':'Press Enter to search the web too')}catch(e){}}
-async function full(pick){const q=inp.value.trim(),my=++seq;if(!q)return;render([],[],q,'Searching…');
-try{const r=await fetch('/api/search?q='+encodeURIComponent(q)+near());const j=await r.json();if(my!==seq)return;const pl=j.places||[];render(pl,(j.web||[]).slice(0,3),q,pl.length||(j.web||[]).length?'':(j.error==='upstream_unavailable'?'Search is down, try again':'Nothing found'));if(pick&&pl.length)choose({kind:'place',p:pl[0]})}catch(e){render([],[],q,'Search failed, try again')}}
+try{const r=await fetch('/api/places?q='+encodeURIComponent(q)+near());const j=await r.json();if(my!==seq)return;render(j.places||[],[],q,(j.places||[]).length?'':W['Press Enter to search the web too'])}catch(e){}}
+async function full(pick){const q=inp.value.trim(),my=++seq;if(!q)return;render([],[],q,W['Searching…']);
+try{const r=await fetch('/api/search?q='+encodeURIComponent(q)+near());const j=await r.json();if(my!==seq)return;const pl=j.places||[];render(pl,(j.web||[]).slice(0,3),q,pl.length||(j.web||[]).length?'':(j.error==='upstream_unavailable'?W['Search is down, try again']:W['Nothing found']));if(pick&&pl.length)choose({kind:'place',p:pl[0]})}catch(e){render([],[],q,W['Search failed, try again'])}}
 function choose(it,close=true){if(it.kind!=='place')return;inp.value=it.p.name;sync();if(framed)send({type:'place',place:it.p});else window.open(mapsLink(it.p),'_blank','noopener');if(close){drop.classList.remove('on')}}
 inp.addEventListener('input',()=>{sync();clearTimeout(timer);timer=setTimeout(suggest,220)});
 inp.addEventListener('focus',()=>{if(drop.innerHTML)drop.classList.add('on')});
@@ -364,9 +366,9 @@ if(d.type==='center'&&Number.isFinite(d.lat)&&Number.isFinite(d.lon))center={lat
 if(d.type==='set'&&typeof d.q==='string'){inp.value=d.q.slice(0,200);sync();full(false)}});
 sync();if(C.q){inp.value=C.q;sync();full(true)}height();})();</script>`;
   return shell(
-    'en',
+    t.lang,
     'search.flisk.si',
-    `<div class="wrap"><form class="box" action="${esc(self)}/" target="_blank" role="search"><span class="ib" aria-hidden="true">${ICON.search(20)}</span><input name="q" aria-label="Search Maps" placeholder="Search maps.flisk.si" autocomplete="off" enterkeyhint="search"><button type="button" class="ib" data-clear aria-label="Clear" style="display:none">${ICON.x(18)}</button><a class="ib adv" target="_blank" rel="noopener" href="${esc(chatLink(chat, q))}" title="Advanced search with chat.flisk.si" aria-label="Advanced search with chat.flisk.si" data-adv>${ICON.sparkle(20)}</a></form><div class="drop" role="listbox"></div></div>${script}`,
+    `<div class="wrap"><form class="box" action="${esc(self)}/" target="_blank" role="search"><span class="ib" aria-hidden="true">${ICON.search(20)}</span><input name="q" aria-label="${esc(t('Search Maps'))}" placeholder="${esc(t('Search maps.flisk.si'))}" autocomplete="off" enterkeyhint="search"><button type="button" class="ib" data-clear aria-label="${esc(t('Clear'))}" style="display:none">${ICON.x(18)}</button><a class="ib adv" target="_blank" rel="noopener" href="${esc(chatLink(chat, q))}" title="${esc(t('Advanced search with chat.flisk.si'))}" aria-label="${esc(t('Advanced search with chat.flisk.si'))}" data-adv>${ICON.sparkle(20)}</a></form><div class="drop" role="listbox"></div></div>${script}`,
     { bar: false, extraHead: `<style>${EMBED_CSS}</style>` },
   );
 }

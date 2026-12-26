@@ -17,6 +17,7 @@ import { searchMore } from './more.js';
 import { searchPlaces, reversePlace, coord, tileFor } from './places.js';
 import { homePage, resultsPage, embedPage } from './page.js';
 import { pickLang, LANGS } from './i18n.js';
+import { MAIN_CITY } from './main-city.js';
 import { placeDetails } from './details.js';
 import { overviewResponse } from './overview.js';
 import { handleMcp } from './mcp.js';
@@ -53,10 +54,11 @@ export const csp = ({ framedBy = 'https://analytics.flisk.si' } = {}) =>
 
 const BASE_HEADERS = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin' };
 
+// A page depends on the visitor (language, country), so only their own browser may keep it: "private".
 export const html = (body, { status = 200, framedBy, cacheSeconds = 0 } = {}) =>
   new Response(body, {
     status,
-    headers: { ...BASE_HEADERS, 'content-type': 'text/html; charset=utf-8', 'content-security-policy': csp({ framedBy }), 'cache-control': cacheSeconds ? `public, max-age=${cacheSeconds}` : 'no-store', vary: 'Accept-Language' },
+    headers: { ...BASE_HEADERS, 'content-type': 'text/html; charset=utf-8', 'content-security-policy': csp({ framedBy }), 'cache-control': cacheSeconds ? `private, max-age=${cacheSeconds}` : 'no-store', vary: 'Accept-Language, Cookie' },
   });
 
 // Public data and no cookies, so any page may read it.
@@ -111,15 +113,15 @@ export async function handle(request, env = {}, deps = {}) {
   switch (url.pathname) {
     case '/': {
       const langParam = url.searchParams.get('lang') || '';
-      const lang = pickLang(request.headers.get('accept-language'), langParam);
+      const lang = pickLang(request.headers.get('accept-language'), langParam, request.headers.get('cookie'));
       const explicit = LANGS.includes(langParam.toLowerCase().slice(0, 2));
-      if (!q) return html(homePage({ ...o, lang, explicit }), { cacheSeconds: 300 });
+      if (!q) return html(homePage({ ...o, lang, explicit, city: MAIN_CITY[request.cf?.country] || '' }), { cacheSeconds: 300 });
       const { web, webError, places, more, slow, shownFor } = await both(q, url, deps);
       const tile = places[0] ? tileFor(places[0].lat, places[0].lon, 15) : null;
       return html(resultsPage({ q, tab: url.searchParams.get('tab') || 'all', web, webError, places, more, slow, shownFor, tile, lang, explicit, ...o }));
     }
     case '/embed':
-      return html(embedPage({ q, ...o }), { framedBy: o.maps, cacheSeconds: q ? 0 : 300 });
+      return html(embedPage({ q, ...o, lang: url.searchParams.get('lang') ? pickLang('', url.searchParams.get('lang')) : '' }), { framedBy: o.maps, cacheSeconds: q ? 0 : 300 });
     case '/api/search':
       if (!q) return json({ error: 'add ?q=' }, 400);
       {
@@ -173,6 +175,7 @@ export async function handle(request, env = {}, deps = {}) {
         [
           'User-agent: *',
           'Allow: /$',
+          ...LANGS.slice(1).map((l) => `Allow: /?lang=${l}$`), // the home page in each language
           'Disallow: /*?',
           'Disallow: /api/',
           'Disallow: /embed',
