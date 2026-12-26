@@ -3,6 +3,8 @@
 // the browser's Accept-Language header, else English. Never from the country (docs/adr/0003).
 // Phrases are keyed by their English text, so a missing translation falls back to English instead of breaking the page.
 export const LANGS = ['en', 'nl', 'fr', 'es', 'de', 'uk', 'zh', 'ja', 'ko'];
+// The address of the home page in a language. Chinese has a path of its own, /zh/, as on chat.flisk.si (docs/adr/0005).
+export const homePath = (lang) => (lang === 'en' ? '/' : lang === 'zh' ? '/zh/' : `/?lang=${lang}`);
 export const NAMES = { en: 'English', nl: 'Nederlands', fr: 'Français', es: 'Español', de: 'Deutsch', uk: 'Українська', zh: '中文', ja: '日本語', ko: '한국어' };
 
 // "uk-UA,uk;q=0.9,en;q=0.5" -> 'uk'. zh-TW, zh-HK and the like all map to zh.
@@ -312,6 +314,12 @@ const D = {
     'Reading {n} sources': '正在阅读 {n} 个来源',
     'Reading 1 source': '正在阅读 1 个来源',
     'Writing the overview': '正在撰写概览',
+    'Generate AI overview': '生成 AI 概览',
+    'The free AI allowance for today is used up. It comes back at 00:00 UTC.': '今天的免费 AI 额度已用完，将于 UTC 时间 00:00 恢复。',
+    'The AI overview did not come this time.': '这次未能生成 AI 概览。',
+    'Nothing found for “{q}”.': '没有找到“{q}”的相关结果。',
+    '<b>Search sources are not answering right now.</b> {link} — the query itself is fine.': '<b>搜索来源暂时没有响应。</b>{link}，你的搜索词没有问题。',
+    'search.flisk.si: search the web and the map in one box. Free, no sign-in, no tracking ads.': 'search.flisk.si：在一个搜索框里搜索网页和地图。免费，无需登录，没有跟踪广告。',
   },
   ja: {
     'Browsers do not let a website change this, so the last two clicks are yours.': 'ブラウザの仕様でウェブサイトからは変更できないため、最後の2クリックはあなたの操作です。',

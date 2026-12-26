@@ -1,5 +1,6 @@
 // search.flisk.si: search the web and the map in one box.
 //   GET /                 home, or results with ?q= (&tab=all|places|web|images|library|videos|games)
+//   GET /zh/              the same page in Chinese; /?lang=zh still works and names /zh/ as its address
 //   GET /embed            the mini search bar that maps.flisk.si puts on its map (framed only by MAPS_ORIGIN)
 //   GET /api/search       { q, web, places }       web + places
 //   GET /api/places       { q, places }            places only (fast, for typing)
@@ -16,7 +17,7 @@ import { searchWeb, cleanQuery, searxFrom } from './web.js';
 import { searchMore } from './more.js';
 import { searchPlaces, reversePlace, coord, tileFor } from './places.js';
 import { homePage, resultsPage, embedPage } from './page.js';
-import { pickLang, LANGS } from './i18n.js';
+import { pickLang, homePath, LANGS } from './i18n.js';
 import { MAIN_CITY } from './main-city.js';
 import { placeDetails } from './details.js';
 import { overviewResponse } from './overview.js';
@@ -111,8 +112,11 @@ export async function handle(request, env = {}, deps = {}) {
   if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405, headers: { allow: 'GET, HEAD' } });
   const q = cleanQuery(url.searchParams.get('q'));
   switch (url.pathname) {
-    case '/': {
-      const langParam = url.searchParams.get('lang') || '';
+    case '/zh': // a relative Location, so it stays on this host in local runs too
+      return new Response(null, { status: 301, headers: { ...BASE_HEADERS, location: `/zh/${url.search}` } });
+    case '/':
+    case '/zh/': {
+      const langParam = url.pathname === '/zh/' ? 'zh' : url.searchParams.get('lang') || '';
       const lang = pickLang(request.headers.get('accept-language'), langParam, request.headers.get('cookie'));
       const explicit = LANGS.includes(langParam.toLowerCase().slice(0, 2));
       if (!q) return html(homePage({ ...o, lang, explicit, city: MAIN_CITY[request.cf?.country] || '' }), { cacheSeconds: 300 });
@@ -176,6 +180,7 @@ export async function handle(request, env = {}, deps = {}) {
           'User-agent: *',
           'Allow: /$',
           ...LANGS.slice(1).map((l) => `Allow: /?lang=${l}$`), // the home page in each language
+          `Allow: ${homePath('zh')}$`,
           'Disallow: /*?',
           'Disallow: /api/',
           'Disallow: /embed',
