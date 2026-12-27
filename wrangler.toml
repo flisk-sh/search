@@ -18,7 +18,7 @@ binding = "ASSETS"
 [build]
 command = "bun run build"
 
-# Keys of the API and calls a day (schema.sql). It has no id here: the deploy finds the database by its name, and makes it the first time.
+# Keys of the API, calls a day and the index of pages (schema.sql). It has no id here: the deploy finds the database by its name, and makes it the first time.
 [[d1_databases]]
 binding = "DB"
 database_name = "flisk-search"
@@ -53,6 +53,15 @@ class_name = "AiShare"
 [[migrations]]
 tag = "v2"
 new_sqlite_classes = ["AiShare"]
+
+# Reads the pages of our own index into DB, one a second at most (src/reader.js). Deploy creates the object.
+[[durable_objects.bindings]]
+name = "READER"
+class_name = "Reader"
+
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["Reader"]
 
 [vars]
 # This site's part of the account's 10,000 free neurons a day, so it cannot use up what Translate and Chat need: about 25

@@ -1,0 +1,176 @@
+// Our own index (docs/adr/0008): what goes in, what stays out and why, and what a question finds.
+import { expect, test } from 'bun:test';
+import { headOf, lookAt, mapOf, pageOf } from '../src/index-page.js';
+import { handle } from '../src/index.js';
+import { OWN_SITES } from '../src/own-sites.js';
+import { addSites, findPages, indexSize, step } from '../src/pages.js';
+import { PAGES_A_DAY, Reader } from '../src/reader.js';
+import { searchWeb } from '../src/web.js';
+import { fakeD1 } from './d1.js';
+
+const DAY = 86_400_000;
+const NOW = Date.parse('2026-12-27T12:00:00Z');
+const A = 'https://a.com/';
+const page = (title, text, head = '') => () => new Response(`<html lang="en-GB"><head><title>${title}</title>${head}</head><body><main>${text}</main></body></html>`, { headers: { 'content-type': 'text/html' } });
+const xml = (body) => () => new Response(body, { headers: { 'content-type': 'application/xml' } });
+const urls = (...list) => xml(`<urlset>${list.map((u) => `<url><loc>${u}</loc></url>`).join('')}</urlset>`);
+/** `pages` can be changed while the test runs. */
+const web = (pages) => ({ resolve: async () => ['93.184.216.34'], cache: null, fetch: async (url) => pages[url]?.() ?? new Response('', { status: 404 }) });
+async function site(pages) {
+  const db = fakeD1();
+  const deps = web(pages);
+  await addSites(db, [A], 'own', NOW);
+  /** Works until nothing is due at that time. */
+  const run = async (now = NOW) => { let n = 0; while ((await step(db, now, { ...deps, fetch: (u) => deps.fetch(u), memo: new Map() })).did) if (++n > 300) throw new Error('it never ends'); return n; };
+  const all = () => Object.fromEntries(db.raw.query('SELECT url, state, reason FROM pages').all().map((r) => [r.url, r.reason ?? r.state]));
+  const isSound = () => db.raw.exec("INSERT INTO page_words (page_words, rank) VALUES ('integrity-check', 1)");
+  return { db, deps, run, all, isSound };
+}
+const found = async (db, q, o) => (await findPages(db, q, o)).map((r) => r.url);
+
+test('a site with a sitemap: its pages go in, and a question finds them', async () => {
+  const s = await site({
+    [`${A}robots.txt`]: () => new Response('Sitemap: https://a.com/maps.xml'),
+    [`${A}maps.xml`]: xml('<sitemapindex><sitemap><loc>https://a.com/one.xml</loc></sitemap></sitemapindex>'),
+    [`${A}one.xml`]: urls('https://a.com/tides', 'https://b.com/else', 'https://a.com/file.pdf', 'https://a.com/x?a=1&amp;b=2'),
+    [A]: page('Home of Ada', 'Welcome to the harbour. <a href="/hidden">more</a>'),
+    [`${A}tides`]: page('Tides', 'When the water of the harbour is high.', '<meta name="description" content="High water, every day.">'),
+    [`${A}x?a=1&b=2`]: page('Boats', 'A list of boats.'),
+  });
+  await s.run();
+  expect(s.all()).toEqual({ [A]: 'in', [`${A}tides`]: 'in', [`${A}x?a=1&b=2`]: 'in' });
+  expect(await indexSize(s.db)).toEqual({ sites: 1, pages: { in: 3, waiting: 0, out: 0 } });
+  expect(await findPages(s.db, 'tides')).toEqual([{ url: `${A}tides`, title: 'Tides', snippet: 'High water, every day.' }]);
+  expect((await findPages(s.db, 'harbour high'))[0].snippet).toBe('When the water of the harbour is high.');
+  expect(await found(s.db, 'harbour boats')).toEqual([]);
+  s.isSound();
+});
+
+test('without a sitemap it follows the links of the site itself', async () => {
+  const s = await site({ [A]: page('Home', '<a href="/b#top">b</a><a href="https://c.com/">c</a><a href="?p=2">2</a>'), [`${A}b`]: page('B', '<a href="/c/">c</a>'), [`${A}c/`]: page('C', 'end') });
+  await s.run();
+  expect(s.all()).toEqual({ [A]: 'in', [`${A}b`]: 'in', [`${A}c/`]: 'in' });
+});
+
+test('a site has at most 100 pages', async () => {
+  const s = await site({ [`${A}sitemap.xml`]: urls(...Array.from({ length: 150 }, (_, i) => `${A}p${i}`)) });
+  await s.run();
+  expect(Object.keys(s.all())).toHaveLength(100);
+});
+
+test('what stays out, and why', async () => {
+  const s = await site({
+    [`${A}robots.txt`]: () => new Response('User-agent: *\nDisallow: /secret'),
+    [`${A}sitemap.xml`]: urls(...['secret', 'noindex', 'header', 'copy', 'twin', 'moved', 'away', 'gone', 'down'].map((p) => A + p)),
+    [A]: page('Home', 'The first page.'),
+    [`${A}noindex`]: page('N', 'text', "<meta content='NOINDEX, follow' name=robots>"),
+    [`${A}header`]: () => new Response('<title>H</title>', { headers: { 'content-type': 'text/html', 'x-robots-tag': 'noindex' } }),
+    [`${A}copy`]: page('C', 'text', '<link rel="canonical" href="/main">'),
+    [`${A}main`]: page('M', 'main text'),
+    [`${A}twin`]: page('Home', 'The first page.'),
+    [`${A}moved`]: () => new Response('', { status: 301, headers: { location: '/new' } }),
+    [`${A}new`]: page('New', 'new text'),
+    [`${A}away`]: () => new Response('', { status: 301, headers: { location: 'https://c.com/' } }),
+    'https://c.com/': page('C', 'other'),
+    [`${A}down`]: () => new Response('', { status: 500 }),
+  });
+  await s.run();
+  expect(s.all()).toEqual({
+    [A]: 'in', [`${A}main`]: 'in', [`${A}new`]: 'in', [`${A}secret`]: 'robots', [`${A}noindex`]: 'noindex', [`${A}header`]: 'noindex', [`${A}copy`]: 'canonical',
+    [`${A}twin`]: 'duplicate', [`${A}moved`]: 'redirect', [`${A}away`]: 'leads_away', [`${A}gone`]: 'not_found', [`${A}down`]: 'unreachable',
+  });
+  expect(s.db.raw.query("SELECT COUNT(*) AS n FROM pages WHERE state = 'out' AND (body <> '' OR title <> '')").get().n).toBe(0);
+  s.isSound();
+});
+
+test('a page that changes, is down, and is gone', async () => {
+  const pages = { [A]: page('Lighthouse', 'It shines.'), [`${A}robots.txt`]: () => new Response('') };
+  const s = await site(pages);
+  await s.run();
+  expect(await s.run(NOW + 6 * DAY)).toBe(0);
+  pages[A] = page('Windmill', 'It turns.');
+  await s.run(NOW + 7 * DAY);
+  expect([await found(s.db, 'lighthouse'), await found(s.db, 'windmill')]).toEqual([[], [A]]);
+  pages[A] = () => new Response('', { status: 503 });
+  await s.run(NOW + 14 * DAY);
+  expect(await found(s.db, 'windmill')).toEqual([A]); // a site that is down for a day is still there
+  pages[A] = () => new Response('', { status: 404 });
+  await s.run(NOW + 15 * DAY);
+  expect([await found(s.db, 'windmill'), s.all()]).toEqual([[], { [A]: 'not_found' }]);
+  s.isSound();
+  pages[A] = page('Windmill', 'It turns.');
+  await s.run(NOW + 16 * DAY);
+  expect(await found(s.db, 'windmill')).toEqual([A]);
+  pages[A] = () => new Response('', { status: 503 });
+  for (let d = 23; d < 60; d++) await s.run(NOW + d * DAY);
+  expect(await found(s.db, 'windmill')).toEqual([]);
+  s.isSound();
+});
+
+test('one page that breaks the reader does not stop the others', async () => {
+  const s = await site({ [`${A}sitemap.xml`]: urls(`${A}bad`, `${A}good`), [A]: page('Home', 'x'), [`${A}good`]: page('Good', 'fine') });
+  const { fetch } = s.deps;
+  s.deps.fetch = (u) => (u.endsWith('/bad') ? { get headers() { throw new Error('odd'); } } : fetch(u));
+  await s.run();
+  expect(await found(s.db, 'good')).toEqual([`${A}good`]);
+});
+
+test('the question is only words, and a site gives two pages at most', async () => {
+  const s = await site({ [`${A}sitemap.xml`]: urls(`${A}1`, `${A}2`, `${A}3`), ...Object.fromEntries([1, 2, 3].map((n) => [A + n, page(`Tea ${n}`, `tea number ${n} "green" café`)])) });
+  await s.run();
+  expect(await found(s.db, 'tea')).toHaveLength(2);
+  for (const odd of ['tea" OR "x', 'tea AND NOT', 'tea*', 'title:tea', 'NEAR(tea', '(', '"', '^tea', '-']) expect(Array.isArray(await findPages(s.db, odd))).toBe(true);
+  expect(await found(s.db, 'cafe tea')).toHaveLength(2);
+  expect(await found(s.db, 'tea', { isWanted: (u) => u.endsWith('3') })).toEqual([`${A}3`]);
+});
+
+test('the parts of a page', async () => {
+  expect(headOf('<html lang=uk><meta property="og:description" content="Tom &amp; Ann"><link href=/x rel=canonical><meta name="FliskSearchBot" content="none">')).toEqual({ description: 'Tom & Ann', lang: 'uk', canonical: '/x', isHidden: true });
+  expect(headOf('<meta name="googlebot" content="noindex">').isHidden).toBe(false);
+  expect([pageOf('/a.html#x', A, A), pageOf('/a.zip', A, A), pageOf('http://a.com/', A, A), pageOf('mailto:x@a.com', A, A)]).toEqual([`${A}a.html`, '', '', '']);
+  const says = (tag) => lookAt(A, A, web({ [A]: () => new Response('<title>x</title>', { headers: { 'content-type': 'text/html', 'x-robots-tag': tag } }) })).then((r) => r.state);
+  expect([await says('googlebot: noindex, nofollow'), await says('flisksearchbot: noindex'), await says('nofollow, noindex')]).toEqual(['in', 'out', 'out']);
+  expect(await mapOf(A, web({ [`${A}sitemap.xml`]: page('Not a map', 'x') }))).toBeNull();
+});
+
+test('the reader does one thing at a time and stops at the limit of the day', async () => {
+  const kept = new Map();
+  let alarm = null;
+  let now = NOW;
+  const storage = { get: async (k) => kept.get(k), put: async (k, v) => { kept.set(k, v); }, getAlarm: async () => alarm, setAlarm: async (t) => { alarm = t; } };
+  const env = { DB: fakeD1() };
+  const reader = new Reader({ storage }, env, { ...web({}), now: () => now });
+  expect((await reader.fetch()).status).toBe(204);
+  expect(alarm).toBe(NOW + 1000);
+  expect((await indexSize(env.DB)).sites).toBe(OWN_SITES.length);
+  await reader.fetch();
+  expect([alarm, (await indexSize(env.DB)).sites]).toEqual([NOW + 1000, OWN_SITES.length]);
+  now = alarm;
+  await reader.alarm();
+  expect([alarm, kept.get('today')]).toEqual([now + 1000, { day: '2026-12-27', read: 1 }]);
+  kept.set('today', { day: '2026-12-27', read: PAGES_A_DAY });
+  await reader.alarm();
+  expect(new Date(alarm).toISOString()).toBe('2026-12-28T00:00:01.000Z');
+  now = alarm;
+  await reader.alarm();
+  expect(kept.get('today')).toEqual({ day: '2026-12-28', read: 1 });
+  env.DB = { prepare() { throw new Error('down'); } };
+  await reader.alarm();
+  expect(alarm).toBe(now + 60_000);
+});
+
+test('the index is one more source, and its size is public', async () => {
+  const s = await site({ [A]: page('Zanzibar timetable', 'Boats to Zanzibar leave at nine.') });
+  await s.run();
+  const none = async () => new Response('{}', { status: 200 });
+  const r = await searchWeb('zanzibar timetable', { fetch: none, cache: null, db: s.db });
+  expect(r.results).toEqual([{ title: 'Zanzibar timetable', url: A, snippet: 'Boats to Zanzibar leave at nine.', source: 'flisk' }]);
+  expect((await searchWeb('zanzibar timetable', { fetch: none, cache: null, db: s.db, notSites: ['a.com'] })).results).toBeUndefined();
+  const broken = { prepare() { throw new Error('D1 is down'); } };
+  expect((await searchWeb('zanzibar', { fetch: none, cache: null, db: broken })).sources.flisk).toEqual({ error: 'Error' });
+  let started = 0;
+  const READER = { idFromName: (n) => n, get: () => ({ fetch: async () => { started++; return new Response(null); } }) };
+  const res = await handle(new Request('https://search.flisk.si/api/index'), { DB: s.db, READER });
+  expect([await res.json(), started]).toEqual([{ sites: 1, pages: { in: 1, waiting: 0, out: 0 } }, 1]);
+  expect((await handle(new Request('https://search.flisk.si/api/index'), {})).status).toBe(503);
+});

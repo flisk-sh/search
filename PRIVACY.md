@@ -14,6 +14,10 @@ For everybody, two numbers: a count of MCP tool calls, and how much of its free 
 
 What you ask and which pages you read are never stored or logged. Removing a key deletes its row at once.
 
+### Our own index
+
+Search reads the public pages of a list of sites, which today are Flisk's own ([src/own-sites.js](src/own-sites.js)). Of each page it keeps the address, title, description, first 8,000 characters of text, language and date. A page that is gone or says `noindex` loses its text at the next reading, and its address goes after 30 days when it does not come back. Nothing about the people who search is in the index.
+
 ### Topics
 
 The page turns your search into one word from a fixed list, such as "space" or "food", or into nothing. It compares whole words with the list. No model reads your search. When you leave the page, that word goes to analytics.flisk.si with the message about scrolling that is sent anyway. What you typed does not go with it, and a search that matches nothing leaves no trace. Analytics counts how many different people met a word on one day. From 5 people on, that number is public on [trends.flisk.si](https://trends.flisk.si). It is stored without your town, country, browser or the time ([its privacy page](https://github.com/flisk-sh/analytics/blob/main/PRIVACY.md)).

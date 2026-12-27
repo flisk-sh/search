@@ -8,15 +8,16 @@
 //   GET /api/overview     Server-Sent Events: the AI overview (steps, sources, streamed text) for ?q=
 //   POST /mcp             read-only MCP server (JSON-RPC 2.0): search_web, search_places, reverse_geocode, place_details
 //   GET /api/count        {"made": N}: the number of MCP tool calls so far (src/counter.js), read by GEL's endowment check
+//   GET /api/index        { sites, pages: { in, waiting, out } }: how big our own index is (src/pages.js); asking keeps its reader going
 //   GET /icon-512.png     the product icon (also /icon.svg and /favicon.ico)
 //   GET /opensearch.xml   the OpenSearch descriptor: a browser can add the site as its default search engine
 //   GET /api/details      { website, phone, hours, photos, ... }  for the place card (?osm=W1&name=&town=&lat=&lon=)
 //   /v1/...               the API, with a key (src/v1.js), described at GET /openapi.json; GET /llms.txt names it for models
 //   GET /console          the cabinet: try it, keys, use (src/cabinet.js), with /auth/... and /api/console/... behind it
-//   GET /bot              what the robot that reads pages for the API does, for the owners of sites
+//   GET /bot              what the robot that reads pages for the API and for our own index does, for the owners of sites
 // Searching here needs no account and nothing about it is kept: free public sources, answers cached in the Cache API. Stored are the count
-// of MCP tool calls, how much of its share of the free AI the site used today (src/share.js) and, for the API, hashes of keys with a count
-// of calls a day (src/keys.js).
+// of MCP tool calls, how much of its share of the free AI the site used today (src/share.js), for the API hashes of keys with a count
+// of calls a day (src/keys.js), and the text of the public pages in our own index (src/pages.js, filled by src/reader.js).
 import { searchWeb, cleanQuery, searxFrom } from './web.js';
 import { searchMore } from './more.js';
 import { searchPlaces, reversePlace, coord, tileFor } from './places.js';
@@ -37,8 +38,10 @@ import { cabinetCall, cabinetPage, isCabinetCall, isCabinetPage } from './cabine
 import { handleApi, isApi } from './v1.js';
 import { llmsText, openapi } from './openapi.js';
 import { BOT } from './robots.js';
+import { indexSize } from './pages.js';
+import { Reader, startReader } from './reader.js';
 
-export { AiShare, CallCounter };
+export { AiShare, CallCounter, Reader };
 
 const origins = (env) => ({
   self: String(env.PUBLIC_ORIGIN || 'https://search.flisk.si').replace(/\/+$/, ''),
@@ -109,7 +112,7 @@ export async function handle(request, env = {}, deps = {}) {
   // Bots, floods and the AI-overview route are settled before any source is called (see src/guard.js).
   const refused = await guard(request, env);
   if (refused) return refused;
-  deps = { searx: searxFrom(env), ...deps };
+  deps = { searx: searxFrom(env), db: env.DB, ...deps };
   const url = new URL(request.url);
   const o = origins(env);
   if (url.pathname === '/mcp') {
@@ -148,6 +151,11 @@ export async function handle(request, env = {}, deps = {}) {
     case '/api/count': {
       const made = env.COUNTER ? await totalCalls(env.COUNTER) : undefined;
       return made === undefined ? json({ error: 'Count unavailable' }, 503) : json({ made });
+    }
+    case '/api/index': {
+      if (!env.DB) return json({ error: 'The index is not ready' }, 503);
+      if (env.READER) await startReader(env.READER); // the deploy asks for this address, and that starts the reader the first time
+      return json(await indexSize(env.DB));
     }
     case '/api/places': {
       if (!q) return json({ error: 'add ?q=' }, 400);

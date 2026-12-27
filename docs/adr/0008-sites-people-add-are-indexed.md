@@ -89,6 +89,15 @@ C has the same score as A and is much smaller. We choose A because C does not do
 - **P1:** the screen in Platform.
 - **P2:** search by meaning, and how often a page was shown.
 
+### Measured on 2026-12-27, with our own sites
+
+- 320 steps of the reader took 75 seconds, one after the other: 278 pages of 42 sites, and 327 more addresses found.
+- The database had 1.5 MB with those 278 pages, about 5 kB a page and not the 20 kB we guessed.
+- D1's own count is 4 written rows for an address on the list, 3 to put its page in and 2 when the text is the same a week later. So 2,000 pages a day are at most about 14,000 of the 100,000 rows.
+- One question read 51 rows.
+- Not measured yet: the CPU time in the Durable Object. The largest page we tried took 4 ms on a laptop-class machine.
+- Library, Videos, Pages, Voto and Jobs are left out: they show what other people wrote.
+
 ## Risks
 
 - **Spam.** An index that anybody can add to will be used for it. Proof, sign-in, the limits, two results for a site and a list of blocked sites are the first answer. A result gets **Report**.

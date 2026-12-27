@@ -22,6 +22,7 @@ jobs:
         / 200 search
         /console 200 Flisk Search
         /openapi.json 200 /v1/search
+        /api/index 200 sites
       # The Worker must exist before it can be given SESSION_SECRET.
       after_deploy: bun web/kit/server/worker-secrets.ts
     secrets:
