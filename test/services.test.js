@@ -40,7 +40,7 @@ test('Ship brings in an app and takes it out', async () => {
   expect(await found(w.env.DB, 'kites')).toEqual(['https://kite.flisk.sh/']);
   const gone = await w.call('ship', 'app_gone', 'DELETE', '/service/apps/p1', { why: 'cleanup', id: null });
   expect(gone.status).toBe(200);
-  expect(await indexSize(w.env.DB)).toEqual({ sites: 0, pages: { in: 0, waiting: 0, out: 0 } });
+  expect(await indexSize(w.env.DB)).toEqual({ sites: 0, pages: { in: 0, waiting: 0, out: 0 }, byMeaning: 0 });
   expect((await w.call('ship', 'app_gone', 'DELETE', '/service/apps/p1')).status).toBe(200); // again is fine
 });
 
@@ -75,7 +75,7 @@ test('what happens while a page is being read is not lost', async () => {
   await w.live('p1', url);
   await step(w.env.DB, Date.now(), { ...site({}), memo: new Map() });
   await step(w.env.DB, Date.now(), during(() => w.call('ship', 'app_gone', 'DELETE', '/service/apps/p1')));
-  expect([await indexSize(w.env.DB), (await step(w.env.DB, Date.now(), site({}))).next]).toEqual([{ sites: 0, pages: { in: 0, waiting: 0, out: 0 } }, null]);
+  expect([await indexSize(w.env.DB), (await step(w.env.DB, Date.now(), site({}))).next]).toEqual([{ sites: 0, pages: { in: 0, waiting: 0, out: 0 }, byMeaning: 0 }, null]);
 });
 
 test('an address that another app gets does not keep the old text', async () => {

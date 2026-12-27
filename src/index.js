@@ -9,7 +9,7 @@
 //   POST /mcp             read-only MCP server (JSON-RPC 2.0): search_web, search_places, reverse_geocode, place_details
 //   GET /api/count        {"made": N}: the number of MCP tool calls so far (src/counter.js), read by GEL's endowment check
 //   GET /api/index?probe=1  for some fixed questions, the pages of our own index that mean about the same, and how alike they are (src/meaning.js)
-//   GET /api/index        { sites, pages: { in, waiting, out } }: how big our own index is (src/pages.js); asking keeps its reader going
+//   GET /api/index        { sites, pages: { in, waiting, out }, byMeaning }: how big our own index is (src/pages.js); asking keeps its reader going
 //   GET /icon-512.png     the product icon (also /icon.svg and /favicon.ico)
 //   GET /opensearch.xml   the OpenSearch descriptor: a browser can add the site as its default search engine
 //   GET /api/details      { website, phone, hours, photos, ... }  for the place card (?osm=W1&name=&town=&lat=&lon=)
@@ -164,7 +164,7 @@ export async function handle(request, env = {}, deps = {}) {
       // Kept five minutes: counting reads every page, and D1's free reads of a day are shared with the keys of the API.
       const cache = deps.cache === undefined ? globalThis.caches?.default : deps.cache;
       const isProbe = url.searchParams.get('probe') === '1';
-      const kept = new Request(`https://search.flisk.si/cache/index${isProbe ? '/probe' : ''}`);
+      const kept = new Request(`https://search.flisk.si/cache/index/v2${isProbe ? '/probe' : ''}`);
       const hit = await cache?.match(kept).catch(() => null);
       if (hit) return json(await hit.json());
       if (isProbe) {
@@ -172,7 +172,8 @@ export async function handle(request, env = {}, deps = {}) {
         if (!env.AI) return json({ error: 'There is no model here' }, 503);
         try {
           const probes = await probe(env.DB, sharedAI(env, { waitUntil: deps.waitUntil }));
-          await cache?.put(kept, Response.json({ probes }, { headers: { 'cache-control': 'public, max-age=3600' } })).catch(() => {});
+          const keep = probes.some((p) => p.near.length) ? 3600 : 300; // no page has its numbers yet: look again soon
+          await cache?.put(kept, Response.json({ probes }, { headers: { 'cache-control': `public, max-age=${keep}` } })).catch(() => {});
           return json({ probes });
         } catch (e) { console.error('probe', e instanceof Error ? e.message : e); return json({ error: 'The model did not answer' }, 503); }
       }

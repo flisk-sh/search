@@ -234,7 +234,9 @@ export async function indexSize(db) {
   const { sites } = await db.prepare('SELECT COUNT(*) AS sites FROM search_sites').first();
   const pages = { in: 0, waiting: 0, out: 0 };
   for (const r of (await db.prepare('SELECT state, COUNT(*) AS n FROM search_pages GROUP BY state').all()).results) pages[r.state] = r.n;
-  return { sites, pages };
+  // Pages that search by meaning can find (meaning.js).
+  const { ready } = await db.prepare("SELECT COUNT(*) AS ready FROM search_vectors v JOIN search_pages p ON p.id = v.page_id AND p.hash = v.hash WHERE p.state = 'in' AND v.bits <> ''").first();
+  return { sites, pages, byMeaning: ready };
 }
 
 /** Pages that have every word of the question, and one of them in the title or description. Best first: [{ title, url, snippet, words }]. */
