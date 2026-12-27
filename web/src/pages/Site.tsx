@@ -136,7 +136,6 @@ function Pages({ site, onChanged }: { site: SiteAnswer; onChanged: () => void })
     setPages(null);
     setError('');
     void load(shown);
-    return () => { asked.current++; };
   }, [load, shown]);
   const changed = async () => { await load(open.current); onChanged(); };
   const count = (state: Shown) => (state === 'all' ? Object.values(site.pages ?? {}).reduce((a, b) => a + b, 0) : site.pages?.[state as PageState] ?? 0);
