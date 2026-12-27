@@ -5,6 +5,7 @@ import { searchPlaces, reversePlace, coord } from './places.js';
 import { placeDetails } from './details.js';
 import { reply, problem } from './mcp.js';
 import { INSTRUCTIONS } from './prompts.js';
+import { API_SOURCES } from './v1.js';
 
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true };
 const OSM = /^[NWR]\d{1,12}$/;
@@ -20,12 +21,21 @@ const tools = [
     name: 'search_web',
     title: 'Search the web',
     description: 'Search the web (Wikipedia, Hacker News, GitHub, Stack Overflow, arXiv and a general web index) and return the best matches: title, url, snippet and the source of each.',
-    inputSchema: { type: 'object', properties: { q: Q }, required: ['q'], additionalProperties: false },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        q: Q,
+        sources: { type: 'string', enum: ['all', 'open'], description: '"open" leaves out the general web index and asks only sources whose results may be passed on to others. Default: all.' },
+      },
+      required: ['q'], additionalProperties: false,
+    },
     annotations: READ_ONLY,
     async run(a, deps) {
       const q = cleanQuery(a.q);
       if (!q) return problem('q is required: say what to search for.');
-      const r = await searchWeb(q, deps);
+      // A value we do not know is refused: ignoring it would hand on results that the caller asked us to leave out.
+      if (has(a.sources) && a.sources !== 'all' && a.sources !== 'open') return problem('sources is "all" or "open".');
+      const r = await searchWeb(q, a.sources === 'open' ? { ...deps, searx: null, only: API_SOURCES, extracts: true } : deps);
       if (r.error === 'upstream_unavailable') {
         return reply({ q, results: [], note: 'upstream_unavailable: search sources are not answering right now, try again', degraded: true });
       }

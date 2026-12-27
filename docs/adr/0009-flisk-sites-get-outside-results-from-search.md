@@ -23,7 +23,7 @@ Each step is a pull request of its own, in the order Search, Chat, Connectors, V
 - One place to change a rule or a source.
 - When Search is down, outside results are missing on every site.
 - One more request inside Cloudflare for each search of another site. Cloudflare says that calls between Workers add [no fee on the paid plan](https://developers.cloudflare.com/workers/platform/pricing/) and does not say so for the free one, which allows 100,000 requests a day for all our sites. Measure it with Chat, the first to move.
-- The API leaves out SearXNG and DuckDuckGo, because of their terms. Whether our other sites may show their results has to be settled before a site moves that shows them now.
+- The API leaves out SearXNG and DuckDuckGo, because of their terms. Whether our other sites may show their results has to be settled before a site moves that shows them now. The MCP tool `search_web` therefore takes `sources: "open"`, which asks only the sources of the API. Chat uses it for guests.
 
 ## Alternatives
 

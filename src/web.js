@@ -118,6 +118,20 @@ export function stackExchangeRest(r, body) {
   return Math.min(REST_MAX, Math.max(60, said));
 }
 
+const RELEASE_Q = /\b(releases?|versions?|changelog)\b/i;
+
+// A snippet of Wikipedia is a piece from the middle of a page; what the page is about stands in its first paragraph. Somebody who cannot open
+// the page (an AI that writes an answer) gets that for the best three.
+const EXTRACT_MS = 1500;
+async function withExtracts(results, fetch) {
+  const pages = results.filter((r) => r.source === 'wikipedia').slice(0, 3);
+  const got = new Map(await Promise.all(pages.map(async (r) => {
+    const j = await json(fetch, r.url.replace('/wiki/', '/api/rest_v1/page/summary/')).catch(() => null);
+    return [r.url, text(j?.extract, 600)];
+  })));
+  return results.map((r) => ((got.get(r.url) || '').length > r.snippet.length ? { ...r, snippet: got.get(r.url) } : r));
+}
+
 // Each source: (query, fetch, searx, cache) -> [{ title, url, snippet }]. A source that fails or is blocked just returns nothing.
 const SOURCES = {
   searxng: async (q, fetch, searx) => {
@@ -137,8 +151,18 @@ const SOURCES = {
     return (j?.hits || []).map((x) => ({ title: text(x.title, 120), url: safeUrl(x.url) || `https://news.ycombinator.com/item?id=${x.objectID}`, snippet: text(`${x.points ?? 0} points, ${x.num_comments ?? 0} comments on Hacker News. ${x.story_text || ''}`, 300) }));
   },
   github: async (q, fetch) => {
-    const j = await json(fetch, `https://api.github.com/search/repositories?per_page=${MAX_RESULTS - 2}&q=${encodeURIComponent(q)}`);
-    return (j?.items || []).map((x) => ({ title: text(x.full_name, 120), url: safeUrl(x.html_url), snippet: text(`${x.stargazers_count ?? 0} stars. ${x.description || ''}`, 300) })).filter((x) => relevant(q, x));
+    // The search for repos matches names and descriptions: "latest bun release" finds nothing there, "bun" finds the repo.
+    const wantsRelease = RELEASE_Q.test(q);
+    const subject = (wantsRelease && topicWords(q).filter((w) => !RELEASE_Q.test(w)).join(' ')) || q;
+    const j = await json(fetch, `https://api.github.com/search/repositories?per_page=${MAX_RESULTS - 2}&q=${encodeURIComponent(subject)}`);
+    const repos = (j?.items || []).map((x) => ({ title: text(x.full_name, 120), url: safeUrl(x.html_url), snippet: text(`${x.stargazers_count ?? 0} stars. ${x.description || ''}`, 300) })).filter((x) => relevant(subject, x) && (subject === q || titled(subject, x)));
+    // The answer is then the latest release of the first repo: one more question. Without it the repos are still an answer.
+    if (wantsRelease && subject !== q && repos[0]) {
+      const name = repos[0].title;
+      const rel = await json(fetch, `https://api.github.com/repos/${name}/releases/latest`).catch(() => null);
+      if (rel?.html_url) repos.unshift({ title: text(`${name} latest release: ${rel.name || rel.tag_name}`, 120), url: safeUrl(rel.html_url), snippet: text(`Version ${rel.tag_name}, released ${String(rel.published_at || '').slice(0, 10)}. Changelog: ${rel.body || ''}`, 300) });
+    }
+    return repos;
   },
   stackoverflow: async (q, fetch, _searx, cache) => {
     if (await cache?.match(REST_KEY).catch(() => null)) return [];
@@ -261,7 +285,7 @@ const CACHE_SECONDS = 3600;
 const NEAR_MS = 1500;
 // Other sources, sites or another number of results is another answer. They are a part of the key of their own, so no question can be
 // written that is kept as an answer of the API.
-const cacheKey = (q, { only, sites, notSites, limit = MAX_RESULTS } = {}) => new Request(`https://search.flisk.si/cache/web/v9?q=${encodeURIComponent(q.toLowerCase())}${only || sites?.length || notSites?.length || limit !== MAX_RESULTS ? `&for=${encodeURIComponent(JSON.stringify([only, limit, sites, notSites]))}` : ''}`);
+const cacheKey = (q, { only, sites, notSites, limit = MAX_RESULTS, extracts } = {}) => new Request(`https://search.flisk.si/cache/web/v9?q=${encodeURIComponent(q.toLowerCase())}${only || sites?.length || notSites?.length || limit !== MAX_RESULTS || extracts ? `&for=${encodeURIComponent(JSON.stringify([only, limit, sites, notSites, ...(extracts ? ['extracts'] : [])]))}` : ''}`);
 
 // The API can ask for pages of some sites only, or for none of some (docs/adr/0007). "example.com" is also its subdomains.
 export const onSites = (url, sites) => { try { const h = new URL(url).hostname.toLowerCase(); return sites.some((s) => h === s || h.endsWith(`.${s}`)); } catch { return false; } };
@@ -372,10 +396,10 @@ async function withRetries(query, options) {
   return { ...answer, sources: first.sources };
 }
 
-async function searchExact(query, { fetch = globalThis.fetch, only = null, cache = globalThis.caches?.default, searx = null, soft = SOFT_GRACE_MS, limit = MAX_RESULTS, sites = [], notSites = [], strict = false, db = null } = {}) {
+async function searchExact(query, { fetch = globalThis.fetch, only = null, cache = globalThis.caches?.default, searx = null, soft = SOFT_GRACE_MS, limit = MAX_RESULTS, sites = [], notSites = [], strict = false, db = null, extracts = false } = {}) {
   const q = cleanQuery(query);
   if (!q) return { error: 'the search needs words to look for' };
-  const asked = { only, sites, notSites, limit };
+  const asked = { only, sites, notSites, limit, extracts };
   const saved = await cacheGet(cache, q, asked);
   const kept = saved?.results?.filter((r) => !isBlocked(r.url)); // a site can be blocked after the answer was kept
   if (kept?.length) return { ...saved, results: kept, cached: true };
@@ -432,7 +456,8 @@ async function searchExact(query, { fetch = globalThis.fetch, only = null, cache
   if (!ranked.length) {
     return { error: anyError && !answered.size ? 'upstream_unavailable' : `no web results for "${q}"`, sources: report, ...(anyError ? { degraded: true } : {}) };
   }
-  const results = ranked.map(({ title, url, snippet, source, matchesOnly }) => ({ title, url, snippet, source, ...(matchesOnly ? { matchesOnly } : {}) }));
+  const plainResults = ranked.map(({ title, url, snippet, source, matchesOnly }) => ({ title, url, snippet, source, ...(matchesOnly ? { matchesOnly } : {}) }));
+  const results = extracts ? await withExtracts(plainResults, timed(EXTRACT_MS)) : plainResults;
   // An answer without a source (slow, or it failed) is kept 5 minutes, not an hour, so the next ask can have the full set.
   const answer = { results, ...(anyError || live.partial ? { degraded: true } : {}) };
   // A page of our own index can leave it at any time, when its owner says so. Then it should not stay in kept answers for long.
