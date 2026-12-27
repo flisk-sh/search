@@ -5,19 +5,25 @@
 //   GET    /service/keys         Platform, for a person: their keys and calls
 //   POST   /service/keys         Platform, for a person who pressed a button: a new key, shown once
 //   DELETE /service/keys/<id>    the same: a key ends
+//   GET    /service/sites        Platform, for a person: their sites, and how many pages are in. /<id>/pages gives the pages with the reasons
+//   POST   /service/sites        Platform, for a person who pressed a button: a site is added, to be proved here in the cabinet
+//   POST   /service/sites/<id>/pages  the same: a page is read again. Platform cannot prove a site, or take out a site or a page
 //   GET, DELETE /person-data     Flisk Account: a person downloads or deletes what Search keeps about them (person-data.js)
 // The public keys are Worker secrets that flisk-sh/secrets sets (FS1_PUB_<CALLER>_<time>). A caller without one is refused.
+import { ApiError } from './api-error.js';
 import { createKey, history, listKeys, MAX_KEYS, MAX_NAME, nameOf, removeKey, today, CONSOLE } from './keys.js';
 import { addApp, removeApp, removeSite } from './pages.js';
 import { CALLERS as PERSON_CALLERS, PATH as PERSON_PATH, personData } from './person-data.js';
 import { startReader } from './reader.js';
 import * as jwt from './service-jwt.js';
+import { ROUTES as SITES } from './sites.js';
+import { siteCall } from './v1.js';
 
 export const CALLERS = {
   // Only about apps that Ship runs (`appAddress` below). `cleanup`: it says again that an app is gone.
   ship: { actions: ['app_live', 'app_gone'], why: ['person', 'cleanup'] },
   // Every change comes from a button that the person pressed there.
-  platform: { actions: ['key_list', 'key_create', 'key_revoke'], why: ['person'] },
+  platform: { actions: ['key_list', 'key_create', 'key_revoke', 'site_list', 'page_list', 'site_add', 'page_read_again'], why: ['person'] },
 };
 const ROUTES = [
   ['PUT', /^\/service\/apps\/([A-Za-z0-9_-]{1,64})$/, 'app_live'],
@@ -25,6 +31,10 @@ const ROUTES = [
   ['GET', /^\/service\/keys$/, 'key_list'],
   ['POST', /^\/service\/keys$/, 'key_create'],
   ['DELETE', /^\/service\/keys\/([A-Za-z0-9]{16})$/, 'key_revoke'],
+  ['GET', /^\/service\/sites$/, 'site_list'],
+  ['POST', /^\/service\/sites$/, 'site_add'],
+  ['GET', /^\/service\/sites\/([A-Za-z0-9_-]{1,64})\/pages$/, 'page_list'],
+  ['POST', /^\/service\/sites\/([A-Za-z0-9_-]{1,64})\/pages$/, 'page_read_again'],
 ];
 const HOUR = 3600;
 export const GONE = 'gone:';
@@ -43,6 +53,18 @@ export function appAddress(address) {
     return isApp && u.protocol === 'https:' && !u.port && !u.username ? `${u.origin}/` : '';
   } catch { return ''; }
 }
+
+/** The same call as in the cabinet (sites.js), counted the same. A mistake of the person is said in the words of the API. */
+const siteWork = (path, method) => async ({ env, request, id, userId, now, deps }) => {
+  const wake = async () => { if (env.READER) await startReader(env.READER); };
+  try {
+    const { status = 200, body } = await siteCall({ call: SITES[path][method], id, request, env, userId, keyId: CONSOLE, deps, now, wake });
+    return answer(body, status);
+  } catch (e) {
+    if (e instanceof ApiError) return e.answer();
+    throw e;
+  }
+};
 
 async function firstUse(db, { jti, exp }, now) {
   await db.prepare('DELETE FROM service_tokens WHERE exp <= ?').bind(now).run();
@@ -74,6 +96,10 @@ const RUN = {
     return made ? answer(made, 201) : refuse(409, 'too_many_keys', `You have ${MAX_KEYS} keys, which is the most. Remove one first.`);
   },
   async key_revoke({ env, id, userId }) { return (await removeKey(env.DB, userId, id)) ? answer({ ok: true }) : refuse(404, 'not_found', 'This key is gone already.'); },
+  site_list: siteWork('/sites', 'GET'),
+  site_add: siteWork('/sites', 'POST'),
+  page_list: siteWork('/sites/{id}/pages', 'GET'),
+  page_read_again: siteWork('/sites/{id}/pages', 'POST'),
 };
 
 async function checkKey(env, request, seconds) {
@@ -117,7 +143,7 @@ function person(request, env, now) {
   });
 }
 
-export async function handleService(request, env, now = Date.now()) {
+export async function handleService(request, env, deps = {}, now = Date.now()) {
   if (!env.DB) return refuse(503, 'not_ready', 'Search is not ready yet.');
   const { pathname } = new URL(request.url);
   const seconds = Math.floor(now / 1000);
@@ -140,8 +166,8 @@ export async function handleService(request, env, now = Date.now()) {
   // A name can pass to somebody else, so the number says whose rows these are. That an app is gone is about nobody.
   if (!who.githubId && action !== 'app_gone') return refuse(403, 'no_github_id', 'The token does not say the GitHub id.');
   if (request.method !== 'GET' && !(await firstUse(env.DB, who, seconds))) return refuse(401, 'used', 'This token was used before.');
-  const body = request.method === 'PUT' || request.method === 'POST' ? await request.json().catch(() => null) : {};
+  const body = request.method === 'PUT' || request.method === 'POST' ? await request.clone().json().catch(() => null) : {};
   if (!body || typeof body !== 'object') return refuse(400, 'bad_body', 'The body is not JSON.');
   console.log(JSON.stringify({ service: who.iss, action, why: who.why, jti: who.jti }));
-  return RUN[action]({ env, id: path.exec(pathname)[1], body, userId: who.githubId, now });
+  return RUN[action]({ env, request, deps, id: path.exec(pathname)[1], body, userId: who.githubId, now });
 }

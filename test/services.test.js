@@ -119,6 +119,31 @@ test('Platform makes, lists and ends keys for the person of the token', async ()
   expect((await w.call('platform', 'key_create', 'POST', '/service/keys', { body: { name: '' } })).status).toBe(400);
 });
 
+test('Platform lists and adds sites and has a page read again, for the person of the token, and can do no more', async () => {
+  const w = world();
+  const add = (url, id) => w.call('platform', 'site_add', 'POST', '/service/sites', { body: { url }, id });
+  const list = async (id) => (await w.call('platform', 'site_list', 'GET', '/service/sites', { id })).body.sites;
+  const made = await add('kites.example');
+  expect([made.status, made.body.state]).toEqual([201, 'unproven']);
+  expect((await add('localhost')).body.error).toMatchObject({ code: 'bad_address', message: 'This is not the address of a public site.' });
+  expect((await list()).map((s) => s.address)).toEqual(['https://kites.example/']);
+  expect(await list(8)).toEqual([]);
+  // An app of theirs on Ship: its pages, and one is read again.
+  await w.live('p1', 'https://kite.app.flisk.si/');
+  await work(w.env.DB, site({ 'https://kite.app.flisk.si/': 'Kites' }));
+  const pages = (id) => w.call('platform', 'page_list', 'GET', '/service/sites/p1/pages', { id });
+  expect((await pages()).body.pages).toMatchObject([{ url: 'https://kite.app.flisk.si/', state: 'in' }]);
+  expect((await pages(8)).status).toBe(404);
+  const again = (id) => w.call('platform', 'page_read_again', 'POST', '/service/sites/p1/pages', { body: { url: 'https://kite.app.flisk.si/' }, id });
+  expect((await again()).body.error.code).toBe('just_read');
+  expect((await again(8)).status).toBe(404);
+  w.env.DB.raw.run("UPDATE pages SET read_at = '2026-01-01T00:00:00.000Z'");
+  expect((await again()).status).toBe(202);
+  // Proving and taking out stay in the cabinet of Search.
+  for (const [method, path] of [['DELETE', `/service/sites/${made.body.id}`], ['POST', `/service/sites/${made.body.id}/proof`], ['DELETE', '/service/sites/p1/pages']]) expect((await w.call('platform', 'site_add', method, path, { body: method === 'POST' ? {} : undefined })).status).toBe(404);
+  expect((await w.call('ship', 'site_list', 'GET', '/service/sites')).status).toBe(401);
+});
+
 test('nobody else, nothing else, and each change once', async () => {
   const w = world();
   const keys = ['POST', '/service/keys', { body: { name: 'x' } }];
