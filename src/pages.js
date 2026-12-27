@@ -13,7 +13,8 @@ export const NEVER = '9999'; // after every date: only a new word from Ship brin
 export const AWAKE = 25 * 60_000; // Ship stops an app that sleeps 30 minutes after its deploy
 const MAX_ROWS = 3 * MAX_PAGES; // of one site, with the addresses that are out
 const FORGET = 30 * DAY;
-const MOST_BYTES = 350e6; // a free D1 database holds 500 MB, and another product may live in the same one
+// A free D1 database holds 500 MB, and ours is shared with Ranker, which has to go on writing. `meta` comes with each answer of D1.
+export const isFull = (meta) => meta?.size_after > 350e6;
 const MOST_ON_SITE = 2; // of one site for one question
 const at = (ms) => new Date(ms).toISOString();
 // Before every date, and another one each time: a reading that is under way then sees that it was asked for again.
@@ -105,8 +106,7 @@ export const takeInside = (db, prefix) => db.prepare(`UPDATE search_pages SET si
 async function addPages(db, siteId, urls, now, when = at(now)) {
   if (!urls.length) return;
   const inside = await sitesInside(db, siteId);
-  const { results: rows, meta } = await db.prepare('SELECT url, state FROM search_pages WHERE site_id = ?').bind(siteId).all();
-  if (meta?.size_after > MOST_BYTES) return console.error('the index is full: no new pages');
+  const rows = (await db.prepare('SELECT url, state FROM search_pages WHERE site_id = ?').bind(siteId).all()).results;
   // An address that only leads to another one takes no place, so a sitemap full of them still gives its pages.
   const room = Math.min(MAX_PAGES - rows.filter((r) => r.state !== 'out').length, MAX_ROWS - rows.length);
   const known = new Set(rows.map((r) => r.url));
@@ -200,10 +200,12 @@ async function readOne(db, page, now, deps) {
   if (!page.has_map && !isTwin) await addPages(db, page.site_id, seen.links, now, page.sleeps ? soon(now) : undefined);
 }
 
-/** Does the next piece of work. Returns what it was ('site', 'page' or null) and when there is more (a time, or null). */
+/** Does the next piece of work. While the database is full, only pages that are in are read again, and the rest waits. Returns what it was ('site', 'page' or null) and when there is more (a time, or null). */
 export async function step(db, now, deps) {
-  const site = await db.prepare('SELECT * FROM search_sites WHERE map_at <= ? ORDER BY map_at LIMIT 1').bind(at(now)).first();
-  const page = site ? null : await db.prepare('SELECT p.*, s.prefix, s.has_map, s.kind, s.sleeps, s.live_at FROM search_pages p JOIN search_sites s ON s.id = p.site_id WHERE p.next_at <= ? ORDER BY p.next_at LIMIT 1').bind(at(now)).first();
+  const { results: [first], meta } = await db.prepare('SELECT * FROM search_sites WHERE map_at <= ? ORDER BY map_at LIMIT 1').bind(at(now)).all();
+  const full = isFull(meta);
+  const site = full ? null : first;
+  const page = site ? null : await db.prepare("SELECT p.*, s.prefix, s.has_map, s.kind, s.sleeps, s.live_at FROM search_pages p JOIN search_sites s ON s.id = p.site_id WHERE p.next_at <= ? AND (p.state = 'in' OR NOT ?) ORDER BY p.next_at LIMIT 1").bind(at(now), Number(full)).first();
   const due = site ?? page;
   if (due && isAsleep(due, now)) {
     // Its turn came too late, or a reading of it failed. Ship says when it is up again.
@@ -218,6 +220,10 @@ export async function step(db, now, deps) {
       console.error('index', due.prefix, page?.url ?? '', e instanceof Error ? e.stack : e);
       await db.prepare(site ? 'UPDATE search_sites SET map_at = ? WHERE id = ?' : 'UPDATE search_pages SET next_at = ? WHERE id = ?').bind(at(now + RETRY), due.id).run();
     }
+  }
+  if (full && !page) {
+    console.error('the index is full: new pages wait');
+    return { did: null, next: now + RETRY };
   }
   const { next } = await db.prepare('SELECT MIN(t) AS next FROM (SELECT MIN(map_at) AS t FROM search_sites UNION ALL SELECT MIN(next_at) FROM search_pages)').first();
   return { did: site ? 'site' : page ? 'page' : null, next: !next || next === NEVER ? null : next.startsWith('0') ? now : Date.parse(next) };

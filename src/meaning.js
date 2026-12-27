@@ -3,6 +3,7 @@
 // Comparing all of them with a question would take too long for a free Worker, so one bit of each number is compared first, for every page
 // (kept in memory), and the numbers only for the best few.
 import { isQuota } from './share.js';
+import { isFull } from './pages.js';
 
 export const MODEL = '@cf/baai/bge-m3';
 const SIZE = 1024;
@@ -68,9 +69,9 @@ async function packed(ai, texts) {
 
 /** Gives numbers to pages that are in and have none, or have another text since. Returns how many it did, 0 when there is nothing to do. */
 export async function addVectors(db, ai) {
-  const { results } = await db.prepare(`SELECT p.id, p.hash, p.title, p.description, substr(p.body, 1, ?) AS body FROM search_pages p LEFT JOIN search_vectors v ON v.page_id = p.id AND v.hash = p.hash
+  const { results, meta } = await db.prepare(`SELECT p.id, p.hash, p.title, p.description, substr(p.body, 1, ?) AS body FROM search_pages p LEFT JOIN search_vectors v ON v.page_id = p.id AND v.hash = p.hash
     WHERE p.state = 'in' AND v.page_id IS NULL ORDER BY p.id LIMIT ?`).bind(TEXT_CHARS, AT_ONCE).all();
-  if (!results.length) return 0;
+  if (!results.length || isFull(meta)) return 0;
   // Cut at a character, never through the middle of an emoji.
   const made = await packed(ai, results.map((p) => [p.title, p.description, p.body].filter(Boolean).join('\n').slice(0, TEXT_CHARS).toWellFormed()));
   // Only for a page that is still in with this text.

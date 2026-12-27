@@ -242,18 +242,29 @@ test('a result of our own index can be reported, without what was searched for',
   expect([new URL(link).searchParams.get('title').startsWith('Report: https://a.com/'), link.includes('box+kite')]).toEqual([true, false]);
 });
 
-test('the database is shared: every name in it starts with search_, and a nearly full one gets no new pages', async () => {
-  const s = await site({ [`${A}sitemap.xml`]: urls(`${A}tides`), [A]: page('Home', 'Harbour'), [`${A}tides`]: page('Tides', 'High water') });
+test('the database is shared: every name in it starts with search_, and while it is nearly full only pages that are in are read', async () => {
+  const pages = { [`${A}sitemap.xml`]: urls(`${A}tides`), [A]: page('Home', 'Harbour'), [`${A}tides`]: page('Tides', 'High water') };
+  const s = await site(pages);
   expect(s.db.raw.query("SELECT name FROM sqlite_master WHERE name NOT LIKE 'search\\_%' ESCAPE '\\' AND name NOT LIKE 'sqlite_autoindex_search\\_%' ESCAPE '\\'").all()).toEqual([]);
   const { prepare } = s.db;
-  const full = (stmt) => ({ ...stmt, bind: (...a) => full(stmt.bind(...a)), all: async () => ({ ...(await stmt.all()), meta: { size_after: 400e6 } }) });
-  s.db.prepare = (sql) => full(prepare(sql));
-  const said = spyOn(console, 'error').mockImplementation(() => {});
+  const heavy = (stmt) => ({ ...stmt, bind: (...a) => heavy(stmt.bind(...a)), all: async () => ({ ...(await stmt.all()), meta: { size_after: 400e6 } }) });
+  const full = async (work) => {
+    s.db.prepare = (sql) => heavy(prepare(sql));
+    const said = spyOn(console, 'error').mockImplementation(() => {});
+    await work();
+    expect(said).toHaveBeenCalledWith('the index is full: new pages wait');
+    said.mockRestore();
+    s.db.prepare = prepare;
+  };
+  await full(async () => expect(await step(s.db, NOW, s.deps)).toEqual({ did: null, next: NOW + DAY }));
   await s.run();
-  expect(said).toHaveBeenCalledWith('the index is full: no new pages');
-  said.mockRestore();
-  expect(s.all()).toEqual({});
-  s.db.prepare = prepare;
-  await s.run(NOW + 8 * DAY);
   expect(s.all()).toEqual({ [A]: 'in', [`${A}tides`]: 'in' });
+  // A page that is gone still leaves, and a new one gets its turn when there is room.
+  delete pages[A];
+  pages[`${A}sitemap.xml`] = urls(`${A}tides`, `${A}boats`);
+  pages[`${A}boats`] = page('Boats', 'A list');
+  await full(() => s.run(NOW + 8 * DAY));
+  expect(s.all()).toEqual({ [A]: 'not_found', [`${A}tides`]: 'in' });
+  await s.run(NOW + 8 * DAY);
+  expect(s.all()[`${A}boats`]).toBe('in');
 });
