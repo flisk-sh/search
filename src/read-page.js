@@ -109,7 +109,7 @@ export async function readPage(address, deps = {}) {
 const NAMED = { amp: '&', quot: '"', lt: '<', gt: '>', apos: "'", nbsp: ' ', ndash: '–', mdash: '—', hellip: '…', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“', copy: '©', middot: '·', bull: '•' };
 const decode = (s) => s.replace(/&(#\d{1,7}|#[xX][0-9a-fA-F]{1,6}|[a-z]{2,6});/g, (whole, e) => {
   if (e[0] !== '#') return NAMED[e] ?? whole;
-  const n = /[xX]/.test(e[1]) ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+  const n = /[xX]/.test(e[1]) ? Number.parseInt(e.slice(2), 16) : Number.parseInt(e.slice(1), 10);
   return n > 31 && n < 0x110000 ? String.fromCodePoint(n) : ' ';
 });
 const tidy = (s) => s.replace(/[^\S\n]+/g, ' ').replace(/ ?\n[ \n]*/g, '\n').trim();

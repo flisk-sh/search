@@ -267,7 +267,7 @@ const moreSections = (more = {}, q = '') => {
   return parts.join('');
 };
 
-export function resultsPage({ q, tab, web, webError = null, places, more = {}, slow = false, shownFor = '', tile, chat, maps, lang = 'en', explicit = false }) {
+export function resultsPage({ q, tab, web, webError = '', places, more = {}, slow = false, shownFor = '', tile, chat, maps, lang = 'en', explicit = false }) {
   setLang(lang, explicit);
   const tabKey = TABS.some(([k]) => k === tab) ? tab : 'all';
   const tabs = `<nav class="tabs" aria-label="${esc(t('Result types'))}">${TABS.map(([k, label, icon]) => {

@@ -2,7 +2,7 @@
 export const BOT = 'FliskSearchBot';
 
 // One spelling for each path (RFC 9309, 2.2.2): "%61" is "a", and letters outside ASCII are written as bytes, as in the path of an address.
-const spelled = (path) => path.replace(/%([0-9a-f]{2})/gi, (whole, hex) => { const c = String.fromCharCode(parseInt(hex, 16)); return /[A-Za-z0-9\-._~]/.test(c) ? c : whole.toUpperCase(); })
+const spelled = (path) => path.replace(/%([0-9a-f]{2})/gi, (whole, hex) => { const c = String.fromCharCode(Number.parseInt(hex, 16)); return /[A-Za-z0-9\-._~]/.test(c) ? c : whole.toUpperCase(); })
   .replace(/[^\x21-\x7e]/gu, (c) => encodeURIComponent(c));
 
 /** The rules for a bot: those of the groups that name it, else those for "*". */

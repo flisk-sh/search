@@ -86,7 +86,7 @@ async function both(q, url, deps) {
   let timedOut = false;
   const slow = new Promise((resolve) => setTimeout(() => { timedOut = true; resolve([]); }, deps.placesWaitMs ?? PLACES_WAIT_MS));
   let sources = null;
-  let webError = null;
+  let webError = '';
   let shownFor = '';
   let degraded = false;
   let placesFailed = false;
@@ -94,7 +94,7 @@ async function both(q, url, deps) {
   const [web, places, more] = await Promise.all([
     searchWeb(q, deps).then((r) => {
       sources = r.sources || null;
-      webError = r.error || null;
+      webError = r.error || '';
       shownFor = r.shownFor || '';
       degraded = Boolean(r.degraded);
       return r.results || [];

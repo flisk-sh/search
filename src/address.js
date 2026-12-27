@@ -26,7 +26,7 @@ const ipv6Groups = (a) => {
   if (!/^[0-9a-f:]+$/.test(text)) return null;
   const side = (s) => {
     if (s === '') return [];
-    const gs = s.split(':').map((g) => (/^[0-9a-f]{1,4}$/.test(g) ? parseInt(g, 16) : null));
+    const gs = s.split(':').map((g) => (/^[0-9a-f]{1,4}$/.test(g) ? Number.parseInt(g, 16) : null));
     return gs.includes(null) ? null : gs;
   };
   const halves = text.split('::');
