@@ -151,4 +151,6 @@ test('without a general web index, the article named like the question goes firs
   const article = d('wikipedia', 'Lighthouse');
   const story = d('hackernews', 'A map of every lighthouse');
   expect(inTurns('what is a lighthouse', [...repos, story, article])).toEqual([article, ...repos.slice(0, 3), story, ...repos.slice(3)]);
+  const product = d('ranker', 'lighthouse: checks a page');
+  expect(inTurns('lighthouse', [product, article])).toEqual([product, article]);
 });

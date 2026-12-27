@@ -300,7 +300,7 @@ const PLACES = 3;
 export function inTurns(query, ranked) {
   const asked = topicWords(query);
   const isNamed = (d) => { const t = topicWords(d.title); return d.source === 'wikipedia' && asked.length > 0 && t.length === asked.length && asked.every((w) => t.includes(w)); };
-  const named = ranked.find(isNamed);
+  const named = ranked.some((d) => d.source === 'ranker') ? null : ranked.find(isNamed); // a product with that very name stays first
   const taken = new Map();
   const [now, later] = [[], []];
   for (const d of named ? [named, ...ranked.filter((x) => x !== named)] : ranked) {
