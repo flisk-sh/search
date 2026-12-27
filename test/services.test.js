@@ -34,7 +34,7 @@ test('Ship brings in an app and takes it out', async () => {
   expect(w.woken()).toBe(1);
   await work(w.env.DB, site({ [url]: 'Kites' }));
   expect(await found(w.env.DB, 'kites')).toEqual([url]);
-  expect(w.env.DB.raw.query('SELECT user_id, proof FROM owners').all()).toEqual([{ user_id: 7, proof: 'ship' }]);
+  expect(w.env.DB.raw.query('SELECT user_id, proof FROM search_owners').all()).toEqual([{ user_id: 7, proof: 'ship' }]);
   expect((await w.live('p1', 'https://kite.flisk.sh')).status).toBe(200); // it got a short name
   await work(w.env.DB, site({ 'https://kite.flisk.sh/': 'Kites' }));
   expect(await found(w.env.DB, 'kites')).toEqual(['https://kite.flisk.sh/']);
@@ -137,7 +137,7 @@ test('Platform lists and adds sites and has a page read again, for the person of
   const again = (id) => w.call('platform', 'page_read_again', 'POST', '/service/sites/p1/pages', { body: { url: 'https://kite.app.flisk.si/' }, id });
   expect((await again()).body.error.code).toBe('just_read');
   expect((await again(8)).status).toBe(404);
-  w.env.DB.raw.run("UPDATE pages SET read_at = '2026-01-01T00:00:00.000Z'");
+  w.env.DB.raw.run("UPDATE search_pages SET read_at = '2026-01-01T00:00:00.000Z'");
   expect((await again()).status).toBe(202);
   // Proving and taking out stay in the cabinet of Search.
   for (const [method, path] of [['DELETE', `/service/sites/${made.body.id}`], ['POST', `/service/sites/${made.body.id}/proof`], ['DELETE', '/service/sites/p1/pages']]) expect((await w.call('platform', 'site_add', method, path, { body: method === 'POST' ? {} : undefined })).status).toBe(404);
@@ -174,6 +174,6 @@ test('a person downloads and deletes what is kept about them', async () => {
   expect([got.data.keys.length, got.data.sites[0].address]).toEqual([1, 'https://kite.app.flisk.si/']);
   expect((await w.call('account', 'person_delete', 'DELETE', '/person-data')).body.status).toBe('completed');
   const left = (t) => w.env.DB.raw.query(`SELECT COUNT(*) AS n FROM ${t}`).get().n;
-  expect(['keys', 'usage', 'owners', 'sites'].map(left)).toEqual([1, 0, 0, 0]);
+  expect(['search_keys', 'search_usage', 'search_owners', 'search_sites'].map(left)).toEqual([1, 0, 0, 0]);
   expect((await w.call('ship', 'person_read', 'GET', '/person-data')).status).toBe(401);
 });

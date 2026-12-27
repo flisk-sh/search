@@ -38,8 +38,8 @@ const awake = (app, now) => !app.sleeps || now - Date.parse(app.since) < AWAKE;
 async function match(env, now, key, fetchImpl) {
   const listed = await readList(key, fetchImpl);
   const rows = async (sql) => (await env.DB.prepare(sql).all()).results;
-  const known = new Map((await rows("SELECT app_id, prefix, sleeps, live_at FROM sites WHERE kind = 'app'")).map((s) => [s.app_id, s]));
-  const gone = new Set((await rows(`SELECT jti FROM service_tokens WHERE jti LIKE '${GONE}%'`)).map((r) => r.jti.slice(GONE.length)));
+  const known = new Map((await rows("SELECT app_id, prefix, sleeps, live_at FROM search_sites WHERE kind = 'app'")).map((s) => [s.app_id, s]));
+  const gone = new Set((await rows(`SELECT jti FROM search_service_tokens WHERE jti LIKE '${GONE}%'`)).map((r) => r.jti.slice(GONE.length)));
   const wanted = new Set(listed.map((a) => a.id));
   const work = [...known.keys()].filter((id) => !wanted.has(id)).map((id) => () => removeApp(env.DB, id, now));
   for (const app of listed) {

@@ -68,13 +68,13 @@ async function packed(ai, texts) {
 
 /** Gives numbers to pages that are in and have none, or have another text since. Returns how many it did, 0 when there is nothing to do. */
 export async function addVectors(db, ai) {
-  const { results } = await db.prepare(`SELECT p.id, p.hash, p.title, p.description, substr(p.body, 1, ?) AS body FROM pages p LEFT JOIN vectors v ON v.page_id = p.id AND v.hash = p.hash
+  const { results } = await db.prepare(`SELECT p.id, p.hash, p.title, p.description, substr(p.body, 1, ?) AS body FROM search_pages p LEFT JOIN search_vectors v ON v.page_id = p.id AND v.hash = p.hash
     WHERE p.state = 'in' AND v.page_id IS NULL ORDER BY p.id LIMIT ?`).bind(TEXT_CHARS, AT_ONCE).all();
   if (!results.length) return 0;
   // Cut at a character, never through the middle of an emoji.
   const made = await packed(ai, results.map((p) => [p.title, p.description, p.body].filter(Boolean).join('\n').slice(0, TEXT_CHARS).toWellFormed()));
   // Only for a page that is still in with this text.
-  await db.batch(results.map((p, i) => db.prepare("INSERT OR REPLACE INTO vectors (page_id, hash, bits, nums) SELECT id, hash, ?, ? FROM pages WHERE id = ? AND hash = ? AND state = 'in'").bind(made[i].bits, made[i].nums, p.id, p.hash)));
+  await db.batch(results.map((p, i) => db.prepare("INSERT OR REPLACE INTO search_vectors (page_id, hash, bits, nums) SELECT id, hash, ?, ? FROM search_pages WHERE id = ? AND hash = ? AND state = 'in'").bind(made[i].bits, made[i].nums, p.id, p.hash)));
   return results.length;
 }
 
@@ -83,7 +83,7 @@ const kept = new WeakMap();
 async function allBits(db, now) {
   const have = kept.get(db);
   if (have && now - have.at < KEEP_MS) return have.rows;
-  const { results } = await db.prepare("SELECT v.page_id, v.bits, p.url FROM vectors v JOIN pages p ON p.id = v.page_id WHERE v.bits <> '' LIMIT ?").bind(MOST_PAGES).all();
+  const { results } = await db.prepare("SELECT v.page_id, v.bits, p.url FROM search_vectors v JOIN search_pages p ON p.id = v.page_id WHERE v.bits <> '' LIMIT ?").bind(MOST_PAGES).all();
   const rows = results.map((r) => ({ id: r.page_id, url: r.url, bits: wordsOfBits(r.bits) }));
   kept.set(db, { at: now, rows });
   return rows;
@@ -97,7 +97,7 @@ export async function nearPages(db, ai, question, { least = ALIKE, limit = 3, is
   const [vector] = await vectorsOf(ai, [question]);
   const asked = wordsOfBits(pack(vector).bits);
   const best = rows.map((r) => ({ id: r.id, far: differ(r.bits, asked) })).sort((a, b) => a.far - b.far).slice(0, FIRST);
-  const { results } = await db.prepare("SELECT p.url, p.title, p.description, substr(p.body, 1, 200) AS starts, v.nums FROM vectors v JOIN pages p ON p.id = v.page_id AND p.hash = v.hash WHERE p.state = 'in' AND v.page_id IN (SELECT value FROM json_each(?))")
+  const { results } = await db.prepare("SELECT p.url, p.title, p.description, substr(p.body, 1, 200) AS starts, v.nums FROM search_vectors v JOIN search_pages p ON p.id = v.page_id AND p.hash = v.hash WHERE p.state = 'in' AND v.page_id IN (SELECT value FROM json_each(?))")
     .bind(JSON.stringify(best.map((b) => b.id))).all();
   return results.map((p) => ({ url: p.url, title: p.title || p.url, snippet: p.description || p.starts, alike: alike(new Int8Array(bytesOf(p.nums).buffer), vector) }))
     .filter((p) => p.alike >= least).sort((a, b) => b.alike - a.alike).slice(0, limit);

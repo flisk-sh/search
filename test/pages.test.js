@@ -1,5 +1,5 @@
 // Our own index (docs/adr/0008): what goes in, what stays out and why, and what a question finds.
-import { expect, test } from 'bun:test';
+import { expect, spyOn, test } from 'bun:test';
 import { headOf, lookAt, mapOf, pageOf, tagsOf } from '../src/index-page.js';
 import { handle } from '../src/index.js';
 import { OWN_SITES } from '../src/own-sites.js';
@@ -22,8 +22,8 @@ async function site(pages) {
   await addSites(db, [A], 'own', NOW);
   /** Works until nothing is due at that time. */
   const run = async (now = NOW) => { let n = 0; while ((await step(db, now, { ...deps, fetch: (u) => deps.fetch(u), memo: new Map() })).did) if (++n > 300) throw new Error('it never ends'); return n; };
-  const all = () => Object.fromEntries(db.raw.query('SELECT url, state, reason FROM pages').all().map((r) => [r.url, r.reason ?? r.state]));
-  const isSound = () => db.raw.exec("INSERT INTO page_words (page_words, rank) VALUES ('integrity-check', 1)");
+  const all = () => Object.fromEntries(db.raw.query('SELECT url, state, reason FROM search_pages').all().map((r) => [r.url, r.reason ?? r.state]));
+  const isSound = () => db.raw.exec("INSERT INTO search_page_words (search_page_words, rank) VALUES ('integrity-check', 1)");
   return { db, deps, run, all, isSound };
 }
 const found = async (db, q, o) => (await findPages(db, q, o)).map((r) => r.url);
@@ -79,7 +79,7 @@ test('what stays out, and why', async () => {
     [A]: 'in', [`${A}main`]: 'in', [`${A}new`]: 'in', [`${A}secret`]: 'robots', [`${A}noindex`]: 'noindex', [`${A}header`]: 'noindex', [`${A}copy`]: 'canonical',
     [`${A}twin`]: 'duplicate', [`${A}moved`]: 'redirect', [`${A}away`]: 'leads_away', [`${A}gone`]: 'not_found', [`${A}down`]: 'unreachable',
   });
-  expect(s.db.raw.query("SELECT COUNT(*) AS n FROM pages WHERE state = 'out' AND reason <> 'duplicate' AND (body <> '' OR title <> '')").get().n).toBe(0);
+  expect(s.db.raw.query("SELECT COUNT(*) AS n FROM search_pages WHERE state = 'out' AND reason <> 'duplicate' AND (body <> '' OR title <> '')").get().n).toBe(0);
   s.isSound();
 });
 
@@ -115,7 +115,7 @@ test('a page that is closed leaves at once, and a sitemap that is down is asked 
   pages[`${A}b`] = () => new Response('', { status: 403 });
   await s.run(NOW + 7 * DAY);
   expect([await found(s.db, 'diary'), s.all()]).toEqual([[], { [A]: 'in', [`${A}b`]: 'forbidden' }]);
-  expect(s.db.raw.query('SELECT has_map, map_at FROM sites').get()).toEqual({ has_map: 1, map_at: new Date(NOW + 8 * DAY).toISOString() });
+  expect(s.db.raw.query('SELECT has_map, map_at FROM search_sites').get()).toEqual({ has_map: 1, map_at: new Date(NOW + 8 * DAY).toISOString() });
 });
 
 test('a sitemap full of addresses that lead on still gives its pages', async () => {
@@ -240,4 +240,20 @@ test('a result of our own index can be reported, without what was searched for',
   const html = await (await handle(new Request('https://search.flisk.si/?q=box+kite&lang=en'), { DB }, { cache: null, fetch: async () => new Response('', { status: 503 }) })).text();
   const link = /<a href="(https:\/\/github\.com\/flisk-sh\/search\/issues\/new[^"]*)"/.exec(html)?.[1];
   expect([new URL(link).searchParams.get('title').startsWith('Report: https://a.com/'), link.includes('box+kite')]).toEqual([true, false]);
+});
+
+test('the database is shared: every name in it starts with search_, and a nearly full one gets no new pages', async () => {
+  const s = await site({ [`${A}sitemap.xml`]: urls(`${A}tides`), [A]: page('Home', 'Harbour'), [`${A}tides`]: page('Tides', 'High water') });
+  expect(s.db.raw.query("SELECT name FROM sqlite_master WHERE name NOT LIKE 'search\\_%' ESCAPE '\\' AND name NOT LIKE 'sqlite_autoindex_search\\_%' ESCAPE '\\'").all()).toEqual([]);
+  const { prepare } = s.db;
+  const full = (stmt) => ({ ...stmt, bind: (...a) => full(stmt.bind(...a)), all: async () => ({ ...(await stmt.all()), meta: { size_after: 400e6 } }) });
+  s.db.prepare = (sql) => full(prepare(sql));
+  const said = spyOn(console, 'error').mockImplementation(() => {});
+  await s.run();
+  expect(said).toHaveBeenCalledWith('the index is full: no new pages');
+  said.mockRestore();
+  expect(s.all()).toEqual({});
+  s.db.prepare = prepare;
+  await s.run(NOW + 8 * DAY);
+  expect(s.all()).toEqual({ [A]: 'in', [`${A}tides`]: 'in' });
 });

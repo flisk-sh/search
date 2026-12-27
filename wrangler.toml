@@ -21,7 +21,9 @@ command = "bun run build"
 # Keys of the API, calls a day and the index of pages (schema.sql). It has no id here: the deploy finds the database by its name, and makes it the first time.
 [[d1_databases]]
 binding = "DB"
-database_name = "flisk-search"
+database_name = "flisk-ranker"
+database_id = "f034d409-6e64-4c0e-98cd-ad0abffc722a"
+# The account has its 10 free databases, so this one is shared with Ranker. Every name of ours starts with search_ (schema.sql).
 
 # Bots: src/guard.js gives one address more than 60 requests a minute a 429. The binding counts per data centre and
 # keeps no storage (available on Workers Free), so it stops one loud IP. A spread-out flood has to be stopped earlier,
