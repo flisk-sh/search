@@ -400,6 +400,7 @@ async function searchExact(query, { fetch = globalThis.fetch, only = null, cache
   const results = ranked.map(({ title, url, snippet, source, matchesOnly }) => ({ title, url, snippet, source, ...(matchesOnly ? { matchesOnly } : {}) }));
   // An answer without a source (slow, or it failed) is kept 5 minutes, not an hour, so the next ask can have the full set.
   const answer = { results, ...(anyError || live.partial ? { degraded: true } : {}) };
-  await cachePut(cache, q, asked, answer, answer.degraded ? 300 : CACHE_SECONDS);
+  // A page of our own index can leave it at any time, when its owner says so. Then it should not stay in kept answers for long.
+  await cachePut(cache, q, asked, answer, answer.degraded || results.some((r) => r.source === 'flisk') ? 300 : CACHE_SECONDS);
   return { ...answer, sources: report };
 }

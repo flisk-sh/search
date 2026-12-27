@@ -14,6 +14,7 @@
 //   GET /api/details      { website, phone, hours, photos, ... }  for the place card (?osm=W1&name=&town=&lat=&lon=)
 //   /v1/...               the API, with a key (src/v1.js), described at GET /openapi.json; GET /llms.txt names it for models
 //   GET /console          the cabinet: try it, keys, use (src/cabinet.js), with /auth/... and /api/console/... behind it
+//   /fs1/check, /service/..., /person-data   other Flisk services, with a signed token (src/services.js)
 //   GET /bot              what the robot that reads pages for the API and for our own index does, for the owners of sites
 // Searching here needs no account and nothing about it is kept: free public sources, answers cached in the Cache API. Stored are the count
 // of MCP tool calls, how much of its share of the free AI the site used today (src/share.js), for the API hashes of keys with a count
@@ -40,6 +41,7 @@ import { llmsText, openapi } from './openapi.js';
 import { BOT } from './robots.js';
 import { indexSize } from './pages.js';
 import { Reader, startReader } from './reader.js';
+import { handleService, isService } from './services.js';
 
 export { AiShare, CallCounter, Reader };
 
@@ -109,6 +111,8 @@ async function both(q, url, deps) {
 }
 
 export async function handle(request, env = {}, deps = {}) {
+  // Other Flisk services: a signed token decides, and they share one address, so no limit for each address.
+  if (isService(new URL(request.url).pathname)) return handleService(request, env);
   // Bots, floods and the AI-overview route are settled before any source is called (see src/guard.js).
   const refused = await guard(request, env);
   if (refused) return refused;

@@ -15,10 +15,12 @@ export class Reader {
     this.now = deps.now ?? Date.now;
   }
 
-  /** Any call makes sure that it is at work. */
+  /** Any call makes it look at once if there is work. */
   async fetch() {
     await setOwnSites(this.env.DB, this.now());
-    if ((await this.storage.getAlarm()) === null) await this.storage.setAlarm(this.now() + BETWEEN);
+    const soon = this.now() + BETWEEN;
+    const next = await this.storage.getAlarm();
+    if (next === null || next > soon) await this.storage.setAlarm(soon);
     return new Response(null, { status: 204 });
   }
 
@@ -39,7 +41,8 @@ export class Reader {
     } catch (e) {
       console.error('reader', e instanceof Error ? e.stack : e);
     }
-    await this.storage.setAlarm(wake);
+    // Somebody may have asked for an earlier one meanwhile.
+    await this.storage.setAlarm(Math.min(wake, (await this.storage.getAlarm()) ?? Infinity));
   }
 }
 

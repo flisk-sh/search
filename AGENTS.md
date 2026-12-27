@@ -1,12 +1,13 @@
 # AGENTS.md
 
-search.flisk.si: a Cloudflare Worker (`src/index.js`) without dependencies, and a cabinet at `/console` (`web/`, made from flisk-sh/portal-template). Two numbers are stored in Durable Objects: the count of MCP tool calls per tool name (`src/counter.js`), and how many Workers AI neurons the site used today (`src/share.js`). Call the model only through `sharedAI()`, which stops at this site's share (`AI_SHARE_NEURONS`).
+search.flisk.si: a Cloudflare Worker (`src/index.js`) with one dependency (`jose`, for tokens), and a cabinet at `/console` (`web/`, made from flisk-sh/portal-template). Two numbers are stored in Durable Objects: the count of MCP tool calls per tool name (`src/counter.js`), and how many Workers AI neurons the site used today (`src/share.js`). Call the model only through `sharedAI()`, which stops at this site's share (`AI_SHARE_NEURONS`).
 
 - The API (`src/v1.js`, [ADR 0007](docs/adr/0007-search-is-an-api-with-its-own-cabinet.md)) keeps hashes of keys and calls a day in D1 (`src/keys.js`, `schema.sql`). Never store or log a question, a key or an address that somebody asked to read.
 - A change to a call of the API goes into `src/openapi.js` too; `test/v1.test.js` compares them. A change that breaks callers gets a new path.
 - The API never uses SearXNG or DuckDuckGo: their terms do not let us pass the results on (`API_SOURCES`).
 - `/v1/contents` opens addresses that strangers name. Every one, and every redirect, goes through `src/address.js` and `src/robots.js`.
 - Our own index ([ADR 0008](docs/adr/0008-search-indexes-the-sites-people-add-and-the-apps-on-ship.md)): `src/reader.js` (a Durable Object, one page a second) calls `step()` in `src/pages.js`, which stores what `src/index-page.js` reads. Every change of a row of `pages` that is `in` goes through `wordsOut` and `wordsIn`, or the search in text breaks. `GET /api/index` says how big it is and starts the reader. A site is ours only when it is in `src/own-sites.js`.
+- Other Flisk services call `src/services.js` with a signed token. What each may do is its `CALLERS`: keep it to the table in flisk-sh/connectors ADR 0171. `src/service-jwt.js` and `src/person-data.js` are copies: never edit them here. A new table with something about a person goes into `person()` there too.
 - Never edit `web/kit/`: change flisk-sh/portal-template, then `bun run --cwd web kit update`. A new screen also goes into `isCabinetPage` (`src/cabinet.js`).
 - Check before you push: `bun install`, then `bun run check` (lint, types, tests, build, a dry-run bundle; CI runs the same).
 - Run locally: `bun run dev` (port 8798), with maps.flisk.si's `bun run dev` on 8797. `wrangler dev` does not work under Bun. It prints a key for the API. The cabinet with a stand-in for the sign-in: `bun run --cwd web dev`.

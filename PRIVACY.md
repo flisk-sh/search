@@ -16,7 +16,7 @@ What you ask and which pages you read are never stored or logged. Removing a key
 
 ### Our own index
 
-Search reads the public pages of a list of sites, which today are Flisk's own ([src/own-sites.js](src/own-sites.js)). Of each page it keeps the address, title, description, first 8,000 characters of text, language and date. A page that is gone or says `noindex` loses its text at the next reading, and its address goes after 30 days when it does not come back. Nothing about the people who search is in the index.
+Search reads the public pages of Flisk's own sites ([src/own-sites.js](src/own-sites.js)) and of apps on Flisk Ship whose owner lets Search find them. For such an app it keeps GitHub's number for the owner's account. When the app is deleted, or its owner turns that off, its pages leave the index at once and the results within minutes. Of each page it keeps the address, title, description, first 8,000 characters of text, language and date. A page that is gone or says `noindex` loses its text at the next reading, and its address goes after 30 days when it does not come back. Nothing about the people who search is in the index.
 
 ### Topics
 

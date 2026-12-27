@@ -30,6 +30,8 @@ jobs:
       - name: Cabinet (lint, types, tests, build)
         run: bun run --cwd web check
       - run: bun run test
+      - name: The service token file matches flisk-sh/connectors
+        run: bun scripts/sync-service-jwt.mjs --check
 
   worker:
     name: Worker bundle

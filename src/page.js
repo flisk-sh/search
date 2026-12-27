@@ -383,7 +383,7 @@ export const botPage = (bot) => {
   return shell('en', `${bot}: the robot of Flisk Search`, `<header class="top"><a class="logo" href="/">${ICON.search(26)}<b>search<span>.</span>flisk</b></a></header>
 <main class="bot"><h1>${esc(bot)}</h1>
 <p>This robot opens a page when somebody who uses the <a href="/llms.txt">Flisk Search API</a> asks for its text. It keeps no copy of that page.</p>
-<p>It also reads the sites in the index of Flisk Search, which today are Flisk's own. Of a page there it keeps the title, the description, the first 8,000 characters of text, the language and the date.</p>
+<p>It also reads the sites in the index of Flisk Search, which today are Flisk's own and apps on Flisk Ship whose owner lets Search find them. Of a page there it keeps the title, the description, the first 8,000 characters of text, the language and the date.</p>
 <h2>What it does on your site</h2>
 <ul><li>It reads <code>robots.txt</code> first and obeys it. It remembers the file for an hour.</li><li>It opens no pictures, styles or scripts.</li><li>For the index it reads at most one page a second and 100 pages of a site, once a week. A page that says <code>noindex</code>, or that names another address as its <code>canonical</code> one, stays out. A page that is gone leaves the index at the next reading.</li><li>It calls itself <code>${esc(bot)}/1.0</code>.</li></ul>
 <h2>How to keep it out</h2>

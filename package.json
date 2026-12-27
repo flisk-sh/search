@@ -11,5 +11,8 @@
   },
   "workspaces": [
     "web"
-  ]
+  ],
+  "dependencies": {
+    "jose": "6.3.1"
+  }
 }
