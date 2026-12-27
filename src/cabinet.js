@@ -54,7 +54,10 @@ export const isCabinetCall = (path) => path.startsWith('/auth/') || path === '/a
 const PAGE = /^\/console(?:\/(?:keys|use|sites(?:\/[A-Za-z0-9_-]{1,64})?))?\/?$/;
 export const isCabinetPage = (path) => PAGE.test(path);
 
-/** The home page of the site knows nothing of accounts, so a sign-in that has no other place to go ends in the cabinet. */
+/** If the browser has a session here, by name only: enough to choose a link, never to let somebody in. */
+export const hasSession = (request) => /(?:^|;\s*)(?:__Host-)?flisk_search=[^;\s]/.test(request.headers.get('cookie') ?? '');
+
+/** The search pages have no cabinet of their own, so a sign-in that has no other place to go ends in the cabinet. */
 export async function cabinetCall(request, env, deps) {
   const url = new URL(request.url);
   if (url.pathname === '/auth/start' && ['', '/'].includes(url.searchParams.get('next') ?? '')) {

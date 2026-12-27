@@ -37,7 +37,7 @@ import { guard } from './guard.js';
 import { addCall, CallCounter, totalCalls } from './counter.js';
 import { AiShare, sharedAI } from './share.js';
 import { probe } from './meaning.js';
-import { cabinetCall, cabinetPage, isCabinetCall, isCabinetPage } from './cabinet.js';
+import { cabinetCall, cabinetPage, hasSession, isCabinetCall, isCabinetPage } from './cabinet.js';
 import { handleApi, isApi } from './v1.js';
 import { llmsText, openapi } from './openapi.js';
 import { BOT } from './robots.js';
@@ -139,10 +139,11 @@ export async function handle(request, env = {}, deps = {}) {
       const langParam = url.pathname === '/zh/' ? 'zh' : url.searchParams.get('lang') || '';
       const lang = pickLang(request.headers.get('accept-language'), langParam, request.headers.get('cookie'));
       const explicit = LANGS.includes(langParam.toLowerCase().slice(0, 2));
-      if (!q) return html(homePage({ ...o, lang, explicit, city: MAIN_CITY[request.cf?.country] || '' }), { cacheSeconds: 300 });
+      const isIn = hasSession(request);
+      if (!q) return html(homePage({ ...o, lang, explicit, isIn, city: MAIN_CITY[request.cf?.country] || '' }), { cacheSeconds: 300 });
       const { web, webError, places, more, slow, shownFor } = await both(q, url, deps);
       const tile = places[0] ? tileFor(places[0].lat, places[0].lon, 15) : null;
-      return html(resultsPage({ q, tab: url.searchParams.get('tab') || 'all', web, webError, places, more, slow, shownFor, tile, lang, explicit, ...o }));
+      return html(resultsPage({ q, tab: url.searchParams.get('tab') || 'all', web, webError, places, more, slow, shownFor, tile, lang, explicit, isIn, ...o }));
     }
     case '/embed':
       return html(embedPage({ q, ...o, lang: url.searchParams.get('lang') ? pickLang('', url.searchParams.get('lang')) : '' }), { framedBy: o.maps, cacheSeconds: q ? 0 : 300 });

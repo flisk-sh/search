@@ -89,3 +89,20 @@ test('the robot has a page, and crawlers may read what is meant for them', async
   for (const path of ['/bot', '/llms.txt', '/openapi.json']) expect([path, (await handle(new Request(ORIGIN + path, { headers: { 'user-agent': 'GPTBot' } }), {}, {})).status]).toEqual([path, 200]);
   expect(await (await handle(new Request(`${ORIGIN}/bot`), {}, {})).text()).toContain('FliskSearchBot');
 });
+
+test('the search pages lead to the cabinet, and offer "Sign in" only without a session', async () => {
+  const env = newEnv();
+  const [nobody, ana] = [await as(env), await as(env, ANA)];
+  for (const path of ['/', '/?q=react%20deploy']) {
+    const [out, signedIn] = [await (await nobody(path)).text(), await (await ana(path)).text()];
+    expect(out).toContain('<a href="/console">Sites and API</a>');
+    expect(out).toContain('href="/auth/start?next=%2Fconsole"');
+    expect(signedIn).toContain('<a href="/console">Sites and API</a>');
+    expect(signedIn).not.toContain('/auth/start');
+  }
+  // A sign-in that was started and a session that was ended are not sessions.
+  for (const cookie of ['__Host-flisk_search_state=a.b', '__Host-flisk_search=']) {
+    const page = await handle(new Request(`${ORIGIN}/`, { headers: { cookie } }), env, wiki);
+    expect(await page.text()).toContain('/auth/start');
+  }
+});
