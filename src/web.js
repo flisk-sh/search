@@ -104,7 +104,18 @@ export const searxFrom = (env = {}) => {
   return /^(https:\/\/[^/]+|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)/.test(url) && env.SEARXNG_TOKEN ? { url, token: String(env.SEARXNG_TOKEN) } : null;
 };
 
-// Each source: (query, fetch, searx) -> [{ title, url, snippet }]. A source that fails or is blocked just returns nothing.
+// Stack Exchange counts calls per address, and Workers share theirs with others. Over its limit it answers 400 or 429 and says how long to
+// stay away, and every call before that is refused too (367 of them on 2026-12-26). So the source rests that long, for the whole data centre.
+const REST_KEY = 'https://search.flisk.si/cache/rest/stackoverflow';
+const REST_MAX = 6 * 3600;
+export function stackExchangeRest(r, body) {
+  if (r.ok) return Number(body?.backoff) || 0; // an answer can ask for a pause too
+  if (r.status !== 429 && body?.error_name !== 'throttle_violation') return 0;
+  const said = Number(/available in (\d+) second/.exec(String(body?.error_message))?.[1]) || Number(r.headers.get('retry-after')) || 3600;
+  return Math.min(REST_MAX, Math.max(60, said));
+}
+
+// Each source: (query, fetch, searx, cache) -> [{ title, url, snippet }]. A source that fails or is blocked just returns nothing.
 const SOURCES = {
   searxng: async (q, fetch, searx) => {
     if (!searx) return [];
@@ -126,8 +137,12 @@ const SOURCES = {
     const j = await json(fetch, `https://api.github.com/search/repositories?per_page=${MAX_RESULTS - 2}&q=${encodeURIComponent(q)}`);
     return (j?.items || []).map((x) => ({ title: text(x.full_name, 120), url: safeUrl(x.html_url), snippet: text(`${x.stargazers_count ?? 0} stars. ${x.description || ''}`, 300) })).filter((x) => relevant(q, x));
   },
-  stackoverflow: async (q, fetch) => {
-    const j = await json(fetch, `https://api.stackexchange.com/2.3/search/advanced?order=desc&sort=relevance&site=stackoverflow&pagesize=${MAX_RESULTS - 2}&q=${encodeURIComponent(q)}`);
+  stackoverflow: async (q, fetch, _searx, cache) => {
+    if (await cache?.match(REST_KEY).catch(() => null)) return [];
+    const r = await fetch(`https://api.stackexchange.com/2.3/search/advanced?order=desc&sort=relevance&site=stackoverflow&pagesize=${MAX_RESULTS - 2}&q=${encodeURIComponent(q)}`, { headers: { ...UA, accept: 'application/json' } });
+    const j = await r.json().catch(() => null);
+    const pause = stackExchangeRest(r, j);
+    if (pause) await cache?.put(REST_KEY, new Response('1', { headers: { 'cache-control': `public, max-age=${pause}` } })).catch(() => {});
     return (j?.items || []).map((x) => ({ title: text(x.title, 120), url: safeUrl(x.link), snippet: text(`${x.is_answered ? 'Answered' : 'Unanswered'}, ${x.score ?? 0} votes. Tags: ${(x.tags || []).join(', ')}`, 300) }));
   },
   arxiv: async (q, fetch) => {
@@ -336,7 +351,7 @@ async function searchExact(query, { fetch = globalThis.fetch, only = null, cache
     if (res.ok) answered.add(tag);
     return res;
   };
-  const run = (n, text, tag) => SOURCES[n](text, heard(tag, timed(n === 'searxng' ? SEARX_TIMEOUT_MS : TIMEOUT_MS)), searx).then((rs) => {
+  const run = (n, text, tag) => SOURCES[n](text, heard(tag, timed(n === 'searxng' ? SEARX_TIMEOUT_MS : TIMEOUT_MS)), searx, cache).then((rs) => {
     // Full search engines (our SearXNG, DuckDuckGo) already rank by relevance: a good result for "pizza in Maribor" need not name both words
     // in its title and snippet. Sources that answer with their closest page (Wikipedia, GitHub...) still must.
     const kept = rs.filter((x) => x.url && x.title && (TRUSTED.has(n) || relevant(q, x))).map((x) => ({ ...x, source: n }));
