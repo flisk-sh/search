@@ -11,8 +11,8 @@ const TEXT_CHARS = 2000; // of a page: its title, its description and how it sta
 const AT_ONCE = 8;
 const MOST_PAGES = 2000; // more would take the first question after a pause too long
 const FIRST = 30; // chosen by their bits
-/** How alike a page and a question must be, from 0 to 1. Not measured yet: /api/index?probe=1 shows the numbers. */
-export const ALIKE = 0.6;
+/** How alike a page and a question must be, from 0 to 1. Measured on 2026-12-27 with PROBES (docs/adr/0008): right pages had 0.57 to 0.66, and questions without an answer 0.46 at most. */
+export const ALIKE = 0.55;
 const KEEP_MS = 5 * 60_000;
 
 const base64 = (bytes) => btoa(String.fromCharCode(...bytes));
