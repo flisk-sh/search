@@ -12,7 +12,7 @@ For everybody, two numbers: a count of MCP tool calls, and how much of its free 
 - For each key: the name you gave it, its last four characters, a hash (the key itself is not kept), when you made it and when it was last used.
 - How many calls you made on each day, for each key, for 31 days.
 
-What you ask and which pages you read are never stored or logged. Removing a key deletes its row at once.
+The database is shared with [Ranker](https://ranker.flisk.si), another Flisk product, in tables of its own. What you ask and which pages you read are never stored or logged. Removing a key deletes its row at once.
 
 ### Our own index
 

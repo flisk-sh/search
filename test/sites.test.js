@@ -112,7 +112,7 @@ test('nobody sees or changes the site of another person', async () => {
   expect(await w.found('kites')).toEqual(['https://kites.example/']);
   expect((await bob('DELETE', `/sites/${his.id}`)).status).toBe(200);
   expect(await w.found('kites')).toEqual([]);
-  expect(w.DB.raw.query("SELECT (SELECT COUNT(*) FROM claims) + (SELECT COUNT(*) FROM owners) + (SELECT COUNT(*) FROM sites) + (SELECT COUNT(*) FROM pages) AS n").get().n).toBe(0);
+  expect(w.DB.raw.query("SELECT (SELECT COUNT(*) FROM search_claims) + (SELECT COUNT(*) FROM search_owners) + (SELECT COUNT(*) FROM search_sites) + (SELECT COUNT(*) FROM search_pages) AS n").get().n).toBe(0);
 });
 
 test('a page is taken out, stays out, and comes back when it is asked for', async () => {
@@ -147,7 +147,7 @@ test('a new page is read when it is asked for, but not one of another site, and 
   expect(await w.found('fresh')).toEqual(['https://kites.example/new']);
   expect((await me('POST', `/sites/${id}/pages`, { url: '/new' })).code).toBe('just_read');
   for (const url of ['https://other.example/', 'https://kites.example.evil.com/', 'https://kites.example/a.png', 7]) expect((await me('POST', `/sites/${id}/pages`, { url })).code).toBe('bad_address');
-  w.DB.raw.transaction(() => { for (let n = 0; n < 98; n++) w.DB.raw.run("INSERT INTO pages (site_id, url, next_at) SELECT site_id, ?, '9999' FROM pages LIMIT 1", [`https://kites.example/p${n}`]); })();
+  w.DB.raw.transaction(() => { for (let n = 0; n < 98; n++) w.DB.raw.run("INSERT INTO search_pages (site_id, url, next_at) SELECT site_id, ?, '9999' FROM search_pages LIMIT 1", [`https://kites.example/p${n}`]); })();
   expect((await me('POST', `/sites/${id}/pages`, { url: '/more' })).code).toBe('full');
 });
 
@@ -195,9 +195,9 @@ test('an app on Ship is in the list, and is turned off on Ship', async () => {
   expect((await me('DELETE', '/sites/app1')).code).toBe('on_ship');
   expect((await me('POST', '/sites/app1/pages', { url: 'https://owl.flisk.sh/' })).code).toBe('asleep');
   // A page that its owner took out stays out after the next deploy.
-  w.DB.raw.run("INSERT INTO pages (site_id, url, state, reason, next_at) SELECT id, 'https://owl.flisk.sh/x', 'out', 'removed', '9999' FROM sites");
+  w.DB.raw.run("INSERT INTO search_pages (site_id, url, state, reason, next_at) SELECT id, 'https://owl.flisk.sh/x', 'out', 'removed', '9999' FROM search_sites");
   await addApp(w.DB, { appId: 'app1', prefix: 'https://owl.flisk.sh/', sleeps: true, userId: 7 }, now);
-  expect(w.DB.raw.query("SELECT next_at FROM pages WHERE reason = 'removed'").get().next_at).toBe('9999');
+  expect(w.DB.raw.query("SELECT next_at FROM search_pages WHERE reason = 'removed'").get().next_at).toBe('9999');
 });
 
 test('one of our own sites can have an owner, and stays when they leave', async () => {
@@ -248,7 +248,7 @@ test('openapi.json says what each call takes and gives', async () => {
   await check('POST', '/sites', { url });
   const id = await owned(w, me);
   await w.work();
-  w.DB.raw.run("UPDATE pages SET read_at = '2026-01-01T00:00:00.000Z'");
+  w.DB.raw.run("UPDATE search_pages SET read_at = '2026-01-01T00:00:00.000Z'");
   for (const [method, path, body] of [['GET', '/sites'], ['GET', `/sites/${id}`], ['POST', `/sites/${id}/proof`], ['GET', `/sites/${id}/pages`], ['POST', `/sites/${id}/inspect`, { url }], ['POST', `/sites/${id}/pages`, { url }], ['GET', `/sites/${id}/sitemaps`], ['PUT', `/sites/${id}/sitemaps`, { url: null }], ['DELETE', `/sites/${id}/pages?url=${url}`], ['DELETE', `/sites/${id}`]]) await check(method, path, body);
 });
 
@@ -266,7 +266,7 @@ test('a page that is taken out while it is read stays out, and so does the same 
   const slow = { ...w.net.deps, memo: new Map(), fetch: async (a) => { if (a === shown) await takeOut(); return w.net.deps.fetch(a); } };
   expect((await step(w.DB, Date.now(), slow)).did).toBe('page');
   expect(await w.found('secret')).toEqual([]);
-  expect(w.DB.raw.query('SELECT state, reason FROM pages WHERE url = ?').get(shown)).toEqual({ state: 'out', reason: 'removed' });
+  expect(w.DB.raw.query('SELECT state, reason FROM search_pages WHERE url = ?').get(shown)).toEqual({ state: 'out', reason: 'removed' });
 });
 
 test('a site that is removed while we look for its proof does not go in', async () => {
@@ -276,7 +276,7 @@ test('a site that is removed while we look for its proof does not go in', async 
   const get = w.net.deps.fetch;
   w.net.deps.fetch = async (a) => { if (String(a) === proofs[0].address) { await me('DELETE', `/sites/${id}`); return new Response(proofs[0].value, { headers: { 'content-type': 'text/plain' } }); } return get(a); };
   expect((await me('POST', `/sites/${id}/proof`)).code).toBe('not_found');
-  expect(w.DB.raw.query('SELECT (SELECT COUNT(*) FROM sites) + (SELECT COUNT(*) FROM owners) AS n').get().n).toBe(0);
+  expect(w.DB.raw.query('SELECT (SELECT COUNT(*) FROM search_sites) + (SELECT COUNT(*) FROM search_owners) AS n').get().n).toBe(0);
 });
 
 test('a folder that is a site of its own has its pages, also when the whole host is one', async () => {
@@ -315,11 +315,11 @@ test('a page that is asked for sees new rules in robots.txt at once, and a full 
   await w.work();
   expect((await me('GET', `/sites/${id}/pages?state=out`)).body.pages[0].reason).toBe('robots');
   net.pages['https://kites.example/robots.txt'] = 'User-agent: *\nDisallow:';
-  w.DB.raw.run("UPDATE pages SET read_at = '2026-01-01T00:00:00.000Z'");
+  w.DB.raw.run("UPDATE search_pages SET read_at = '2026-01-01T00:00:00.000Z'");
   await me('POST', `/sites/${id}/pages`, { url: '/new' });
   await w.work();
   expect(await w.found('fresh')).toHaveLength(1);
   await me('DELETE', `/sites/${id}/pages?url=/new`);
-  w.DB.raw.transaction(() => { for (let n = 0; n < 99; n++) w.DB.raw.run("INSERT INTO pages (site_id, url, next_at) SELECT site_id, ?, '9999' FROM pages LIMIT 1", [`https://kites.example/p${n}`]); })();
+  w.DB.raw.transaction(() => { for (let n = 0; n < 99; n++) w.DB.raw.run("INSERT INTO search_pages (site_id, url, next_at) SELECT site_id, ?, '9999' FROM search_pages LIMIT 1", [`https://kites.example/p${n}`]); })();
   expect((await me('POST', `/sites/${id}/pages`, { url: '/new' })).code).toBe('full');
 });

@@ -46,7 +46,7 @@ test('nothing without a sign-in, from another site, or for an account that was s
   const ana = await as(env, ANA);
   expect((await ana('/api/console/keys', { method: 'POST', body: { name: 'a' }, origin: 'https://evil.com' })).status).toBe(403);
   expect((await ana('/api/console/keys', { method: 'POST', body: { name: 'a' }, account: 2 })).status).toBe(409);
-  expect(env.DB.raw.prepare('SELECT COUNT(*) AS n FROM keys').get().n).toBe(0);
+  expect(env.DB.raw.prepare('SELECT COUNT(*) AS n FROM search_keys').get().n).toBe(0);
 });
 
 test('a question tried here is a real search, and counts', async () => {

@@ -33,7 +33,7 @@ async function start(options) {
   const errorOf = async (...args) => { const res = await call(...args); const { error } = await res.json(); return [res.status, error.code, error.message]; };
   return { DB, key, id, deps, call, errorOf };
 }
-const usedToday = (db) => db.raw.prepare('SELECT COALESCE(SUM(calls), 0) AS n FROM usage').get().n;
+const usedToday = (db) => db.raw.prepare('SELECT COALESCE(SUM(calls), 0) AS n FROM search_usage').get().n;
 
 // A small check of a value against a schema: enough for the schemas in openapi.js. Returns what is wrong, or ''.
 const doc = openapi('https://search.flisk.si');
@@ -147,7 +147,7 @@ test('the limit of a day holds for a person over all keys, for everybody, and a 
   await removeKey(DB, 7, second.id);
   expect((await errorOf('/v1/search', { body: { query: 'x' } })).slice(0, 2)).toEqual([429, 'day_limit']);
   expect(await charge(DB, 8, 'k', now)).toBe('ok');
-  DB.raw.exec(`UPDATE days SET calls = ${CALLS_FOR_ALL}`);
+  DB.raw.exec(`UPDATE search_days SET calls = ${CALLS_FOR_ALL}`);
   expect(await charge(DB, 8, 'k', now)).toBe('all');
   // The next day everything starts again, and rows of long ago are gone.
   expect(await charge(DB, 7, id, now + 40 * 86_400_000)).toBe('ok');
@@ -193,7 +193,7 @@ test('five pages that each lead on twice are read, or say why not', async () => 
 test('only the hash of a key is stored, no question, and a person has a limited number of keys', async () => {
   const { DB, key, call } = await start();
   await call('/v1/search', { body: { query: 'my secret question' } });
-  const all = JSON.stringify(['keys', 'usage', 'days'].map((t) => DB.raw.prepare(`SELECT * FROM ${t}`).all()));
+  const all = JSON.stringify(['search_keys', 'search_usage', 'search_days'].map((t) => DB.raw.prepare(`SELECT * FROM ${t}`).all()));
   expect(all).not.toContain(key);
   expect(all).not.toContain('question');
   for (let i = 1; i < MAX_KEYS; i++) expect(await createKey(DB, 7, `k${i}`)).not.toBeNull();

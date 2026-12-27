@@ -67,8 +67,8 @@ const siteWork = (path, method) => async ({ env, request, id, userId, now, deps 
 };
 
 async function firstUse(db, { jti, exp }, now) {
-  await db.prepare('DELETE FROM service_tokens WHERE exp <= ?').bind(now).run();
-  return (await db.prepare('INSERT OR IGNORE INTO service_tokens (jti, exp) VALUES (?, ?)').bind(jti, exp).run()).meta.changes === 1;
+  await db.prepare('DELETE FROM search_service_tokens WHERE exp <= ?').bind(now).run();
+  return (await db.prepare('INSERT OR IGNORE INTO search_service_tokens (jti, exp) VALUES (?, ?)').bind(jti, exp).run()).meta.changes === 1;
 }
 
 const RUN = {
@@ -81,7 +81,7 @@ const RUN = {
   },
   async app_gone({ env, id, now }) {
     // For an hour, so that a list of Ship's that was made before this does not bring it back (ship-apps.js).
-    await env.DB.prepare('INSERT INTO service_tokens (jti, exp) VALUES (?, ?) ON CONFLICT(jti) DO UPDATE SET exp = excluded.exp').bind(GONE + id, Math.floor(now / 1000) + HOUR).run();
+    await env.DB.prepare('INSERT INTO search_service_tokens (jti, exp) VALUES (?, ?) ON CONFLICT(jti) DO UPDATE SET exp = excluded.exp').bind(GONE + id, Math.floor(now / 1000) + HOUR).run();
     await removeApp(env.DB, id);
     return answer({ ok: true });
   },
@@ -114,7 +114,7 @@ async function checkKey(env, request, seconds) {
 }
 
 const rows = async (stmt) => (await stmt.all()).results ?? [];
-const recent = async (db, seconds) => (await db.prepare("SELECT COUNT(*) AS n FROM service_tokens WHERE jti LIKE 'person:%' AND exp > ?").bind(seconds).first()).n;
+const recent = async (db, seconds) => (await db.prepare("SELECT COUNT(*) AS n FROM search_service_tokens WHERE jti LIKE 'person:%' AND exp > ?").bind(seconds).first()).n;
 function person(request, env, now) {
   const { DB: db } = env;
   const seconds = Math.floor(now / 1000);
@@ -122,21 +122,21 @@ function person(request, env, now) {
     jwt, env, now, service: 'search', origin: audience(env),
     read: async ({ githubId }) => ({
       keys: await listKeys(db, githubId),
-      calls: await rows(db.prepare('SELECT day, key_id, calls FROM usage WHERE user_id = ? ORDER BY day').bind(githubId)),
-      sites: await rows(db.prepare('SELECT s.prefix AS address, o.proof, o.proven_at FROM owners o JOIN sites s ON s.id = o.site_id WHERE o.user_id = ? ORDER BY s.prefix').bind(githubId)),
-      added_sites: await rows(db.prepare('SELECT prefix AS address, added_at FROM claims WHERE user_id = ? ORDER BY prefix').bind(githubId)),
+      calls: await rows(db.prepare('SELECT day, key_id, calls FROM search_usage WHERE user_id = ? ORDER BY day').bind(githubId)),
+      sites: await rows(db.prepare('SELECT s.prefix AS address, o.proof, o.proven_at FROM search_owners o JOIN search_sites s ON s.id = o.site_id WHERE o.user_id = ? ORDER BY s.prefix').bind(githubId)),
+      added_sites: await rows(db.prepare('SELECT prefix AS address, added_at FROM search_claims WHERE user_id = ? ORDER BY prefix').bind(githubId)),
       not_in_this_file: ['The keys themselves: Search keeps only a hash of each.', 'The text of the pages of your sites, which is public on them.'],
     }),
     remove: async ({ githubId }) => {
-      const sites = await rows(db.prepare("SELECT site_id FROM owners WHERE user_id = ?1 AND NOT EXISTS (SELECT 1 FROM owners o WHERE o.site_id = owners.site_id AND o.user_id <> ?1) AND site_id NOT IN (SELECT id FROM sites WHERE kind = 'own')").bind(githubId));
+      const sites = await rows(db.prepare("SELECT site_id FROM search_owners WHERE user_id = ?1 AND NOT EXISTS (SELECT 1 FROM search_owners o WHERE o.site_id = search_owners.site_id AND o.user_id <> ?1) AND site_id NOT IN (SELECT id FROM search_sites WHERE kind = 'own')").bind(githubId));
       for (const { site_id: id } of sites) await removeSite(db, id);
-      await db.batch(['keys', 'usage', 'owners', 'claims'].map((table) => db.prepare(`DELETE FROM ${table} WHERE user_id = ?`).bind(githubId)));
+      await db.batch(['search_keys', 'search_usage', 'search_owners', 'search_claims'].map((table) => db.prepare(`DELETE FROM ${table} WHERE user_id = ?`).bind(githubId)));
       const until = new Date(now + 30 * 86_400_000).toISOString().slice(0, 10);
       return { status: 'completed', stays: [{ what: "Copies in our provider's backups", why: 'They cannot be deleted one by one. They expire by themselves.', until }] };
     },
     firstUse: (used) => firstUse(db, used, seconds),
     countDelete: async ({ githubId }) => {
-      await db.prepare('INSERT INTO service_tokens (jti, exp) VALUES (?, ?) ON CONFLICT(jti) DO UPDATE SET exp = excluded.exp').bind(`person:${githubId}`, seconds + HOUR).run();
+      await db.prepare('INSERT INTO search_service_tokens (jti, exp) VALUES (?, ?) ON CONFLICT(jti) DO UPDATE SET exp = excluded.exp').bind(`person:${githubId}`, seconds + HOUR).run();
       return recent(db, seconds);
     },
     recent: () => recent(db, seconds),
