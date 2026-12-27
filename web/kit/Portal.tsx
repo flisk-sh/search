@@ -8,7 +8,7 @@ import { LayerProvider } from '@astryxdesign/core/Layer';
 import { useHotkeys } from '@astryxdesign/core/hooks';
 import { findScreen, type Live, type PortalConfig } from './config.ts';
 import { Finder } from './Finder.tsx';
-import { Guard, reloadOnMissingFile } from './Guard.tsx';
+import { Guard, LastGuard, reloadOnMissingFile } from './Guard.tsx';
 import { LookProvider, useLook } from './look.tsx';
 import { Sidebar, TopBar } from './Menu.tsx';
 import { HereContext, pictureAt } from './here.ts';
@@ -64,7 +64,7 @@ export function openPortal(config: PortalConfig) {
   reloadOnMissingFile();
   createRoot(root).render(
     <StrictMode>
-      <LookProvider slug={config.slug}><LayerProvider><SessionProvider hasSignIn={!config.hasNoSignIn}><Around><Shell config={config} /></Around></SessionProvider></LayerProvider></LookProvider>
+      <LookProvider slug={config.slug}><LayerProvider><LastGuard><SessionProvider hasSignIn={!config.hasNoSignIn} whoCookieOf={config.whoFromCookie ? config.slug : undefined}><Around><Shell config={config} /></Around></SessionProvider></LastGuard></LayerProvider></LookProvider>
     </StrictMode>,
   );
 }

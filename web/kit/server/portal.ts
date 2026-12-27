@@ -2,6 +2,7 @@
 // checks before a portal's own API runs. The pages are static files, so this runs only for /api, /auth and /healthz.
 import { fliskSession } from './flisk-session.js';
 import { failed, traced } from './trace.js';
+import { forgetWho, whoCookie } from './who.js';
 
 /** Who a person is, and when they signed in (ms). An action in another service can ask for a fresh sign-in. */
 export interface User { login: string; id: number; since: number }
@@ -33,7 +34,7 @@ const withHeaders = (res: Response) => {
 };
 
 /** `routes` are the fixed paths that an error report names in full, such as /api/check. Any other is cut to its first part. */
-export function createWorker<E extends PortalEnv>({ slug, api, open, routes = [] }: { slug: string; api?: Api<E>; open?: OpenApi<E>; routes?: string[] }) {
+export function createWorker<E extends PortalEnv>({ slug, api, open, routes = [], hasWhoCookie = false }: { slug: string; api?: Api<E>; open?: OpenApi<E>; routes?: string[]; hasWhoCookie?: boolean }) {
   const auth = fliskSession({ slug });
 
   async function handle(req: Request, env: E, ctx: Ctx = { waitUntil() {} }, deps: Deps = {}): Promise<Response> {
@@ -48,7 +49,10 @@ export function createWorker<E extends PortalEnv>({ slug, api, open, routes = []
     if (path === '/auth/start' && reading) return withHeaders(auth.start(req, env));
     if (path === '/auth/done' && reading) {
       const { user, next } = await auth.done(req, env, now);
-      return withHeaders(user && auth.ready(env) ? await auth.finish(env, user, next, now) : auth.failed(env, '/?signin=failed'));
+      if (!user || !auth.ready(env)) return withHeaders(auth.failed(env, '/?signin=failed'));
+      const done = withHeaders(await auth.finish(env, user, next, now));
+      if (hasWhoCookie) done.headers.append('set-cookie', whoCookie(env, slug, user));
+      return done;
     }
 
     // Everything that changes something must come from a page of this site.
@@ -62,7 +66,12 @@ export function createWorker<E extends PortalEnv>({ slug, api, open, routes = []
 
     const user = await auth.read(req, env, now);
     if (path === '/api/me' && reading) return json({ login: user?.login ?? null, id: user?.id ?? null });
-    if (!user) return fail(401, 'Sign in first.');
+    if (!user) {
+      const res = fail(401, 'Sign in first.');
+      // The page thinks somebody is signed in: it is told that nobody is.
+      if (hasWhoCookie) res.headers.append('set-cookie', forgetWho(env, slug));
+      return res;
+    }
     // The page says which account it was opened with. A tab from before a switch must not show or change the new account's things.
     const opened = req.headers.get('x-flisk-account');
     if (opened !== String(user.id) && (opened || !reading)) {
@@ -72,7 +81,11 @@ export function createWorker<E extends PortalEnv>({ slug, api, open, routes = []
   }
 
   /** The answer that signs a person out, for a portal that deletes their data. */
-  const signedOut = (env: E) => json({ ok: true }, 200, { 'set-cookie': auth.signOut(env) });
+  const signedOut = (env: E) => {
+    const res = json({ ok: true }, 200, { 'set-cookie': auth.signOut(env) });
+    if (hasWhoCookie) res.headers.append('set-cookie', forgetWho(env, slug));
+    return res;
+  };
 
   return {
     handle,

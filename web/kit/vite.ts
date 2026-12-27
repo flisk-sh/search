@@ -11,7 +11,7 @@ const b64u = (b: ArrayBuffer | string) => Buffer.from(b as string).toString('bas
 const DEV_LOGIN = 'https://dev-login.invalid';
 type Handle = (req: Request, env: never, ctx: { waitUntil(work: Promise<unknown>): void }) => Promise<Response>;
 
-function worker(handle: Handle, extra: Record<string, unknown>): Plugin {
+function worker(handle: Handle, extra: Record<string, unknown>, paths?: RegExp): Plugin {
   const use = async (middlewares: Connect.Server) => {
     const keys = await crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify']) as CryptoKeyPair;
     const shared = { LOGIN_PUBLIC_KEY: b64u(await crypto.subtle.exportKey('raw', keys.publicKey) as ArrayBuffer), SESSION_SECRET: crypto.randomUUID(), ...extra };
@@ -26,7 +26,7 @@ function worker(handle: Handle, extra: Record<string, unknown>): Plugin {
         const payload = b64u(JSON.stringify({ aud: origin, login: isSecond ? 'dev-two' : 'dev', id: isSecond ? 2 : 1, exp: Date.now() / 1000 + 60 }));
         back.searchParams.set('flisk_token', `${payload}.${b64u(await crypto.subtle.sign('Ed25519', keys.privateKey, Buffer.from(payload)))}`);
         out = new Response(null, { status: 302, headers: { location: back.href } });
-      } else if (/^\/(api|auth)\/|^\/healthz$/.test(url.pathname)) {
+      } else if (/^\/(api|auth)\/|^\/healthz$/.test(url.pathname) || paths?.test(url.pathname)) {
         const chunks: Buffer[] = [];
         for await (const c of req) chunks.push(c as Buffer);
         const env = { ...shared, PUBLIC_ORIGIN: origin, LOGIN_ORIGIN: DEV_LOGIN } satisfies PortalEnv;
@@ -57,7 +57,8 @@ function liveHeaders(): Plugin {
   };
 }
 
-export const portalVite = ({ handle, env = {} }: { handle: Handle; env?: Record<string, unknown> }) => defineConfig({
-  plugins: [react(), liveHeaders(), worker(handle, env)],
+/** `paths`: what else the Worker answers, as in run_worker_first: /^\/i\// for pictures, for example. */
+export const portalVite = ({ handle, env = {}, paths }: { handle: Handle; env?: Record<string, unknown>; paths?: RegExp }) => defineConfig({
+  plugins: [react(), liveHeaders(), worker(handle, env, paths)],
   build: { outDir: 'dist', chunkSizeWarningLimit: 1200 },
 });

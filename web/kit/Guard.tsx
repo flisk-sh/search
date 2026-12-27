@@ -2,6 +2,7 @@
 import { Component, type ReactNode } from 'react';
 import { Page } from './Page.tsx';
 import { Failed, LoadingRows } from './states.tsx';
+import { Stage } from './Show.tsx';
 
 const KEY = 'portal_reloaded';
 const PAUSE = 60_000;
@@ -35,5 +36,16 @@ export class Guard extends Component<{ title: string; children: ReactNode }, { i
           : <Failed title="This page did not open" message="Flisk may have a new version, or your connection dropped." onRetry={() => location.reload()} />}
       </Page>
     );
+  }
+}
+
+/** Around the menu and everything else that no screen's Guard covers. It names the error, so a person can send it to us. */
+export class LastGuard extends Component<{ children: ReactNode }, { error: string }> {
+  override state = { error: '' };
+  static getDerivedStateFromError(e: unknown) { return { error: String(e).slice(0, 300) }; }
+  override render() {
+    const { error } = this.state;
+    if (!error) return this.props.children;
+    return <Stage><Failed title="This page did not open" message={error} onRetry={() => location.reload()} /></Stage>;
   }
 }
