@@ -1,0 +1,32 @@
+// The cabinet of Flisk Search: its name, its menu and its screens. The frame around them is the kit (../docs/adr/0007).
+import { lazy } from 'react';
+import { ChartBarIcon, CodeBracketIcon, DocumentTextIcon, KeyIcon, MagnifyingGlassIcon, ShieldCheckIcon } from '@heroicons/react/24/outline';
+import { ChartBarIcon as ChartSolid, KeyIcon as KeySolid, MagnifyingGlassIcon as SearchSolid } from '@heroicons/react/24/solid';
+import { definePortal } from './kit/config.ts';
+
+export default definePortal({
+  name: 'Flisk Search',
+  slug: 'search',
+  icon: MagnifyingGlassIcon,
+  picture: 'search',
+  color: 'cyan',
+  menu: [
+    { title: 'Cabinet', isTitleHidden: true, items: [
+      { label: 'Try it', to: '/console', icon: MagnifyingGlassIcon, selectedIcon: SearchSolid, picture: 'search' },
+      { label: 'Keys', to: '/console/keys', icon: KeyIcon, selectedIcon: KeySolid, picture: 'login' },
+      { label: 'Use', to: '/console/use', icon: ChartBarIcon, selectedIcon: ChartSolid, picture: 'flisk-analytics' },
+    ] },
+  ],
+  // A new address also goes into ../src/cabinet.js, or the Worker answers it with "not found".
+  screens: [
+    { path: '/console', title: 'Try it', page: lazy(() => import('./src/pages/Try.tsx')), words: ['search', 'api', 'question', 'пошук', 'спробувати'] },
+    { path: '/console/keys', title: 'Keys', page: lazy(() => import('./src/pages/Keys.tsx')), words: ['token', 'secret', 'api', 'ключі'], needsSignIn: true },
+    { path: '/console/use', title: 'Use', page: lazy(() => import('./src/pages/Use.tsx')), words: ['usage', 'limit', 'calls', 'використання', 'ліміт'], needsSignIn: true },
+  ],
+  links: [
+    { label: 'API description', href: '/openapi.json', icon: DocumentTextIcon },
+    { label: 'Source', href: 'https://github.com/flisk-sh/search', icon: CodeBracketIcon },
+    { label: 'Privacy', href: 'https://flisk.si/privacy/', icon: ShieldCheckIcon },
+    { label: 'Terms', href: 'https://flisk.si/terms/', icon: DocumentTextIcon },
+  ],
+});

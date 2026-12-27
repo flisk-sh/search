@@ -1,0 +1,108 @@
+/* The look of kit/Show.tsx (docs/adr/0006-a-coloured-opening.md). Colours are flat, and the same in light and dark: what stands on one
+   takes its light value. Sizes follow the room the page has beside the menu, not the window, so a folded menu gives a larger page. */
+[data-color='blue'] { --show-color: #8fc4ff; }
+[data-color='cyan'] { --show-color: #7fdceb; }
+[data-color='green'] { --show-color: #93db9c; }
+[data-color='orange'] { --show-color: #ffa983; }
+[data-color='pink'] { --show-color: #ffa6c9; }
+[data-color='purple'] { --show-color: #c9b1ff; }
+[data-color='teal'] { --show-color: #7fdcc4; }
+[data-color='yellow'] { --show-color: #ffd766; }
+
+.show-page { container: show / inline-size; min-height: 100%; }
+.show-page[data-top] { min-height: 0; }
+.show-notice { padding: 16px 40px; }
+
+.show-opening { --color-text-secondary: #2a333f; color-scheme: light; background: var(--show-color); color: #14181f; overflow: hidden; }
+.show-opening-in { box-sizing: border-box; max-width: 1200px; margin-inline: auto; padding-inline: 40px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 42%); gap: 32px; min-height: 440px; }
+.show-opening-text { align-self: center; padding-block: 48px; display: grid; gap: 20px; min-width: 0; }
+/* The repeated :not(#\#) outranks Astryx, whose own rules carry several ids. */
+.show-opening h1:not(#\#):not(#\#):not(#\#):not(#\#):not(#\#) { margin: 0; color: inherit; font-size: clamp(38px, 5.6cqi, 68px); line-height: 1.02; font-weight: 600; letter-spacing: -.035em; text-wrap: balance; }
+.show-lead { margin: 0; max-width: 32em; font-size: 19px; line-height: 1.45; text-wrap: pretty; }
+.show-action { max-width: 520px; margin-top: 8px; }
+.show-picture { align-self: end; min-width: 0; }
+.show-picture img { display: block; width: 100%; height: auto; }
+
+/* The top of every other page. */
+.show-top, .show-bar, .show-stage { --color-text-secondary: #2a333f; color-scheme: light; background: var(--show-color); color: #14181f; }
+.show-top-in, .show-bar-in, .show-body-in { box-sizing: border-box; max-width: 1200px; margin-inline: auto; padding-inline: 40px; }
+.show-page:has(> [data-width='full']) :is(.show-top-in, .show-bar-in, .show-body-in), .show-page[data-top] .show-top-in { max-width: none; }
+.show-top-in { padding-block: 28px 32px; display: grid; gap: 24px; }
+.show-top-row { display: flex; flex-wrap: wrap; align-items: center; gap: 20px 24px; }
+.show-top .show-tile { flex: none; width: 76px; height: 76px; padding: 12px; border-radius: 20px; font-size: 30px; box-shadow: 0 8px 20px #0000001a; }
+.show-top-words { flex: 1 1 260px; min-width: 0; display: grid; gap: 6px; }
+.show-top-name { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-width: 0; }
+.show-top h1:not(#\#):not(#\#):not(#\#):not(#\#):not(#\#) { margin: 0; color: inherit; font-size: clamp(30px, 4cqi, 44px); line-height: 1.08; font-weight: 600; letter-spacing: -.03em; overflow-wrap: anywhere; }
+.show-top p { margin: 0; max-width: 46em; font-size: 16px; line-height: 1.45; text-wrap: pretty; }
+.show-mark { padding: 4px 12px; border-radius: 99px; background: #fff; }
+.show-mark:empty { display: none; }
+/* A grey button is muddy on a colour. */
+.show-actions { --color-neutral: #ffffffb8; display: flex; flex-wrap: wrap; gap: 8px; }
+/* Above a window, which needs the room itself. */
+.show-page[data-top] .show-top-in { padding-block: 16px; gap: 12px; }
+.show-page[data-top] .show-tile { width: 52px; height: 52px; padding: 8px; border-radius: 15px; font-size: 21px; }
+.show-bar { position: sticky; top: 0; z-index: 2; }
+.show-bar-in { padding-block: 12px; }
+.show-page:has(.show-bar) .show-top-in { padding-block-end: 16px; }
+.show-body-in { padding-block: 40px 80px; }
+.show-body[data-width='mixed'] .show-body-in > :not(dialog) { max-width: 960px; }
+.show-body[data-width='text'] .show-body-in > :not(dialog) { max-width: 640px; }
+.show-body h2:not(#\#):not(#\#):not(#\#):not(#\#):not(#\#) { font-size: 23px; line-height: 1.25; letter-spacing: -.02em; }
+
+.show-stage { box-sizing: border-box; min-height: 100%; display: grid; place-items: center; padding: 48px 20px; }
+.show-stage-card { box-sizing: border-box; width: 100%; max-width: 440px; padding: 40px 32px; border-radius: 28px; background: #fff; box-shadow: 0 16px 40px #0000001f; }
+
+.show-rest { box-sizing: border-box; max-width: 1200px; margin-inline: auto; padding: 64px 40px 80px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 72px; }
+.show-part { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+.show-part-head { display: grid; gap: 8px; }
+.show-part-head h2:not(#\#):not(#\#):not(#\#):not(#\#):not(#\#) { margin: 0; font-size: 32px; line-height: 1.15; font-weight: 600; letter-spacing: -.025em; }
+.show-about { margin: 0; max-width: 44em; font-size: 17px; line-height: 1.5; color: var(--color-text-secondary); text-wrap: pretty; }
+
+.show-covers { container: covers / inline-size; }
+.show-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px 24px; }
+.show-grid[data-columns='2'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.show-grid[data-columns='4'] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.show-card { position: relative; display: grid; grid-template-rows: auto 1fr; gap: 16px; min-width: 0; }
+.show-cover { color-scheme: light; display: grid; place-items: center; height: 168px; border-radius: 20px; background: var(--show-color); transition: transform .18s ease; }
+.show-grid[data-columns='4'] .show-cover { height: 144px; }
+.show-tile { box-sizing: border-box; display: grid; place-items: center; width: 92px; height: 92px; padding: 14px; border-radius: 24px; background: #fff; color: #14181f; box-shadow: 0 10px 24px #0000001f; font: 600 38px/1 var(--font-family-heading); letter-spacing: -.03em; transition: transform .18s ease; }
+.show-tile img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.show-words { display: grid; gap: 6px; align-content: start; min-width: 0; overflow-wrap: anywhere; }
+.show-name { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; justify-content: space-between; }
+.show-name h3:not(#\#):not(#\#):not(#\#):not(#\#):not(#\#) { margin: 0; font-size: 19px; line-height: 1.3; font-weight: 600; letter-spacing: -.015em; }
+.show-name a { color: inherit; text-decoration: none; }
+/* The whole card is the link. */
+.show-name a::after { content: ''; position: absolute; inset: 0; border-radius: 20px; }
+.show-name a:focus-visible { outline: none; }
+.show-name a:focus-visible::after { outline: 3px solid var(--color-text-primary); outline-offset: 4px; }
+.show-card[data-link]:hover .show-cover { transform: translateY(-4px); }
+.show-card[data-link]:hover .show-tile { transform: rotate(-4deg); }
+
+@container covers (max-width: 860px) {
+  .show-grid[data-columns='4'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container covers (max-width: 640px) {
+  .show-grid[data-columns] { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .show-card { grid-template-columns: 72px minmax(0, 1fr); grid-template-rows: auto; align-items: center; }
+  .show-grid[data-columns] .show-cover { height: 72px; border-radius: 18px; }
+  .show-tile { width: 50px; height: 50px; padding: 7px; border-radius: 13px; box-shadow: none; font-size: 21px; }
+}
+@container show (max-width: 760px) {
+  .show-opening-in { grid-template-columns: minmax(0, 1fr); gap: 0; min-height: 0; padding-inline: 20px; }
+  .show-opening-text { padding-block: 36px 20px; gap: 16px; }
+  .show-lead { font-size: 18px; }
+  .show-picture { justify-self: center; width: min(100%, 340px); }
+  .show-rest { padding: 44px 20px 56px; gap: 52px; }
+  .show-part { gap: 20px; }
+  .show-part-head h2:not(#\#):not(#\#):not(#\#):not(#\#):not(#\#) { font-size: 27px; }
+  .show-notice { padding: 12px 20px; }
+  .show-top-in, .show-bar-in, .show-body-in { padding-inline: 20px; }
+  .show-top-in { padding-block: 20px 24px; gap: 16px; }
+  .show-top-row { gap: 16px; }
+  .show-top .show-tile { width: 56px; height: 56px; padding: 8px; border-radius: 16px; font-size: 23px; }
+  .show-top-words { flex-basis: 200px; }
+  .show-body-in { padding-block: 28px 56px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .show-card .show-cover, .show-card .show-tile { transition: none; transform: none !important; }
+}

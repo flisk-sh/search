@@ -4,8 +4,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "bun test",
+    "build": "bun run --cwd web build",
+    "test": "bun test test",
     "dev": "bun scripts/dev.js",
-    "check": "bunx wrangler@4 deploy --dry-run --outdir dist-worker"
-  }
+    "check": "bun run --cwd web check && bun test test && bunx wrangler@4 deploy --dry-run --outdir dist-worker"
+  },
+  "workspaces": [
+    "web"
+  ]
 }

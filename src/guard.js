@@ -5,6 +5,8 @@
 //   2. an address over its budget gets a 429 — the Workers rate limiting binding, counted per data centre, no storage,
 //   3. the AI overview answers only the page itself: it is the one route that spends neurons.
 // Requests blocked here never reach the sources, so an attack costs a response and nothing upstream.
+import { isApi, tooMany } from './v1.js';
+
 export const CRAWLERS =
   /(bytespider|ccbot|gptbot|chatgpt-user|oai-searchbot|claudebot|claude-web|anthropic-ai|perplexitybot|amazonbot|applebot-extended|meta-externalagent|facebookbot|googleother|ahrefsbot|semrushbot|mj12bot|dotbot|petalbot|dataforseo|serpstatbot|blexbot|zoominfobot|imagesiftbot|diffbot|scrapy|headlesschrome|phantomjs|puppeteer|playwright|selenium)/i;
 
@@ -45,11 +47,13 @@ export async function guard(request, env = {}) {
   const path = new URL(request.url).pathname;
   if (path === '/robots.txt') return null;
 
-  // /mcp is for AI agents by design: their user agents look like bots, so they are judged only by the budget.
-  if (path !== '/mcp' && isCrawler(request.headers.get('user-agent'))) {
-    return refuse('This is a search page for people. Agents can use /mcp, developers /api/search (see https://search.flisk.si).');
+  // These are for programs and agents by design: their user agents look like bots, so they are judged only by the budget.
+  const isForPrograms = path === '/mcp' || isApi(path) || ['/openapi.json', '/llms.txt', '/bot'].includes(path);
+  if (!isForPrograms && isCrawler(request.headers.get('user-agent'))) {
+    return refuse('This is a search page for people. Agents can use /mcp, developers /v1 (see https://search.flisk.si/llms.txt).');
   }
   if ((await overBudget(request, env.RATE)) === true) {
+    if (isApi(path)) return tooMany();
     return refuse('Too many requests from this address. Try again in a minute.', 429, { 'retry-after': '60' });
   }
   if (path === '/api/overview' && !fromThePage(request, env)) {

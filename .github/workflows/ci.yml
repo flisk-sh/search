@@ -1,5 +1,5 @@
 # Tests and a dry-run bundle of the Worker on every push to main and every pull request.
-# Deploys stay a hand-run `wrangler deploy`.
+# deploy.yml puts main live.
 name: CI
 
 on:
@@ -26,7 +26,10 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: 1.4.3
-      - run: bun test
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - name: Cabinet (lint, types, tests, build)
+        run: bun run --cwd web check
+      - run: bun run test
 
   worker:
     name: Worker bundle
@@ -39,5 +42,6 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: 1.4.3
+      - run: bun install --frozen-lockfile --ignore-scripts
       - name: Bundle the Worker as deploy would
         run: bunx wrangler@4 deploy --dry-run --outdir dist-worker

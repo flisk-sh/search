@@ -96,7 +96,9 @@ ICE is impact, confidence and ease, each from 1 to 10, multiplied. The scores ar
 ## Risks
 
 - **Whose results are they?** SearXNG reads the pages of Bing and Brave, not a paid API. We already show those results without a key. Offering them as an API for other people's products is a bigger step, and we have not read what their terms say about it. **Before the API is announced, somebody reads them.** Before anything is sold, those results come from a source we pay for, or from our own index.
-- **It can be slow or empty.** SearXNG sleeps, and sometimes reads only the first word of a question ([0001](0001-pages-that-answer-one-word-say-so.md)). The answer says when a source failed (`degraded`), as `/api/search` does.
+  - **They were read on 2026-12-27.** [Microsoft's agreement](https://www.microsoft.com/en/servicesagreement/upcoming) (13.f.i) gives Bing's material for noncommercial, personal use, and asks for permission to build your own products with it. [Brave's API terms](https://api-dashboard.search.brave.com/terms-of-service) (3.b.xii) forbid passing results on, so option B is out too.
+  - So the API leaves out SearXNG and DuckDuckGo. It finds pages on Wikipedia, GitHub, Stack Overflow, Hacker News and arXiv, in the ranker, and in our own index ([0008](0008-sites-people-add-are-indexed.md)). `/v1/contents` reads any public page.
+- **It can be slow or empty.** A source can be down or have nothing. The answer says when a source failed (`degraded`), as `/api/search` does.
 - **It is not search by meaning.** We rank by words. Do not write "like Exa" on the page until the same 50 questions have been put to both.
 
 ## Order of work

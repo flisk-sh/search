@@ -376,3 +376,17 @@ sync();if(C.q){inp.value=C.q;sync();full(true)}height();})();</script>`;
     { bar: false, count: false, extraHead: `<style>${EMBED_CSS}</style>` },
   );
 }
+
+/** /bot: for the owner of a site who found our robot in the logs. In English, as every robot's page. */
+export const botPage = (bot) => {
+  setLang('en', false);
+  return shell('en', `${bot}: the robot of Flisk Search`, `<header class="top"><a class="logo" href="/">${ICON.search(26)}<b>search<span>.</span>flisk</b></a></header>
+<main class="bot"><h1>${esc(bot)}</h1>
+<p>This robot opens a page when somebody who uses the <a href="/llms.txt">Flisk Search API</a> asks for its text. It does not walk through your site, and it keeps no copy of the page.</p>
+<h2>What it does on your site</h2>
+<ul><li>It reads <code>robots.txt</code> first and obeys it. It remembers the file for an hour.</li><li>It opens one page for each address that was asked for, and no pictures, styles or scripts.</li><li>It calls itself <code>${esc(bot)}/1.0</code>.</li></ul>
+<h2>How to keep it out</h2>
+<pre>User-agent: ${esc(bot)}\nDisallow: /</pre>
+<p>Something wrong? <a href="https://github.com/flisk-sh/search/issues">Tell us on GitHub</a>.</p></main>
+<style>.bot{max-width:680px;margin:0 auto;padding:32px 24px 64px;line-height:1.6}.bot h2{font-size:1.15rem;margin:28px 0 8px}.bot li{margin:6px 0}.bot pre{background:#f1f3f4;border-radius:10px;padding:14px 16px;overflow:auto;font-size:.95rem}.bot a{text-decoration:underline}</style>`);
+};
