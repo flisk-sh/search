@@ -99,6 +99,7 @@ ICE is impact, confidence and ease, each from 1 to 10, multiplied. The scores ar
   - **They were read on 2026-12-27.** [Microsoft's agreement](https://www.microsoft.com/en/servicesagreement/upcoming) (13.f.i) gives Bing's material for noncommercial, personal use, and asks for permission to build your own products with it. [Brave's API terms](https://api-dashboard.search.brave.com/terms-of-service) (3.b.xii) forbid passing results on, so option B is out too.
   - So the API leaves out SearXNG and DuckDuckGo. It finds pages on Wikipedia, GitHub, Stack Overflow, Hacker News and arXiv, in the ranker, and in our own index ([0008](0008-sites-people-add-are-indexed.md)). `/v1/contents` reads any public page.
 - **It can be slow or empty.** A source can be down or have nothing. The answer says when a source failed (`degraded`), as `/api/search` does.
+- **Measured on 2026-12-27** with the open sources alone, before our own index: the right site is first for 20% of the 50 questions and in the first five for 30%. 6% find nothing. Half of the answers come within 0.4 s. The rows are in [docs/bench/questions.json](../bench/questions.json). Most misses are documentation sites, which none of these sources has.
 - **It is not search by meaning.** We rank by words. Do not write "like Exa" on the page until the same 50 questions have been put to both.
 
 ## Order of work

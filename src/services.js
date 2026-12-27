@@ -27,6 +27,7 @@ const ROUTES = [
   ['DELETE', /^\/service\/keys\/([A-Za-z0-9]{16})$/, 'key_revoke'],
 ];
 const HOUR = 3600;
+export const GONE = 'gone:';
 
 const answer = (data, status = 200) => Response.json(data, { status, headers: { 'cache-control': 'no-store' } });
 const refuse = (status, code, message) => answer({ error: { code, message } }, status);
@@ -56,7 +57,12 @@ const RUN = {
     if (env.READER) await startReader(env.READER);
     return answer({ ok: true });
   },
-  async app_gone({ env, id }) { await removeApp(env.DB, id); return answer({ ok: true }); },
+  async app_gone({ env, id, now }) {
+    // For an hour, so that a list of Ship's that was made before this does not bring it back (ship-apps.js).
+    await env.DB.prepare('INSERT INTO service_tokens (jti, exp) VALUES (?, ?) ON CONFLICT(jti) DO UPDATE SET exp = excluded.exp').bind(GONE + id, Math.floor(now / 1000) + HOUR).run();
+    await removeApp(env.DB, id);
+    return answer({ ok: true });
+  },
   async key_list({ env, userId, now }) {
     const { calls, limit, left, resetsAt, day } = await today(env.DB, userId, CONSOLE, now);
     return answer({ keys: await listKeys(env.DB, userId), max: MAX_KEYS, today: { day, calls, limit, left, resetsAt }, days: await history(env.DB, userId, now) });

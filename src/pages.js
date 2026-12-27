@@ -9,7 +9,7 @@ const DAY = 86_400_000;
 const AGAIN = 7 * DAY; // a page that was read is read again after a week
 const RETRY = DAY;
 const NEVER = '9999'; // after every date: only a new word from Ship brings it back
-const AWAKE = 25 * 60_000; // Ship stops an app that sleeps 30 minutes after its deploy
+export const AWAKE = 25 * 60_000; // Ship stops an app that sleeps 30 minutes after its deploy
 const MAX_ROWS = 3 * MAX_PAGES; // of one site, with the addresses that are out
 const FORGET = 30 * DAY;
 const MOST_ON_SITE = 2; // of one site for one question
@@ -52,24 +52,29 @@ export async function setOwnSites(db, now, list = OWN_SITES) {
   for (const s of results) if (!list.includes(s.prefix)) await removeSite(db, s.id);
 }
 
-/** An app on Ship is up at this address: its pages are read now, before all others. False when the address is a site of our own. */
-export async function addApp(db, { appId, prefix, sleeps, userId }, now) {
+/** An app on Ship is up at this address: its pages are read now, before all others. False when the address is a site of our own.
+ *  Ship's daily list does not say whose an app is (src/ship-apps.js). Then it keeps the owner it had. */
+export async function addApp(db, { appId, prefix, sleeps, userId, liveAt }, now) {
+  const owner = userId ?? (await db.prepare('SELECT o.user_id FROM owners o JOIN sites s ON s.id = o.site_id WHERE s.app_id = ?').bind(appId).first())?.user_id;
   // It moved, for example to a short name, or another app had this address before.
   const { results } = await db.prepare("SELECT id FROM sites WHERE kind = 'app' AND ((app_id = ?1 AND prefix <> ?2) OR (app_id <> ?1 AND prefix = ?2))").bind(appId, prefix).all();
   for (const { id } of results) await removeSite(db, id);
-  await db.prepare(`INSERT INTO sites (prefix, kind, added_at, map_at, app_id, sleeps, live_at) VALUES (?1, 'app', ?2, ?3, ?4, ?5, ?2)
-    ON CONFLICT(prefix) DO UPDATE SET map_at = excluded.map_at, sleeps = excluded.sleeps, live_at = excluded.live_at WHERE kind = 'app'`).bind(prefix, at(now), soon(now), appId, sleeps ? 1 : 0).run();
+  await db.prepare(`INSERT INTO sites (prefix, kind, added_at, map_at, app_id, sleeps, live_at) VALUES (?1, 'app', ?2, ?3, ?4, ?5, ?6)
+    ON CONFLICT(prefix) DO UPDATE SET map_at = excluded.map_at, sleeps = excluded.sleeps, live_at = excluded.live_at WHERE kind = 'app'`).bind(prefix, at(now), soon(now), appId, sleeps ? 1 : 0, at(liveAt ?? now)).run();
   const site = await db.prepare('SELECT id FROM sites WHERE app_id = ?').bind(appId).first();
   if (!site) return false;
   await db.batch([
     db.prepare('UPDATE pages SET next_at = ? WHERE site_id = ?').bind(soon(now), site.id),
-    db.prepare('DELETE FROM owners WHERE site_id = ?').bind(site.id),
-    db.prepare("INSERT INTO owners (user_id, site_id, proof, proven_at) VALUES (?, ?, 'ship', ?)").bind(userId, site.id, at(now)),
+    ...(owner ? [
+      db.prepare('DELETE FROM owners WHERE site_id = ?').bind(site.id),
+      db.prepare("INSERT INTO owners (user_id, site_id, proof, proven_at) VALUES (?, ?, 'ship', ?)").bind(owner, site.id, at(now)),
+    ] : []),
   ]);
   return true;
 }
-export async function removeApp(db, appId) {
-  const site = await db.prepare('SELECT id FROM sites WHERE app_id = ?').bind(appId).first();
+/** `before`: only when Ship has not said since then that it is up. */
+export async function removeApp(db, appId, before = Infinity) {
+  const site = await db.prepare('SELECT id FROM sites WHERE app_id = ? AND live_at < ?').bind(appId, before === Infinity ? NEVER : at(before)).first();
   if (site) await removeSite(db, site.id);
 }
 

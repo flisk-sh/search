@@ -1,0 +1,419 @@
+{
+ "measuredAt": "2026-12-27T17:41:19.991Z",
+ "sources": [
+  "wikipedia",
+  "hackernews",
+  "github",
+  "stackoverflow",
+  "arxiv",
+  "ranker"
+ ],
+ "questions": 50,
+ "rightSiteFirst": 20,
+ "rightSiteInFive": 30,
+ "nothingFound": 6,
+ "medianMs": 383,
+ "exa": null,
+ "rows": [
+  {
+   "q": "react compiler installation",
+   "place": 0,
+   "found": 1,
+   "ms": 864,
+   "first": "https://stackoverflow.com/questions/77929623/codux-installation-react-app-cannot-find-compiled-file",
+   "failed": []
+  },
+  {
+   "q": "react useEffect cleanup function",
+   "place": 1,
+   "found": 8,
+   "ms": 764,
+   "first": "https://react.dev/",
+   "failed": []
+  },
+  {
+   "q": "vite proxy config dev server",
+   "place": 0,
+   "found": 5,
+   "ms": 303,
+   "first": "https://github.com/MyOwnDataCenter/Server",
+   "failed": []
+  },
+  {
+   "q": "bun test runner mock modules",
+   "place": 1,
+   "found": 3,
+   "ms": 783,
+   "first": "https://bun.com/",
+   "failed": []
+  },
+  {
+   "q": "bun sqlite api",
+   "place": 1,
+   "found": 5,
+   "ms": 365,
+   "first": "https://bun.com/",
+   "failed": []
+  },
+  {
+   "q": "next.js app router caching",
+   "place": 3,
+   "found": 8,
+   "ms": 426,
+   "first": "https://github.com/weave-os/router",
+   "failed": []
+  },
+  {
+   "q": "tailwind css dark mode class strategy",
+   "place": 0,
+   "found": 2,
+   "ms": 482,
+   "first": "https://github.com/LeanOS-Technologies/strategy",
+   "failed": []
+  },
+  {
+   "q": "typescript satisfies operator",
+   "place": 2,
+   "found": 8,
+   "ms": 363,
+   "first": "https://github.com/microsoft/TypeScript",
+   "failed": []
+  },
+  {
+   "q": "typescript utility types partial pick omit",
+   "place": 2,
+   "found": 5,
+   "ms": 504,
+   "first": "https://github.com/microsoft/TypeScript",
+   "failed": []
+  },
+  {
+   "q": "hono cloudflare workers getting started",
+   "place": 1,
+   "found": 4,
+   "ms": 319,
+   "first": "https://hono.dev/",
+   "failed": []
+  },
+  {
+   "q": "cloudflare durable objects alarms",
+   "place": 0,
+   "found": 2,
+   "ms": 442,
+   "first": "https://github.com/viethoangcr/go-durable-objects",
+   "failed": []
+  },
+  {
+   "q": "cloudflare d1 batch statements",
+   "place": 0,
+   "found": 0,
+   "ms": 299,
+   "first": null,
+   "failed": []
+  },
+  {
+   "q": "cloudflare workers cpu time limit",
+   "place": 0,
+   "found": 1,
+   "ms": 427,
+   "first": "https://stackoverflow.com/questions/68720436/what-is-cpu-time-and-wall-time-in-the-context-of-cloudflare-worker-request",
+   "failed": []
+  },
+  {
+   "q": "wrangler deploy command",
+   "place": 0,
+   "found": 0,
+   "ms": 373,
+   "first": null,
+   "failed": []
+  },
+  {
+   "q": "postgres row level security",
+   "place": 2,
+   "found": 8,
+   "ms": 736,
+   "first": "https://github.com/postgres/postgres",
+   "failed": []
+  },
+  {
+   "q": "postgres create index concurrently",
+   "place": 2,
+   "found": 8,
+   "ms": 333,
+   "first": "https://github.com/postgres/postgres",
+   "failed": []
+  },
+  {
+   "q": "sqlite fts5 bm25",
+   "place": 0,
+   "found": 1,
+   "ms": 393,
+   "first": "https://github.com/AkashaBot/openclaw-memory-offline-sqlite",
+   "failed": []
+  },
+  {
+   "q": "sqlite wal mode",
+   "place": 0,
+   "found": 8,
+   "ms": 335,
+   "first": "https://stackoverflow.com/questions/19111064/cannot-use-sqlite-wal-mode",
+   "failed": []
+  },
+  {
+   "q": "redis sorted sets",
+   "place": 0,
+   "found": 8,
+   "ms": 312,
+   "first": "https://github.com/redis/redis",
+   "failed": []
+  },
+  {
+   "q": "docker multi stage builds",
+   "place": 1,
+   "found": 8,
+   "ms": 349,
+   "first": "https://docs.docker.com/engine/userguide/eng-image/multistage-build/",
+   "failed": []
+  },
+  {
+   "q": "docker compose healthcheck",
+   "place": 0,
+   "found": 6,
+   "ms": 278,
+   "first": "https://stackoverflow.com/questions/68186759/docker-compose-healthcheck-options",
+   "failed": []
+  },
+  {
+   "q": "kubernetes liveness readiness probes",
+   "place": 1,
+   "found": 8,
+   "ms": 336,
+   "first": "https://kubernetes.io/",
+   "failed": []
+  },
+  {
+   "q": "helm chart values file",
+   "place": 0,
+   "found": 3,
+   "ms": 418,
+   "first": "https://stackoverflow.com/questions/60407515/how-to-pass-a-file-using-values-file-in-helm-chart",
+   "failed": []
+  },
+  {
+   "q": "terraform for_each",
+   "place": 0,
+   "found": 8,
+   "ms": 451,
+   "first": "https://stackoverflow.com/questions/77314475/terraform-for-each-resource-with-dynamic-for-each",
+   "failed": []
+  },
+  {
+   "q": "github actions reusable workflows",
+   "place": 0,
+   "found": 8,
+   "ms": 357,
+   "first": "https://github.com/OpenAstronomy/github-actions-workflows",
+   "failed": []
+  },
+  {
+   "q": "github actions cache dependencies",
+   "place": 0,
+   "found": 3,
+   "ms": 357,
+   "first": "https://github.com/actions/cache",
+   "failed": []
+  },
+  {
+   "q": "git rebase interactive squash",
+   "place": 0,
+   "found": 5,
+   "ms": 415,
+   "first": "https://stackoverflow.com/questions/1725708/git-rebase-interactive-squash-merge-commits-together",
+   "failed": []
+  },
+  {
+   "q": "git bisect tutorial",
+   "place": 0,
+   "found": 6,
+   "ms": 383,
+   "first": "https://github.com/eplaut/git_bisect_tutorial",
+   "failed": []
+  },
+  {
+   "q": "mdn fetch api abort signal",
+   "place": 0,
+   "found": 1,
+   "ms": 380,
+   "first": "https://github.com/ksjhk/api",
+   "failed": []
+  },
+  {
+   "q": "css grid template areas",
+   "place": 0,
+   "found": 8,
+   "ms": 421,
+   "first": "https://stackoverflow.com/questions/47039979/css-grid-repeatable-grid-template-areas",
+   "failed": []
+  },
+  {
+   "q": "css container queries",
+   "place": 0,
+   "found": 8,
+   "ms": 313,
+   "first": "https://github.com/apple/container",
+   "failed": []
+  },
+  {
+   "q": "html dialog element",
+   "place": 0,
+   "found": 8,
+   "ms": 342,
+   "first": "https://stackoverflow.com/questions/78570159/html-dialog-element-and-tab-behavior",
+   "failed": []
+  },
+  {
+   "q": "content security policy header",
+   "place": 8,
+   "found": 8,
+   "ms": 399,
+   "first": "https://en.wikipedia.org/wiki/Content_Security_Policy",
+   "failed": []
+  },
+  {
+   "q": "oauth pkce flow",
+   "place": 0,
+   "found": 8,
+   "ms": 426,
+   "first": "https://stackoverflow.com/questions/73942098/oauth-pkce-flow-impersonating-someone-elses-client",
+   "failed": []
+  },
+  {
+   "q": "json web token rfc",
+   "place": 0,
+   "found": 4,
+   "ms": 373,
+   "first": "https://en.wikipedia.org/wiki/Access_token",
+   "failed": []
+  },
+  {
+   "q": "robots.txt rfc 9309",
+   "place": 0,
+   "found": 1,
+   "ms": 320,
+   "first": "https://github.com/AntoineGagne/robots",
+   "failed": []
+  },
+  {
+   "q": "openapi 3.1 specification",
+   "place": 0,
+   "found": 8,
+   "ms": 408,
+   "first": "https://en.wikipedia.org/wiki/OpenAPI_Specification",
+   "failed": []
+  },
+  {
+   "q": "model context protocol specification",
+   "place": 0,
+   "found": 1,
+   "ms": 792,
+   "first": "https://mcp.mintlify.app/specification/2025-11-25",
+   "failed": []
+  },
+  {
+   "q": "openai structured outputs",
+   "place": 0,
+   "found": 8,
+   "ms": 463,
+   "first": "https://github.com/openai/openai-structured-outputs-samples",
+   "failed": []
+  },
+  {
+   "q": "claude prompt caching",
+   "place": 0,
+   "found": 0,
+   "ms": 783,
+   "first": null,
+   "failed": []
+  },
+  {
+   "q": "python asyncio gather",
+   "place": 0,
+   "found": 8,
+   "ms": 739,
+   "first": "https://thealgorithms.github.io/Python/",
+   "failed": []
+  },
+  {
+   "q": "python dataclasses frozen",
+   "place": 0,
+   "found": 8,
+   "ms": 369,
+   "first": "https://thealgorithms.github.io/Python/",
+   "failed": []
+  },
+  {
+   "q": "pydantic validators",
+   "place": 1,
+   "found": 5,
+   "ms": 360,
+   "first": "https://pydantic.dev/docs/validation",
+   "failed": []
+  },
+  {
+   "q": "fastapi dependency injection",
+   "place": 1,
+   "found": 8,
+   "ms": 314,
+   "first": "https://fastapi.tiangolo.com/",
+   "failed": []
+  },
+  {
+   "q": "django queryset select_related",
+   "place": 0,
+   "found": 8,
+   "ms": 383,
+   "first": "https://github.com/django/django",
+   "failed": []
+  },
+  {
+   "q": "rust borrow checker ownership",
+   "place": 0,
+   "found": 8,
+   "ms": 339,
+   "first": "https://github.com/rust-lang/rust",
+   "failed": []
+  },
+  {
+   "q": "go context cancellation",
+   "place": 1,
+   "found": 8,
+   "ms": 737,
+   "first": "https://go.dev/",
+   "failed": []
+  },
+  {
+   "q": "playwright locators",
+   "place": 1,
+   "found": 8,
+   "ms": 371,
+   "first": "https://playwright.dev/",
+   "failed": []
+  },
+  {
+   "q": "stripe webhook signature verification",
+   "place": 0,
+   "found": 8,
+   "ms": 333,
+   "first": "https://stackoverflow.com/questions/78469355/stripe-webhook-signature-verification-with-springboot",
+   "failed": []
+  },
+  {
+   "q": "attention is all you need paper",
+   "place": 0,
+   "found": 8,
+   "ms": 640,
+   "first": "https://en.wikipedia.org/wiki/Attention_Is_All_You_Need",
+   "failed": []
+  }
+ ]
+}
