@@ -1,0 +1,140 @@
+// Other Flisk services that call Search, each with a signed token (flisk-sh/connectors ADR 0171):
+//   GET    /fs1/check            flisk-sh/secrets tests a new key here before the caller gets it
+//   PUT    /service/apps/<id>    Ship: this app is up at { url, sleeps }
+//   DELETE /service/apps/<id>    Ship: this app is gone, or its owner does not want it in Search
+//   GET    /service/keys         Platform, for a person: their keys and calls
+//   POST   /service/keys         Platform, for a person who pressed a button: a new key, shown once
+//   DELETE /service/keys/<id>    the same: a key ends
+//   GET, DELETE /person-data     Flisk Account: a person downloads or deletes what Search keeps about them (person-data.js)
+// The public keys are Worker secrets that flisk-sh/secrets sets (FS1_PUB_<CALLER>_<time>). A caller without one is refused.
+import { createKey, history, listKeys, MAX_KEYS, MAX_NAME, nameOf, removeKey, today, CONSOLE } from './keys.js';
+import { addApp, removeApp, removeSite } from './pages.js';
+import { CALLERS as PERSON_CALLERS, PATH as PERSON_PATH, personData } from './person-data.js';
+import { startReader } from './reader.js';
+import * as jwt from './service-jwt.js';
+
+export const CALLERS = {
+  // Only about apps that Ship runs (`appAddress` below). `cleanup`: it says again that an app is gone.
+  ship: { actions: ['app_live', 'app_gone'], why: ['person', 'cleanup'] },
+  // Every change comes from a button that the person pressed there.
+  platform: { actions: ['key_list', 'key_create', 'key_revoke'], why: ['person'] },
+};
+const ROUTES = [
+  ['PUT', /^\/service\/apps\/([A-Za-z0-9_-]{1,64})$/, 'app_live'],
+  ['DELETE', /^\/service\/apps\/([A-Za-z0-9_-]{1,64})$/, 'app_gone'],
+  ['GET', /^\/service\/keys$/, 'key_list'],
+  ['POST', /^\/service\/keys$/, 'key_create'],
+  ['DELETE', /^\/service\/keys\/([A-Za-z0-9]{16})$/, 'key_revoke'],
+];
+const HOUR = 3600;
+
+const answer = (data, status = 200) => Response.json(data, { status, headers: { 'cache-control': 'no-store' } });
+const refuse = (status, code, message) => answer({ error: { code, message } }, status);
+const audience = (env) => String(env.PUBLIC_ORIGIN || 'https://search.flisk.si').replace(/\/+$/, '');
+
+export const isService = (path) => path === '/fs1/check' || path === PERSON_PATH || path.startsWith('/service/');
+
+/** The address of an app on Ship, or '' for any other: so Ship's key cannot bring in somebody's own website. */
+export function appAddress(address) {
+  try {
+    const u = new URL(address);
+    const isApp = /^[a-z0-9-]+\.app\.flisk\.si$/.test(u.hostname) || /^[a-z0-9-]+\.flisk\.sh$/.test(u.hostname);
+    return isApp && u.protocol === 'https:' && !u.port && !u.username ? `${u.origin}/` : '';
+  } catch { return ''; }
+}
+
+async function firstUse(db, { jti, exp }, now) {
+  await db.prepare('DELETE FROM service_tokens WHERE exp <= ?').bind(now).run();
+  return (await db.prepare('INSERT OR IGNORE INTO service_tokens (jti, exp) VALUES (?, ?)').bind(jti, exp).run()).meta.changes === 1;
+}
+
+const RUN = {
+  async app_live({ env, id, body, userId, now }) {
+    const prefix = appAddress(body.url);
+    if (!prefix) return refuse(400, 'bad_address', 'This is not the address of an app on Ship.');
+    if (!(await addApp(env.DB, { appId: id, prefix, sleeps: Boolean(body.sleeps), userId }, now))) return refuse(409, 'taken', 'This address is a site of our own.');
+    if (env.READER) await startReader(env.READER);
+    return answer({ ok: true });
+  },
+  async app_gone({ env, id }) { await removeApp(env.DB, id); return answer({ ok: true }); },
+  async key_list({ env, userId, now }) {
+    const { calls, limit, left, resetsAt, day } = await today(env.DB, userId, CONSOLE, now);
+    return answer({ keys: await listKeys(env.DB, userId), max: MAX_KEYS, today: { day, calls, limit, left, resetsAt }, days: await history(env.DB, userId, now) });
+  },
+  async key_create({ env, body, userId, now }) {
+    const name = nameOf(body.name);
+    if (!name || name.length > MAX_NAME) return refuse(400, 'bad_name', `Give the key a name of 1 to ${MAX_NAME} characters.`);
+    const made = await createKey(env.DB, userId, name, now);
+    return made ? answer(made, 201) : refuse(409, 'too_many_keys', `You have ${MAX_KEYS} keys, which is the most. Remove one first.`);
+  },
+  async key_revoke({ env, id, userId }) { return (await removeKey(env.DB, userId, id)) ? answer({ ok: true }) : refuse(404, 'not_found', 'This key is gone already.'); },
+};
+
+async function checkKey(env, request, seconds) {
+  const testers = Object.fromEntries(Object.entries(jwt.callersWithKeys({ ...CALLERS, ...PERSON_CALLERS }, env)).map(([iss, { keys }]) => [iss, { keys, actions: ['check'], why: ['cleanup'] }]));
+  try {
+    const token = jwt.serviceJwtOf(request);
+    return Boolean(token && await jwt.verifyServiceJwt(token, { callers: testers, aud: audience(env), action: 'check', now: seconds }));
+  } catch (e) {
+    if (e instanceof jwt.ServiceJwtError) return false;
+    throw e;
+  }
+}
+
+const rows = async (stmt) => (await stmt.all()).results ?? [];
+const recent = async (db, seconds) => (await db.prepare("SELECT COUNT(*) AS n FROM service_tokens WHERE jti LIKE 'person:%' AND exp > ?").bind(seconds).first()).n;
+function person(request, env, now) {
+  const { DB: db } = env;
+  const seconds = Math.floor(now / 1000);
+  return personData(request, {
+    jwt, env, now, service: 'search', origin: audience(env),
+    read: async ({ githubId }) => ({
+      keys: await listKeys(db, githubId),
+      calls: await rows(db.prepare('SELECT day, key_id, calls FROM usage WHERE user_id = ? ORDER BY day').bind(githubId)),
+      sites: await rows(db.prepare('SELECT s.prefix AS address, o.proof, o.proven_at FROM owners o JOIN sites s ON s.id = o.site_id WHERE o.user_id = ? ORDER BY s.prefix').bind(githubId)),
+      not_in_this_file: ['The keys themselves: Search keeps only a hash of each.', 'The text of the pages of your sites, which is public on them.'],
+    }),
+    remove: async ({ githubId }) => {
+      const sites = await rows(db.prepare('SELECT site_id FROM owners WHERE user_id = ?1 AND NOT EXISTS (SELECT 1 FROM owners o WHERE o.site_id = owners.site_id AND o.user_id <> ?1)').bind(githubId));
+      for (const { site_id: id } of sites) await removeSite(db, id);
+      await db.batch(['keys', 'usage', 'owners'].map((table) => db.prepare(`DELETE FROM ${table} WHERE user_id = ?`).bind(githubId)));
+      const until = new Date(now + 30 * 86_400_000).toISOString().slice(0, 10);
+      return { status: 'completed', stays: [{ what: "Copies in our provider's backups", why: 'They cannot be deleted one by one. They expire by themselves.', until }] };
+    },
+    firstUse: (used) => firstUse(db, used, seconds),
+    countDelete: async ({ githubId }) => {
+      await db.prepare('INSERT INTO service_tokens (jti, exp) VALUES (?, ?) ON CONFLICT(jti) DO UPDATE SET exp = excluded.exp').bind(`person:${githubId}`, seconds + HOUR).run();
+      return recent(db, seconds);
+    },
+    recent: () => recent(db, seconds),
+  });
+}
+
+export async function handleService(request, env, now = Date.now()) {
+  if (!env.DB) return refuse(503, 'not_ready', 'Search is not ready yet.');
+  const { pathname } = new URL(request.url);
+  const seconds = Math.floor(now / 1000);
+  if (pathname === '/fs1/check') return request.method === 'GET' ? new Response(null, { status: (await checkKey(env, request, seconds)) ? 204 : 401 }) : refuse(405, 'method', 'Use GET.');
+  if (pathname === PERSON_PATH) return person(request, env, now);
+
+  const route = ROUTES.find(([method, path]) => method === request.method && path.test(pathname));
+  if (!route) return refuse(404, 'not_found', 'There is no such call.');
+  const [, path, action] = route;
+  let who;
+  try {
+    const token = jwt.serviceJwtOf(request);
+    if (!token) return refuse(401, 'no_token', 'Only other Flisk services can ask this.');
+    who = await jwt.verifyServiceJwt(token, { callers: jwt.callersWithKeys(CALLERS, env), aud: audience(env), action, now: seconds });
+  } catch (e) {
+    if (!(e instanceof jwt.ServiceJwtError)) throw e;
+    console.warn(JSON.stringify({ service: 'refused', action, reason: e.reason }));
+    return refuse(401, 'token', 'This token is not accepted here.');
+  }
+  // A name can pass to somebody else, so the number says whose rows these are. That an app is gone is about nobody.
+  if (!who.githubId && action !== 'app_gone') return refuse(403, 'no_github_id', 'The token does not say the GitHub id.');
+  if (request.method !== 'GET' && !(await firstUse(env.DB, who, seconds))) return refuse(401, 'used', 'This token was used before.');
+  const body = request.method === 'PUT' || request.method === 'POST' ? await request.json().catch(() => null) : {};
+  if (!body || typeof body !== 'object') return refuse(400, 'bad_body', 'The body is not JSON.');
+  console.log(JSON.stringify({ service: who.iss, action, why: who.why, jti: who.jti }));
+  return RUN[action]({ env, id: path.exec(pathname)[1], body, userId: who.githubId, now });
+}

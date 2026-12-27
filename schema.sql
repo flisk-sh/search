@@ -31,15 +31,28 @@ CREATE TABLE IF NOT EXISTS days (
 );
 
 -- The index of our own (docs/adr/0008): the sites it reads. `prefix` is the start of every address that belongs to the site, such as
--- https://jobs.flisk.si/. `map_at` is when its list of pages is looked for next. `has_map` is 0 when it has no sitemap and links are followed.
+-- https://maps.flisk.si/. `map_at` is when its list of pages is looked for next. `has_map` is 0 when it has no sitemap and links are followed.
+-- An app on Ship (kind 'app') has Ship's id of it. One that `sleeps` is read only when Ship says that it is up: asleep it cannot answer.
 CREATE TABLE IF NOT EXISTS sites (
   id INTEGER PRIMARY KEY,
   prefix TEXT NOT NULL UNIQUE,
   kind TEXT NOT NULL,
   added_at TEXT NOT NULL,
   map_at TEXT NOT NULL,
-  has_map INTEGER NOT NULL DEFAULT 0
+  has_map INTEGER NOT NULL DEFAULT 0,
+  app_id TEXT UNIQUE,
+  sleeps INTEGER NOT NULL DEFAULT 0
 );
+
+-- Whose site it is: GitHub's number of the account, and how we know (proof 'ship': Ship said so). One site can have several owners.
+CREATE TABLE IF NOT EXISTS owners (
+  user_id INTEGER NOT NULL,
+  site_id INTEGER NOT NULL,
+  proof TEXT NOT NULL,
+  proven_at TEXT NOT NULL,
+  PRIMARY KEY (user_id, site_id)
+);
+CREATE INDEX IF NOT EXISTS owners_site ON owners(site_id);
 
 -- A page of such a site. `state` is waiting, in or out, and `reason` says why it is out. The text is there only while the page is in.
 -- `failing_since` is the first of the readings in a row that failed: after 30 days the page is forgotten.
@@ -61,7 +74,14 @@ CREATE TABLE IF NOT EXISTS pages (
 );
 CREATE INDEX IF NOT EXISTS pages_site ON pages(site_id);
 CREATE INDEX IF NOT EXISTS pages_next ON pages(next_at);
+CREATE INDEX IF NOT EXISTS pages_hash ON pages(hash);
 
 -- The words of the pages that are in. SQLite does not keep them the same as `pages` by itself: src/pages.js does.
 CREATE VIEW IF NOT EXISTS pages_in AS SELECT id, title, description, body FROM pages WHERE state = 'in';
 CREATE VIRTUAL TABLE IF NOT EXISTS page_words USING fts5(title, description, body, content='pages_in', content_rowid='id', tokenize='unicode61 remove_diacritics 2');
+
+-- Tokens of other Flisk services that were used, until they end: each may change something once (src/services.js).
+CREATE TABLE IF NOT EXISTS service_tokens (
+  jti TEXT PRIMARY KEY,
+  exp INTEGER NOT NULL
+);

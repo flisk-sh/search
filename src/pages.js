@@ -8,6 +8,8 @@ import { topicWords } from './words.js';
 const DAY = 86_400_000;
 const AGAIN = 7 * DAY; // a page that was read is read again after a week
 const RETRY = DAY;
+const NEVER = '9999'; // after every date: only a new word from Ship brings it back
+const FIRST = ''; // before every date
 const MAX_ROWS = 3 * MAX_PAGES; // of one site, with the addresses that are out
 const FORGET = 30 * DAY;
 const MOST_ON_SITE = 2; // of one site for one question
@@ -24,6 +26,7 @@ const wordsIn = (db, id) => db.prepare("INSERT INTO page_words (rowid, title, de
 export const removeSite = (db, id) => db.batch([
   db.prepare("INSERT INTO page_words (page_words, rowid, title, description, body) SELECT 'delete', id, title, description, body FROM pages WHERE site_id = ? AND state = 'in'").bind(id),
   db.prepare('DELETE FROM pages WHERE site_id = ?').bind(id),
+  db.prepare('DELETE FROM owners WHERE site_id = ?').bind(id),
   db.prepare('DELETE FROM sites WHERE id = ?').bind(id),
 ]);
 
@@ -36,14 +39,35 @@ export async function setOwnSites(db, now, list = OWN_SITES) {
   for (const s of results) if (!list.includes(s.prefix)) await removeSite(db, s.id);
 }
 
-async function addPages(db, siteId, urls, now) {
+/** An app on Ship is up at this address: its pages are read now, before all others. */
+export async function addApp(db, { appId, prefix, sleeps, userId }, now) {
+  const old = await db.prepare('SELECT id, prefix FROM sites WHERE app_id = ?').bind(appId).first();
+  if (old && old.prefix !== prefix) await removeSite(db, old.id); // it moved, for example to a short name
+  // An address that another app had before goes to the one that has it now.
+  await db.prepare(`INSERT INTO sites (prefix, kind, added_at, map_at, app_id, sleeps) VALUES (?1, 'app', ?2, ?3, ?4, ?5)
+    ON CONFLICT(prefix) DO UPDATE SET map_at = excluded.map_at, app_id = excluded.app_id, sleeps = excluded.sleeps WHERE kind = 'app'`).bind(prefix, at(now), FIRST, appId, sleeps ? 1 : 0).run();
+  const site = await db.prepare('SELECT id FROM sites WHERE app_id = ?').bind(appId).first();
+  if (!site) return false;
+  await db.batch([
+    db.prepare('UPDATE pages SET next_at = ? WHERE site_id = ?').bind(FIRST, site.id),
+    db.prepare('DELETE FROM owners WHERE site_id = ?').bind(site.id),
+    db.prepare("INSERT INTO owners (user_id, site_id, proof, proven_at) VALUES (?, ?, 'ship', ?)").bind(userId, site.id, at(now)),
+  ]);
+  return true;
+}
+export async function removeApp(db, appId) {
+  const site = await db.prepare('SELECT id FROM sites WHERE app_id = ?').bind(appId).first();
+  if (site) await removeSite(db, site.id);
+}
+
+async function addPages(db, siteId, urls, now, when = at(now)) {
   if (!urls.length) return;
   const rows = (await db.prepare('SELECT url, state FROM pages WHERE site_id = ?').bind(siteId).all()).results;
   // An address that only leads to another one takes no place, so a sitemap full of them still gives its pages.
   const room = Math.min(MAX_PAGES - rows.filter((r) => r.state !== 'out').length, MAX_ROWS - rows.length);
   const known = new Set(rows.map((r) => r.url));
   const more = [...new Set(urls)].filter((u) => !known.has(u)).slice(0, Math.max(0, room));
-  if (more.length) await db.batch(more.map((u) => db.prepare('INSERT OR IGNORE INTO pages (site_id, url, next_at) VALUES (?, ?, ?)').bind(siteId, u, at(now))));
+  if (more.length) await db.batch(more.map((u) => db.prepare('INSERT OR IGNORE INTO pages (site_id, url, next_at) VALUES (?, ?, ?)').bind(siteId, u, when)));
 }
 
 async function readMap(db, site, now, deps) {
@@ -51,17 +75,19 @@ async function readMap(db, site, now, deps) {
   try { urls = await mapOf(site.prefix, deps); } catch (e) { if (!(e instanceof ReadError)) throw e; }
   // A site that is down keeps what we know about its map, and is asked again tomorrow.
   const isDown = urls === undefined;
-  await db.prepare('UPDATE sites SET map_at = ?, has_map = ? WHERE id = ?').bind(at(now + (isDown ? RETRY : AGAIN)), isDown ? site.has_map : Number(Boolean(urls)), site.id).run();
-  await addPages(db, site.id, [site.prefix, ...(urls ?? [])], now);
+  await db.prepare('UPDATE sites SET map_at = ?, has_map = ? WHERE id = ?').bind(site.sleeps ? NEVER : at(now + (isDown ? RETRY : AGAIN)), isDown ? site.has_map : Number(Boolean(urls)), site.id).run();
+  await addPages(db, site.id, [site.prefix, ...(urls ?? [])], now, site.kind === 'app' ? FIRST : undefined);
 }
 
 const out = (db, id, reason, now, next, failingSince = null) => db.batch([
   wordsOut(db, id),
-  db.prepare("UPDATE pages SET state = 'out', reason = ?, title = '', description = '', body = '', lang = NULL, published_at = NULL, hash = NULL, read_at = ?, next_at = ?, failing_since = ? WHERE id = ?").bind(reason, at(now), at(next), failingSince, id),
+  db.prepare("UPDATE pages SET state = 'out', reason = ?, title = '', description = '', body = '', lang = NULL, published_at = NULL, hash = NULL, read_at = ?, next_at = ?, failing_since = ? WHERE id = ?").bind(reason, at(now), next === NEVER ? NEVER : at(next), failingSince, id),
 ]);
 
 /** A page that could not be read. One that is in stays in while its site is down, and leaves at once when it is gone or forbidden. */
 async function failed(db, page, code, now) {
+  // An app that sleeps cannot answer, and what we have of it was true when it was up.
+  if (page.sleeps && page.state === 'in' && code === 'unreachable') return db.prepare('UPDATE pages SET next_at = ? WHERE id = ?').bind(NEVER, page.id).run();
   const since = page.failing_since ?? at(now);
   if (now - Date.parse(since) >= FORGET) return db.batch([wordsOut(db, page.id), db.prepare('DELETE FROM pages WHERE id = ?').bind(page.id)]);
   if (page.state === 'in' && code === 'unreachable') return db.prepare('UPDATE pages SET reason = ?, next_at = ?, failing_since = ? WHERE id = ?').bind(code, at(now + RETRY), since, page.id).run();
@@ -71,34 +97,35 @@ async function failed(db, page, code, now) {
 }
 
 async function readOne(db, page, now, deps) {
+  const again = page.sleeps ? NEVER : at(now + AGAIN);
   let seen;
   try { seen = await lookAt(page.url, page.prefix, deps); } catch (e) { if (!(e instanceof ReadError)) throw e; await failed(db, page, reasonOf(e), now); return; }
   if (seen.state === 'in') {
-    const twin = await db.prepare("SELECT 1 AS x FROM pages WHERE site_id = ? AND hash = ? AND state = 'in' AND id <> ?").bind(page.site_id, seen.hash, page.id).first();
+    const twin = await db.prepare("SELECT 1 AS x FROM pages WHERE hash = ? AND state = 'in' AND id <> ?").bind(seen.hash, page.id).first(); // many people deploy the same repository
     if (twin) seen = { state: 'out', reason: 'duplicate' };
   }
   if (seen.state === 'out') {
-    await out(db, page.id, seen.reason, now, now + AGAIN);
-    if (seen.also) await addPages(db, page.site_id, [seen.also], now);
+    await out(db, page.id, seen.reason, now, page.sleeps ? NEVER : now + AGAIN);
+    if (seen.also) await addPages(db, page.site_id, [seen.also], now, page.sleeps ? FIRST : undefined);
     return;
   }
   if (page.state === 'in' && page.hash === seen.hash) {
-    await db.prepare('UPDATE pages SET reason = NULL, read_at = ?, next_at = ?, failing_since = NULL WHERE id = ?').bind(at(now), at(now + AGAIN), page.id).run();
+    await db.prepare('UPDATE pages SET reason = NULL, read_at = ?, next_at = ?, failing_since = NULL WHERE id = ?').bind(at(now), again, page.id).run();
   } else {
     await db.batch([
       wordsOut(db, page.id),
       db.prepare("UPDATE pages SET state = 'in', reason = NULL, title = ?, description = ?, body = ?, lang = ?, published_at = ?, hash = ?, read_at = ?, next_at = ?, failing_since = NULL WHERE id = ?")
-        .bind(seen.title, seen.description, seen.body, seen.lang, seen.publishedAt, seen.hash, at(now), at(now + AGAIN), page.id),
+        .bind(seen.title, seen.description, seen.body, seen.lang, seen.publishedAt, seen.hash, at(now), again, page.id),
       wordsIn(db, page.id),
     ]);
   }
-  if (!page.has_map) await addPages(db, page.site_id, seen.links, now);
+  if (!page.has_map) await addPages(db, page.site_id, seen.links, now, page.sleeps ? FIRST : undefined);
 }
 
 /** Does the next piece of work. Returns what it was ('site', 'page' or null) and when there is more (a time, or null). */
 export async function step(db, now, deps) {
   const site = await db.prepare('SELECT * FROM sites WHERE map_at <= ? ORDER BY map_at LIMIT 1').bind(at(now)).first();
-  const page = site ? null : await db.prepare('SELECT p.*, s.prefix, s.has_map FROM pages p JOIN sites s ON s.id = p.site_id WHERE p.next_at <= ? ORDER BY p.next_at LIMIT 1').bind(at(now)).first();
+  const page = site ? null : await db.prepare('SELECT p.*, s.prefix, s.has_map, s.sleeps FROM pages p JOIN sites s ON s.id = p.site_id WHERE p.next_at <= ? ORDER BY p.next_at LIMIT 1').bind(at(now)).first();
   if (site || page) {
     try {
       await (site ? readMap(db, site, now, deps) : readOne(db, page, now, deps));
@@ -109,7 +136,7 @@ export async function step(db, now, deps) {
     }
   }
   const { next } = await db.prepare('SELECT MIN(t) AS next FROM (SELECT MIN(map_at) AS t FROM sites UNION ALL SELECT MIN(next_at) FROM pages)').first();
-  return { did: site ? 'site' : page ? 'page' : null, next: next ? Date.parse(next) : null };
+  return { did: site ? 'site' : page ? 'page' : null, next: next === FIRST ? now : next && next !== NEVER ? Date.parse(next) : null };
 }
 
 /** How big the index is: { sites, pages: { in, waiting, out } }. */

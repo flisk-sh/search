@@ -8,6 +8,9 @@ export const CONSOLE = 'console'; // the "key" of questions tried in the cabinet
 const KEEP_DAYS = 31;
 const DAY = 86_400_000;
 
+/** The name of a key as it is kept, or ''. */
+export const nameOf = (raw) => (typeof raw === 'string' ? raw.replace(/\s+/g, ' ').trim() : '');
+
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
 const KEY = /^search_[A-Za-z0-9]{40}$/;
 

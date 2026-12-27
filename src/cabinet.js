@@ -1,10 +1,8 @@
 // The cabinet at /console (docs/adr/0007): sign-in, and what its pages read and change. The pages are static files built from web/. The
 // sign-in and the checks before a call are those of every Flisk portal (web/kit/server/portal.ts, copied from flisk-sh/portal-template).
 import { createWorker, fail, json } from '../web/kit/server/portal.ts';
-import { CONSOLE, createKey, history, listKeys, MAX_KEYS, MAX_NAME, removeKey, today } from './keys.js';
+import { CONSOLE, createKey, history, listKeys, MAX_KEYS, MAX_NAME, nameOf, removeKey, today } from './keys.js';
 import { ApiError, bodyOf, counted, search, searchInput } from './v1.js';
-
-const nameOf = (raw) => (typeof raw === 'string' ? raw.replace(/\s+/g, ' ').trim() : '');
 
 async function change(work) {
   try {
