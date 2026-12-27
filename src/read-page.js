@@ -12,9 +12,9 @@ const ROBOTS_MS = 3000;
 const ROBOTS_KEPT = 3600;
 const MAX_REDIRECTS = 4;
 
-/** Why a page was not read. `code` is part of the API. */
+/** Why a page was not read. `code` is part of the API; `status` is what the page answered, if it did. */
 export class ReadError extends Error {
-  constructor(code, message) { super(message); this.code = code; }
+  constructor(code, message, status) { super(message); this.code = code; this.status = status; }
 }
 
 // The charset that the header or the page itself names; UTF-8 when none does, or when nobody knows the name.
@@ -71,8 +71,11 @@ async function askRobots(origin, deps) {
   return text;
 }
 
-/** { url, title, text, publishedDate }. Throws a ReadError that says why not. */
-export async function readPage(address, deps = {}) {
+/** The rules of a site, as text. */
+export const robotsText = (origin, deps) => robotsOf(origin, deps);
+
+/** Opens a page as it is: { url, isHtml, body, robotsTag }. Throws a ReadError that says why not. */
+export async function openPage(address, deps = {}) {
   const { fetch } = deps;
   let u = publicUrl(address);
   if (!u) throw new ReadError('bad_address', 'Only public http and https addresses can be read.');
@@ -94,25 +97,30 @@ export async function readPage(address, deps = {}) {
         if (hop === MAX_REDIRECTS) throw new ReadError('unreachable', 'The page leads on too many times.');
         continue;
       }
-      if (!res.ok) throw new ReadError(res.status === 404 || res.status === 410 ? 'not_found' : 'unreachable', `The site answered ${res.status}.`);
+      if (!res.ok) throw new ReadError(res.status === 404 || res.status === 410 ? 'not_found' : 'unreachable', `The site answered ${res.status}.`, res.status);
       if (!/^\s*(text\/|application\/(xhtml|json|xml))/i.test(type)) throw new ReadError('not_text', 'The address is a file and not a page of text.');
       body = await firstBytes(res, PAGE_BYTES);
-      if (!/html|xml/i.test(type)) return { url: u.href, title: '', text: tidy(body), publishedDate: null };
     } catch (e) {
       if (e instanceof ReadError) throw e;
       throw new ReadError('unreachable', 'The site did not answer in time.');
     }
-    return { url: u.href, ...textOf(body) };
+    return { url: u.href, isHtml: /html|xml/i.test(res.headers.get('content-type') || 'html'), body, robotsTag: res.headers.get('x-robots-tag') ?? '' };
   }
 }
 
+/** { url, title, text, publishedDate }. Throws a ReadError that says why not. */
+export async function readPage(address, deps = {}) {
+  const { url, isHtml, body } = await openPage(address, deps);
+  return isHtml ? { url, ...textOf(body) } : { url, title: '', text: tidy(body), publishedDate: null };
+}
+
 const NAMED = { amp: '&', quot: '"', lt: '<', gt: '>', apos: "'", nbsp: ' ', ndash: '–', mdash: '—', hellip: '…', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“', copy: '©', middot: '·', bull: '•' };
-const decode = (s) => s.replace(/&(#\d{1,7}|#[xX][0-9a-fA-F]{1,6}|[a-z]{2,6});/g, (whole, e) => {
+export const decode = (s) => s.replace(/&(#\d{1,7}|#[xX][0-9a-fA-F]{1,6}|[a-z]{2,6});/g, (whole, e) => {
   if (e[0] !== '#') return NAMED[e] ?? whole;
   const n = /[xX]/.test(e[1]) ? Number.parseInt(e.slice(2), 16) : Number.parseInt(e.slice(1), 10);
   return n > 31 && n < 0x110000 ? String.fromCodePoint(n) : ' ';
 });
-const tidy = (s) => s.replace(/[^\S\n]+/g, ' ').replace(/ ?\n[ \n]*/g, '\n').trim();
+export const tidy = (s) => s.replace(/[^\S\n]+/g, ' ').replace(/ ?\n[ \n]*/g, '\n').trim();
 
 // Every part that is not reading text goes. Each closing tag is looked for once: when a name has none, no later opening of that name can
 // have one either, so a broken page stays quick to read.

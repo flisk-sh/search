@@ -3,10 +3,11 @@
 //      DuckDuckGo's page as one best-effort source);
 //   2. our own bm25 ranking over all of it, with junk dropped (a result must match the question), dedupe by address;
 //   3. the answer is kept for an hour in the Cache API (free, no database, no KV), so a repeated question costs nothing.
-// Serverless and free-plan friendly: no D1, no KV writes, no hosted service.
+// Serverless and free-plan friendly. The one database it reads is our own index of pages (pages.js), when `db` is given.
 
 import { topicWords } from './words.js';
 import { lookupProducts } from './ranker.js';
+import { findPages } from './pages.js';
 
 export const MAX_RESULTS = 8;
 export const MAX_QUERY = 200;
@@ -157,6 +158,8 @@ const SOURCES = {
   },
   // Products from ranker.flisk.si: the homepage and the GitHub repo of a tool named by a word of the question (see ranker.js).
   ranker: async (q, fetch) => lookupProducts(q, { fetch }),
+  // Our own index (docs/adr/0008). It is small, so when it finds nothing that is no answer about the web (see `answered`).
+  flisk: async (q, _fetch, _searx, _cache, { db, isWanted }) => (db ? findPages(db, q, { isWanted, limit: MAX_RESULTS }) : []),
   duckduckgo: async (q, fetch) => {
     const r = await fetch(`https://html.duckduckgo.com/html/?q=${encodeURIComponent(q)}`, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; flisk-search)' } });
     // 202 is DuckDuckGo's bot challenge page: a failure, not "no results".
@@ -164,11 +167,12 @@ const SOURCES = {
   },
 };
 // A small prior for how much to trust a source when two results score the same.
-const PRIOR = { searxng: 0.5, wikipedia: 0.3, github: 0.1, stackoverflow: 0.1, hackernews: 0, arxiv: 0, duckduckgo: 0.4, ranker: 0.8 };
+const PRIOR = { searxng: 0.5, wikipedia: 0.3, github: 0.1, stackoverflow: 0.1, hackernews: 0, arxiv: 0, duckduckgo: 0.4, ranker: 0.8, flisk: 0.2 };
 
 // Real search engines: they rank for the question themselves, so their results skip the word-match filter.
 // The ranker is trusted too: it matched each product by its exact name (see ranker.js), not by a word of the text.
-const TRUSTED = new Set(['searxng', 'duckduckgo', 'ranker']);
+// So is our own index: it looked in the whole text for every word (`words`), and a snippet shows only a part. It gets no better place (docs/adr/0008).
+const TRUSTED = new Set(['searxng', 'duckduckgo', 'ranker', 'flisk']);
 
 const tokens = (s) => String(s ?? '').toLowerCase().match(/[\p{L}\p{N}]{2,}/gu) || [];
 
@@ -212,7 +216,7 @@ const PLATFORM = new Set('windows mac macos linux ubuntu debian android ios dock
 export function bm25Rank(query, docs) {
   const q = [...new Set(tokens(query))];
   if (!q.length || !docs.length) return [];
-  const bags = docs.map((d) => tokens(`${d.title} ${d.title} ${d.title} ${d.snippet} ${hostLabels(d.url)}`));
+  const bags = docs.map((d) => tokens(`${d.title} ${d.title} ${d.title} ${d.snippet} ${hostLabels(d.url)}`).concat(d.words ?? []));
   const avg = bags.reduce((n, b) => n + b.length, 0) / bags.length || 1;
   const df = (w) => bags.filter((b) => b.includes(w)).length;
   const k1 = 1.5;
@@ -253,7 +257,7 @@ const sameUrl = (u) => String(u).toLowerCase().replace(/^https?:\/\/(www\.)?/, '
 const CACHE_SECONDS = 3600;
 // Other sources, sites or another number of results is another answer. They are a part of the key of their own, so no question can be
 // written that is kept as an answer of the API.
-const cacheKey = (q, { only, sites, notSites, limit = MAX_RESULTS } = {}) => new Request(`https://search.flisk.si/cache/web/v8?q=${encodeURIComponent(q.toLowerCase())}${only || sites?.length || notSites?.length || limit !== MAX_RESULTS ? `&for=${encodeURIComponent(JSON.stringify([only, limit, sites, notSites]))}` : ''}`);
+const cacheKey = (q, { only, sites, notSites, limit = MAX_RESULTS } = {}) => new Request(`https://search.flisk.si/cache/web/v9?q=${encodeURIComponent(q.toLowerCase())}${only || sites?.length || notSites?.length || limit !== MAX_RESULTS ? `&for=${encodeURIComponent(JSON.stringify([only, limit, sites, notSites]))}` : ''}`);
 
 // The API can ask for pages of some sites only, or for none of some (docs/adr/0007). "example.com" is also its subdomains.
 export const onSites = (url, sites) => { try { const h = new URL(url).hostname.toLowerCase(); return sites.some((s) => h === s || h.endsWith(`.${s}`)); } catch { return false; } };
@@ -278,7 +282,8 @@ export const SOFT_GRACE_MS = 700;
 export const SEARX_GATE_MS = 3000;
 // `gate` is the index of a job that must settle before the grace period may start (our own search engine: it should not be cut
 // off because Wikipedia answered first). -1 means no gate.
-export function gather(jobs, grace, gate = -1, gateMs = 0) {
+// `own` is the index of our own index: it answers at once, and one page in it is no reason to stop waiting for the web.
+export function gather(jobs, grace, gate = -1, gateMs = 0, own = -1) {
   return new Promise((resolve) => {
     const out = jobs.map(() => []);
     let left = jobs.length;
@@ -286,7 +291,7 @@ export function gather(jobs, grace, gate = -1, gateMs = 0) {
     let closed = false;
     let gateDone = gate < 0;
     const finish = () => { if (!closed) { closed = true; clearTimeout(timer); const done = out.map((r) => r.slice()); done.partial = left > 0; resolve(done); } };
-    const arm = () => { if (timer === null && grace >= 0 && gateDone && out.some((r) => r.length)) timer = setTimeout(finish, grace); };
+    const arm = () => { if (timer === null && grace >= 0 && gateDone && out.some((r, i) => r.length && i !== own)) timer = setTimeout(finish, grace); };
     if (!left) return finish();
     // The gate stops holding the grace period after gateMs, but its job is NOT replaced: when nothing else has answered, the slow
     // engine is the only answer and the page waits for it (its own timeout ends it). Dropping it left "ljubljana old town walk" with 0 results.
@@ -333,7 +338,7 @@ export async function searchWeb(query, options = {}) {
   return { ...answer, sources: first.sources };
 }
 
-async function searchExact(query, { fetch = globalThis.fetch, only = null, cache = globalThis.caches?.default, searx = null, soft = SOFT_GRACE_MS, limit = MAX_RESULTS, sites = [], notSites = [], strict = false } = {}) {
+async function searchExact(query, { fetch = globalThis.fetch, only = null, cache = globalThis.caches?.default, searx = null, soft = SOFT_GRACE_MS, limit = MAX_RESULTS, sites = [], notSites = [], strict = false, db = null } = {}) {
   const q = cleanQuery(query);
   if (!q) return { error: 'the search needs words to look for' };
   const asked = { only, sites, notSites, limit };
@@ -358,17 +363,19 @@ async function searchExact(query, { fetch = globalThis.fetch, only = null, cache
     else refused.set(tag, res.status);
     return res;
   };
-  const run = (n, text, tag) => SOURCES[n](text, heard(tag, timed(n === 'searxng' ? SEARX_TIMEOUT_MS : TIMEOUT_MS)), searx, cache).then((rs) => {
+  const isWanted = (url) => (!sites.length || onSites(url, sites)) && !onSites(url, notSites);
+  const isLimited = sites.length > 0 || notSites.length > 0;
+  const run = (n, text, tag) => SOURCES[n](text, heard(tag, timed(n === 'searxng' ? SEARX_TIMEOUT_MS : TIMEOUT_MS)), searx, cache, { db, isWanted: isLimited ? isWanted : undefined }).then((rs) => {
     // Full search engines (our SearXNG, DuckDuckGo) already rank by relevance: a good result for "pizza in Maribor" need not name both words
     // in its title and snippet. Sources that answer with their closest page (Wikipedia, GitHub...) still must.
-    const good = rs.filter((x) => x.url && x.title && (!sites.length || onSites(x.url, sites)) && !onSites(x.url, notSites) && (TRUSTED.has(n) || relevant(q, x))).map((x) => ({ ...x, source: n }));
+    const good = rs.filter((x) => x.url && x.title && isWanted(x.url) && (TRUSTED.has(n) || relevant(q, x))).map((x) => ({ ...x, source: n }));
     report[tag] = strict && !rs.length && refused.has(tag) && !answered.has(tag) ? { error: `answered ${refused.get(tag)}` } : { returned: rs.length, kept: good.length };
     return good;
   }).catch((e) => { report[tag] = { error: String(e?.name || e).slice(0, 60) }; return []; });
   const jobs = names.map((n) => run(n, eq, n));
   // The brand question ("kiro official site") finds nothing new for the ranker: it matches by the brand word, which is already in q.
-  for (const n of bq ? names.filter((x) => TRUSTED.has(x) && x !== 'ranker') : []) jobs.push(run(n, bq, `${n}:brand`));
-  const live = await gather(jobs, soft, gateIdx, SEARX_GATE_MS);
+  for (const n of bq ? names.filter((x) => TRUSTED.has(x) && x !== 'ranker' && x !== 'flisk') : []) jobs.push(run(n, bq, `${n}:brand`));
+  const live = await gather(jobs, soft, gateIdx, SEARX_GATE_MS, names.indexOf('flisk'));
   const seen = new Set();
   // Unlike chat.flisk.si, every source must be on topic here: from Cloudflare, DuckDuckGo often answers nothing, and
   // then arXiv papers matching one word ("roller coaster permutations" for "alpine coaster landgraaf") were all that was left.
@@ -377,7 +384,7 @@ async function searchExact(query, { fetch = globalThis.fetch, only = null, cache
   const many = topicWords(q).length >= 3;
   // The same page from two sources keeps the copy of the more trusted one: SearXNG's kiro.dev used to hide the ranker's.
   // A copy that matches the whole question goes before one marked matchesOnly.
-  const merged = live.flat().sort((x, y) => Boolean(x.matchesOnly) - Boolean(y.matchesOnly) || (PRIOR[y.source] || 0) - (PRIOR[x.source] || 0)).filter((r) => (TRUSTED.has(r.source) ? !many || covers(q, r) > 0 : relevant(q, r) && titled(q, r) && (!CLOSEST_PAGE.has(r.source) || covers(q, r) >= (many ? 0.8 : 1)))).filter((r) => {
+  const merged = live.flat().sort((x, y) => Boolean(x.matchesOnly) - Boolean(y.matchesOnly) || (PRIOR[y.source] || 0) - (PRIOR[x.source] || 0)).filter((r) => (TRUSTED.has(r.source) ? !many || r.words || covers(q, r) > 0 : relevant(q, r) && titled(q, r) && (!CLOSEST_PAGE.has(r.source) || covers(q, r) >= (many ? 0.8 : 1)))).filter((r) => {
     const k = sameUrl(r.url);
     if (seen.has(k)) return false;
     seen.add(k);

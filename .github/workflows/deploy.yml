@@ -22,8 +22,8 @@ jobs:
         / 200 search
         /console 200 Flisk Search
         /openapi.json 200 /v1/search
-      # The Worker must exist before it can be given SESSION_SECRET.
-      after_deploy: bun web/kit/server/worker-secrets.ts
+      # The Worker must exist before it can be given SESSION_SECRET. Asking for /api/index starts the reader of our index.
+      after_deploy: bun web/kit/server/worker-secrets.ts && curl -fsS https://search.flisk.si/api/index
     secrets:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

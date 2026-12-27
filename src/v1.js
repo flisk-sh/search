@@ -10,7 +10,7 @@ export const MAX_READ = 5; // pages opened for one call: each takes several of t
 export const MAX_SITES = 5;
 // Where the API finds pages. Not our SearXNG and not DuckDuckGo: what they give comes from Bing and Brave, whose terms do not let us pass it
 // on to other people's products (docs/adr/0007, "Whose results are they?"). The search page for people still uses them.
-export const API_SOURCES = ['wikipedia', 'hackernews', 'github', 'stackoverflow', 'arxiv', 'ranker'];
+export const API_SOURCES = ['wikipedia', 'hackernews', 'github', 'stackoverflow', 'arxiv', 'ranker', 'flisk'];
 const BODY_CHARS = 20_000;
 const REQUESTS = 48;
 

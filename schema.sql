@@ -29,3 +29,39 @@ CREATE TABLE IF NOT EXISTS days (
   day TEXT PRIMARY KEY,
   calls INTEGER NOT NULL
 );
+
+-- The index of our own (docs/adr/0008): the sites it reads. `prefix` is the start of every address that belongs to the site, such as
+-- https://jobs.flisk.si/. `map_at` is when its list of pages is looked for next. `has_map` is 0 when it has no sitemap and links are followed.
+CREATE TABLE IF NOT EXISTS sites (
+  id INTEGER PRIMARY KEY,
+  prefix TEXT NOT NULL UNIQUE,
+  kind TEXT NOT NULL,
+  added_at TEXT NOT NULL,
+  map_at TEXT NOT NULL,
+  has_map INTEGER NOT NULL DEFAULT 0
+);
+
+-- A page of such a site. `state` is waiting, in or out, and `reason` says why it is out. The text is there only while the page is in.
+-- `failing_since` is the first of the readings in a row that failed: after 30 days the page is forgotten.
+CREATE TABLE IF NOT EXISTS pages (
+  id INTEGER PRIMARY KEY,
+  site_id INTEGER NOT NULL,
+  url TEXT NOT NULL UNIQUE,
+  state TEXT NOT NULL DEFAULT 'waiting',
+  reason TEXT,
+  title TEXT NOT NULL DEFAULT '',
+  description TEXT NOT NULL DEFAULT '',
+  body TEXT NOT NULL DEFAULT '',
+  lang TEXT,
+  published_at TEXT,
+  hash TEXT,
+  read_at TEXT,
+  next_at TEXT NOT NULL,
+  failing_since TEXT
+);
+CREATE INDEX IF NOT EXISTS pages_site ON pages(site_id);
+CREATE INDEX IF NOT EXISTS pages_next ON pages(next_at);
+
+-- The words of the pages that are in. SQLite does not keep them the same as `pages` by itself: src/pages.js does.
+CREATE VIEW IF NOT EXISTS pages_in AS SELECT id, title, description, body FROM pages WHERE state = 'in';
+CREATE VIRTUAL TABLE IF NOT EXISTS page_words USING fts5(title, description, body, content='pages_in', content_rowid='id', tokenize='unicode61 remove_diacritics 2');

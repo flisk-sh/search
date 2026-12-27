@@ -6,6 +6,7 @@ search.flisk.si: a Cloudflare Worker (`src/index.js`) without dependencies, and 
 - A change to a call of the API goes into `src/openapi.js` too; `test/v1.test.js` compares them. A change that breaks callers gets a new path.
 - The API never uses SearXNG or DuckDuckGo: their terms do not let us pass the results on (`API_SOURCES`).
 - `/v1/contents` opens addresses that strangers name. Every one, and every redirect, goes through `src/address.js` and `src/robots.js`.
+- Our own index ([ADR 0008](docs/adr/0008-search-indexes-the-sites-people-add-and-the-apps-on-ship.md)): `src/reader.js` (a Durable Object, one page a second) calls `step()` in `src/pages.js`, which stores what `src/index-page.js` reads. Every change of a row of `pages` that is `in` goes through `wordsOut` and `wordsIn`, or the search in text breaks. `GET /api/index` says how big it is and starts the reader. A site is ours only when it is in `src/own-sites.js`.
 - Never edit `web/kit/`: change flisk-sh/portal-template, then `bun run --cwd web kit update`. A new screen also goes into `isCabinetPage` (`src/cabinet.js`).
 - Check before you push: `bun install`, then `bun run check` (lint, types, tests, build, a dry-run bundle; CI runs the same).
 - Run locally: `bun run dev` (port 8798), with maps.flisk.si's `bun run dev` on 8797. `wrangler dev` does not work under Bun. It prints a key for the API. The cabinet with a stand-in for the sign-in: `bun run --cwd web dev`.
