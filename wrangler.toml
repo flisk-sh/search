@@ -67,6 +67,8 @@ new_sqlite_classes = ["Reader"]
 # This site's part of the account's 10,000 free neurons a day, so it cannot use up what Translate and Chat need: about 25
 # new overviews. The parts of all services: ADR-0012 in flisk-sh/.github.
 AI_SHARE_NEURONS = "500"
+# Search by meaning in our own index (src/meaning.js). "on" once /api/index?probe=1 has shown how alike a page must be.
+MEANING = "off"
 PUBLIC_ORIGIN = "https://search.flisk.si"
 MAPS_ORIGIN = "https://maps.flisk.si"   # the only page allowed to frame /embed and receive its messages
 # Sign-in to the cabinet: login.flisk.si signs people in with GitHub, and this public key checks its tokens. SESSION_SECRET, a secret, signs

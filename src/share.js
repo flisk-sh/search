@@ -9,6 +9,7 @@ const RATES = {
   '@cf/ibm-granite/granite-4.0-h-micro': [0.001542, 0.010158],
   '@cf/meta/llama-3.3-70b-instruct-fp8-fast': [0.026668, 0.204805],
   '@cf/mistralai/mistral-small-3.1-24b-instruct': [0.031876, 0.050488],
+  '@cf/baai/bge-m3': [0.001075, 0],
 };
 const DEAREST = [0.06, 0.290909]; // a model without a price here is counted high, so a new one cannot overspend unseen
 
@@ -17,9 +18,9 @@ const tokens = (chars) => Math.ceil(chars / 3); // about 4 characters a token in
 const TYPICAL_ANSWER = 300; // tokens: most answers stop well before max_tokens
 
 // What a call will about cost. It is counted before the call, and corrected when the answer says what it used.
-export function aboutNeurons(model, { messages = [], max_tokens: max = TYPICAL_ANSWER } = {}) {
+export function aboutNeurons(model, { messages = [], text = [], max_tokens: max = TYPICAL_ANSWER } = {}) {
   const [perIn, perOut] = RATES[model] ?? DEAREST;
-  return tokens(messages.reduce((n, m) => n + String(m.content ?? '').length, 0)) * perIn + Math.min(max, TYPICAL_ANSWER) * perOut;
+  return tokens([...messages.map((m) => String(m.content ?? '')), ...text].reduce((n, t) => n + t.length, 0)) * perIn + Math.min(max, TYPICAL_ANSWER) * perOut;
 }
 
 // What it did cost, when the answer says how many tokens it used.

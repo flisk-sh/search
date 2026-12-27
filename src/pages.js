@@ -26,6 +26,9 @@ export const addSites = (db, prefixes, kind, now) => db.batch(prefixes.map((p) =
 const wordsOut = (db, id) => db.prepare("INSERT INTO page_words (page_words, rowid, title, description, body) SELECT 'delete', id, title, description, body FROM pages_in WHERE id = ?").bind(id);
 const wordsIn = (db, id) => db.prepare("INSERT INTO page_words (rowid, title, description, body) SELECT id, title, description, body FROM pages_in WHERE id = ?").bind(id);
 
+// A page leaves with its words, and with the numbers that say what it is about (meaning.js).
+const leaves = (db, id) => [wordsOut(db, id), db.prepare('DELETE FROM vectors WHERE page_id = ?').bind(id)];
+
 /** Puts a duplicate in the place of a page that left with this text, if there is one. */
 async function promote(db, hash) {
   const next = hash && await db.prepare("SELECT id FROM pages WHERE hash = ?1 AND reason = 'duplicate' AND NOT EXISTS (SELECT 1 FROM pages WHERE hash = ?1 AND state = 'in') ORDER BY id LIMIT 1").bind(hash).first();
@@ -37,6 +40,7 @@ export async function removeSite(db, id) {
   const { results } = await db.prepare("SELECT hash FROM pages WHERE site_id = ? AND state = 'in'").bind(id).all();
   await db.batch([
     db.prepare("INSERT INTO page_words (page_words, rowid, title, description, body) SELECT 'delete', id, title, description, body FROM pages WHERE site_id = ? AND state = 'in'").bind(id),
+    db.prepare('DELETE FROM vectors WHERE page_id IN (SELECT id FROM pages WHERE site_id = ?)').bind(id),
     db.prepare('DELETE FROM pages WHERE site_id = ?').bind(id),
     db.prepare('DELETE FROM owners WHERE site_id = ?').bind(id),
     db.prepare('DELETE FROM site_maps WHERE site_id = ?').bind(id),
@@ -126,7 +130,7 @@ const STAYS = "reason IS NOT 'removed'";
 
 async function out(db, page, reason, now, next, failingSince = null) {
   await db.batch([
-    wordsOut(db, page.id),
+    ...leaves(db, page.id),
     db.prepare(`UPDATE pages SET state = 'out', reason = ?, title = '', description = '', body = '', lang = NULL, published_at = NULL, hash = NULL, read_at = ?, ${NEXT}, failing_since = ? WHERE id = ? AND ${STAYS}`).bind(reason, at(now), page.next_at, next, failingSince, page.id),
   ]);
   if (page.state === 'in') await promote(db, page.hash);
@@ -137,7 +141,7 @@ export async function removePage(db, { id, site_id: siteId, hash }, now) {
   // The same text at another address of the site would come in its place, so that goes too.
   const all = [id, ...(hash ? (await db.prepare("SELECT id FROM pages WHERE site_id = ? AND hash = ? AND reason = 'duplicate' AND id <> ?").bind(siteId, hash, id).all()).results.map((r) => r.id) : [])];
   await db.batch(all.flatMap((one) => [
-    wordsOut(db, one),
+    ...leaves(db, one),
     db.prepare(`UPDATE pages SET state = 'out', reason = 'removed', title = '', description = '', body = '', lang = NULL, published_at = NULL, hash = NULL, next_at = ?, failing_since = NULL WHERE id = ?`).bind(NEVER, one),
   ]));
   await promote(db, hash);
@@ -156,7 +160,7 @@ export async function askAgain(db, siteId, url, now) {
 async function failed(db, page, code, now) {
   const since = page.failing_since ?? at(now);
   if (now - Date.parse(since) >= FORGET) {
-    await db.batch([wordsOut(db, page.id), db.prepare(`DELETE FROM pages WHERE id = ? AND ${STAYS}`).bind(page.id)]);
+    await db.batch([...leaves(db, page.id), db.prepare(`DELETE FROM pages WHERE id = ? AND ${STAYS}`).bind(page.id)]);
     if (page.state === 'in') await promote(db, page.hash);
     return;
   }

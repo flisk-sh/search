@@ -103,6 +103,15 @@ CREATE INDEX IF NOT EXISTS pages_hash ON pages(hash);
 CREATE VIEW IF NOT EXISTS pages_in AS SELECT id, title, description, body FROM pages WHERE state = 'in';
 CREATE VIRTUAL TABLE IF NOT EXISTS page_words USING fts5(title, description, body, content='pages_in', content_rowid='id', tokenize='unicode61 remove_diacritics 2');
 
+-- What a page is about, as numbers of a model (src/meaning.js): one bit of each for a quick look, and the numbers themselves, both in base64.
+-- `hash` is that of the text they were made from.
+CREATE TABLE IF NOT EXISTS vectors (
+  page_id INTEGER PRIMARY KEY,
+  hash TEXT NOT NULL,
+  bits TEXT NOT NULL,
+  nums TEXT NOT NULL
+);
+
 -- Tokens of other Flisk services that were used, until they end: each may change something once (src/services.js).
 CREATE TABLE IF NOT EXISTS service_tokens (
   jti TEXT PRIMARY KEY,

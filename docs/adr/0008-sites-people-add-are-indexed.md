@@ -62,6 +62,7 @@ The same is in the API: `/v1/sites`, `/v1/sites/{id}/pages`, `/v1/sites/{id}/sit
 - The words go in a D1 table with [FTS5](https://developers.cloudflare.com/d1/sql-api/sql-statements/), SQLite's search in text.
 - In `src/web.js` the index is one more source, `flisk`, ranked with the others by the same rules. A result has to match the question. At most two pages of one site are shown for a question. Adding a site gives no better place.
 - **P2, search by meaning:** the model `bge-m3` needs [1,075 neurons](https://developers.cloudflare.com/workers-ai/platform/pricing/) for a million tokens, so Search's 500 a day would be about 460,000 tokens. That is several hundred pages, if nothing else used the share. The free part of [Vectorize](https://developers.cloudflare.com/vectorize/platform/pricing/) keeps 5 million numbers, which is about 4,800 pages at 1,024 each.
+  - Built on 2026-12-27 with one change: the numbers are in D1 and not in Vectorize. Vectorize would need a wider token for the deploy and a step in the deploy that all sites share, and the index has a few hundred pages. One bit of each number is compared first, for all pages in memory, then the numbers of the best 30. That is good for about 2,000 pages. After that Vectorize is the next step.
 
 ### Room
 
