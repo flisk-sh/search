@@ -98,12 +98,13 @@ function person(request, env, now) {
       keys: await listKeys(db, githubId),
       calls: await rows(db.prepare('SELECT day, key_id, calls FROM usage WHERE user_id = ? ORDER BY day').bind(githubId)),
       sites: await rows(db.prepare('SELECT s.prefix AS address, o.proof, o.proven_at FROM owners o JOIN sites s ON s.id = o.site_id WHERE o.user_id = ? ORDER BY s.prefix').bind(githubId)),
+      added_sites: await rows(db.prepare('SELECT prefix AS address, added_at FROM claims WHERE user_id = ? ORDER BY prefix').bind(githubId)),
       not_in_this_file: ['The keys themselves: Search keeps only a hash of each.', 'The text of the pages of your sites, which is public on them.'],
     }),
     remove: async ({ githubId }) => {
-      const sites = await rows(db.prepare('SELECT site_id FROM owners WHERE user_id = ?1 AND NOT EXISTS (SELECT 1 FROM owners o WHERE o.site_id = owners.site_id AND o.user_id <> ?1)').bind(githubId));
+      const sites = await rows(db.prepare("SELECT site_id FROM owners WHERE user_id = ?1 AND NOT EXISTS (SELECT 1 FROM owners o WHERE o.site_id = owners.site_id AND o.user_id <> ?1) AND site_id NOT IN (SELECT id FROM sites WHERE kind = 'own')").bind(githubId));
       for (const { site_id: id } of sites) await removeSite(db, id);
-      await db.batch(['keys', 'usage', 'owners'].map((table) => db.prepare(`DELETE FROM ${table} WHERE user_id = ?`).bind(githubId)));
+      await db.batch(['keys', 'usage', 'owners', 'claims'].map((table) => db.prepare(`DELETE FROM ${table} WHERE user_id = ?`).bind(githubId)));
       const until = new Date(now + 30 * 86_400_000).toISOString().slice(0, 10);
       return { status: 'completed', stays: [{ what: "Copies in our provider's backups", why: 'They cannot be deleted one by one. They expire by themselves.', until }] };
     },

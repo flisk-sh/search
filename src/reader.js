@@ -2,6 +2,7 @@
 // sites together, so never more for one site, and a limit for the day. It stores two rows: the day with the pages read on it, and
 // when to ask Ship for its list of apps.
 import { setOwnSites, step } from './pages.js';
+import { checkOneProof } from './sites.js';
 import { matchApps } from './ship-apps.js';
 
 export const PAGES_A_DAY = 2000;
@@ -38,9 +39,11 @@ export class Reader {
       if (read >= PAGES_A_DAY) {
         wake = Date.parse(`${day}T00:00:00Z`) + 86_400_000 + BETWEEN;
       } else {
-        const { did, next } = await step(this.env.DB, now, { fetch: get, cache: globalThis.caches?.default, ...this.deps, memo: new Map() });
+        const deps = { fetch: get, cache: globalThis.caches?.default, ...this.deps, memo: new Map() };
+        const proof = await checkOneProof(this.env.DB, now, deps);
+        const { did, next } = await step(this.env.DB, now, deps);
         if (did) await this.storage.put('today', { day, read: read + 1 });
-        wake = Math.max(this.now() + BETWEEN, Math.min(next ?? Infinity, now + LONGEST_SLEEP));
+        wake = Math.max(this.now() + BETWEEN, Math.min(next ?? Infinity, proof, now + LONGEST_SLEEP));
       }
     } catch (e) {
       console.error('reader', e instanceof Error ? e.stack : e);

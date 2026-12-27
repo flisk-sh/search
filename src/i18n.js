@@ -29,6 +29,7 @@ export function pickLang(acceptLanguage, override = '', cookie = '') {
 
 const D = {
   nl: {
+    Report: 'Melden',
     'Browsers do not let a website change this, so the last two clicks are yours.': 'Browsers laten een website dit niet wijzigen, dus de laatste twee klikken zijn aan jou.',
     'Link copied. Press {keys}, paste it, press Enter.': 'Link gekopieerd. Druk op {keys}, plak hem en druk op Enter.',
     'The list is already filtered to <b>Flisk Search</b>. Click the ⋮ menu → <b>Make default</b>.': 'De lijst is al gefilterd op <b>Flisk Search</b>. Klik op het menu ⋮ → <b>Als standaard instellen</b>.',
@@ -77,6 +78,7 @@ const D = {
     'Writing the overview': 'Schrijft het overzicht',
   },
   fr: {
+    Report: 'Signaler',
     'Browsers do not let a website change this, so the last two clicks are yours.': 'Les navigateurs ne laissent pas un site changer cela : les deux derniers clics sont pour vous.',
     'Link copied. Press {keys}, paste it, press Enter.': 'Lien copié. Appuyez sur {keys}, collez-le, puis Entrée.',
     'The list is already filtered to <b>Flisk Search</b>. Click the ⋮ menu → <b>Make default</b>.': 'La liste est déjà filtrée sur <b>Flisk Search</b>. Cliquez sur le menu ⋮ → <b>Définir par défaut</b>.',
@@ -125,6 +127,7 @@ const D = {
     'Writing the overview': 'Rédaction de l’aperçu',
   },
   es: {
+    Report: 'Denunciar',
     'Browsers do not let a website change this, so the last two clicks are yours.': 'Los navegadores no permiten que una web cambie esto, así que los dos últimos clics son tuyos.',
     'Link copied. Press {keys}, paste it, press Enter.': 'Enlace copiado. Pulsa {keys}, pégalo y pulsa Intro.',
     'The list is already filtered to <b>Flisk Search</b>. Click the ⋮ menu → <b>Make default</b>.': 'La lista ya está filtrada por <b>Flisk Search</b>. Haz clic en el menú ⋮ → <b>Establecer como predeterminado</b>.',
@@ -173,6 +176,7 @@ const D = {
     'Writing the overview': 'Escribiendo el resumen',
   },
   de: {
+    Report: 'Melden',
     'Browsers do not let a website change this, so the last two clicks are yours.': 'Browser lassen eine Website das nicht ändern, die letzten zwei Klicks gehören Ihnen.',
     'Link copied. Press {keys}, paste it, press Enter.': 'Link kopiert. Drücken Sie {keys}, fügen Sie ihn ein und drücken Sie Enter.',
     'The list is already filtered to <b>Flisk Search</b>. Click the ⋮ menu → <b>Make default</b>.': 'Die Liste ist schon auf <b>Flisk Search</b> gefiltert. Klicken Sie auf das ⋮-Menü → <b>Als Standard festlegen</b>.',
@@ -221,6 +225,7 @@ const D = {
     'Writing the overview': 'Schreibt die Übersicht',
   },
   uk: {
+    Report: 'Поскаржитися',
     'Browsers do not let a website change this, so the last two clicks are yours.': 'Браузери не дозволяють сайту змінювати це, тож останні два кліки за вами.',
     'Link copied. Press {keys}, paste it, press Enter.': 'Посилання скопійовано. Натисніть {keys}, вставте його й натисніть Enter.',
     'The list is already filtered to <b>Flisk Search</b>. Click the ⋮ menu → <b>Make default</b>.': 'Список уже відфільтровано за <b>Flisk Search</b>. Натисніть меню ⋮ → <b>Використовувати за замовчуванням</b>.',
@@ -269,6 +274,7 @@ const D = {
     'Writing the overview': 'Пишу огляд',
   },
   zh: {
+    Report: '举报',
     'Browsers do not let a website change this, so the last two clicks are yours.': '浏览器不允许网站更改此设置，最后两次点击需要你来完成。',
     'Link copied. Press {keys}, paste it, press Enter.': '链接已复制。按 {keys}，粘贴，然后按回车。',
     'The list is already filtered to <b>Flisk Search</b>. Click the ⋮ menu → <b>Make default</b>.': '列表已按 <b>Flisk Search</b> 筛选。点击 ⋮ 菜单 → <b>设为默认</b>。',
@@ -323,6 +329,7 @@ const D = {
     'search.flisk.si: search the web and the map in one box. Free, no sign-in, no tracking ads.': 'search.flisk.si：在一个搜索框里搜索网页和地图。免费，无需登录，没有跟踪广告。',
   },
   ja: {
+    Report: '報告',
     'Browsers do not let a website change this, so the last two clicks are yours.': 'ブラウザの仕様でウェブサイトからは変更できないため、最後の2クリックはあなたの操作です。',
     'Link copied. Press {keys}, paste it, press Enter.': 'リンクをコピーしました。{keys} を押して貼り付け、Enter を押してください。',
     'The list is already filtered to <b>Flisk Search</b>. Click the ⋮ menu → <b>Make default</b>.': '一覧は <b>Flisk Search</b> で絞り込み済みです。⋮ メニュー → <b>既定にする</b>をクリックします。',
@@ -371,6 +378,7 @@ const D = {
     'Writing the overview': '概要を作成中',
   },
   ko: {
+    Report: '신고',
     'Browsers do not let a website change this, so the last two clicks are yours.': '브라우저는 웹사이트가 이 설정을 바꾸지 못하게 하므로 마지막 두 번의 클릭은 직접 해야 합니다.',
     'Link copied. Press {keys}, paste it, press Enter.': '링크를 복사했습니다. {keys}를 누르고 붙여넣은 뒤 Enter를 누르세요.',
     'The list is already filtered to <b>Flisk Search</b>. Click the ⋮ menu → <b>Make default</b>.': '목록이 이미 <b>Flisk Search</b>로 필터링되어 있습니다. ⋮ 메뉴 → <b>기본값으로 설정</b>을 클릭하세요.',

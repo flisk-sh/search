@@ -1,7 +1,10 @@
 // The API of Flisk Search: /v1 (docs/adr/0007), by the rules every Flisk API follows (flisk-sh/platform ADR 0022). openapi.js describes it,
 // and a test compares the two. Nothing a caller asks is stored or logged.
+import { ApiError, HEADERS, json } from './api-error.js';
 import { CALLS_FOR_ALL, CALLS_PER_PERSON, charge, findKey, giveBack, nextDay, today } from './keys.js';
 import { highlightsOf, MAX_TEXT, ReadError, readPage } from './read-page.js';
+import { startReader } from './reader.js';
+import { ROUTES as SITES, routeOf } from './sites.js';
 import { MAX_QUERY, searchWeb } from './web.js';
 import { topicWords } from './words.js';
 
@@ -14,14 +17,7 @@ export const API_SOURCES = ['wikipedia', 'hackernews', 'github', 'stackoverflow'
 const BODY_CHARS = 20_000;
 const REQUESTS = 48;
 
-export const HEADERS = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'x-robots-tag': 'noindex' };
-const json = (body, status = 200, headers = {}) => new Response(JSON.stringify(body), { status, headers: { ...HEADERS, ...headers } });
-
-/** What went wrong, in the one form that every Flisk API uses. */
-export class ApiError extends Error {
-  constructor(status, code, message, { hint, headers } = {}) { super(message); Object.assign(this, { status, code, hint, headers }); }
-  answer() { return json({ error: { code: this.code, message: this.message, ...(this.hint ? { hint: this.hint } : {}) } }, this.status, this.headers); }
-}
+export { ApiError, HEADERS };
 const bad = (message, hint) => new ApiError(400, 'bad_request', message, { hint });
 
 const DOCS = 'https://search.flisk.si/openapi.json';
@@ -154,6 +150,20 @@ const paid = (check, run) => async ({ request, env, key, deps, now }) => {
   const input = check(await bodyOf(request));
   return counted(env.DB, key.userId, key.id, () => run(input, deps), now);
 };
+/** A call about sites (sites.js), from the API or from the cabinet: { status, body }. One that changes something is counted. */
+export async function siteCall({ call, id, request, env, userId, keyId, deps = {}, now, wake }) {
+  const query = Object.fromEntries(new URL(request.url).searchParams);
+  onlyFields(query, call.query ?? []);
+  const body = call.body ? await bodyOf(request) : {};
+  onlyFields(body, call.body ?? []);
+  const work = () => call.run({ db: env.DB, userId, id, body, query, now, wake, deps: withLimits(deps) });
+  return call.free ? work() : counted(env.DB, userId, keyId, work, now);
+}
+const siteRoutes = Object.fromEntries(Object.entries(SITES).map(([path, methods]) => [`/v1${path}`, Object.fromEntries(Object.entries(methods).map(([method, call]) => [method, async (given) => {
+  const { status = 200, body } = await siteCall({ ...given, call, userId: given.key.userId, keyId: given.key.id });
+  return json(body, status);
+}]))]));
+
 /** Every call of the API. A test compares this list with openapi.js. */
 export const ROUTES = {
   '/v1/search': { POST: paid(searchInput, search) },
@@ -164,6 +174,7 @@ export const ROUTES = {
       return { day, key: { name: key.name, calls: keyCalls }, person: { calls: person.calls, limit: person.limit, left: person.left }, resetsAt: person.resetsAt };
     },
   },
+  ...siteRoutes,
 };
 
 export const isApi = (path) => path === '/v1' || path.startsWith('/v1/');
@@ -172,7 +183,8 @@ export const tooMany = () => new ApiError(429, 'too_fast', 'Too many calls from 
 export async function handleApi(request, env, deps = {}, now = Date.now()) {
   try {
     const { pathname } = new URL(request.url);
-    const route = Object.hasOwn(ROUTES, pathname) ? ROUTES[pathname] : null;
+    const site = routeOf(pathname.slice(3));
+    const route = site ? ROUTES[`/v1${site.path}`] : Object.hasOwn(ROUTES, pathname) ? ROUTES[pathname] : null;
     if (!route) throw new ApiError(404, 'not_found', 'This API has no such address.', { hint: `Every call is in ${DOCS}` });
     const run = Object.hasOwn(route, request.method) ? route[request.method] : null;
     if (!run) throw new ApiError(405, 'method', `Use ${Object.keys(route).join(' or ')} here.`, { headers: { allow: Object.keys(route).join(', ') } });
@@ -180,7 +192,9 @@ export async function handleApi(request, env, deps = {}, now = Date.now()) {
     const given = /^Bearer (\S+)$/i.exec(request.headers.get('authorization') ?? '')?.[1];
     const key = given ? await findKey(env.DB, given) : null;
     if (!key) throw new ApiError(401, 'bad_key', given ? 'This key does not work. It may have been removed.' : 'The call has no key.', { hint: 'Make a key at https://search.flisk.si/console/keys and send it as Authorization: Bearer <key>.', headers: { 'www-authenticate': 'Bearer' } });
-    return json(await run({ request, env, key, deps, now }));
+    const wake = async () => { if (env.READER) await startReader(env.READER); };
+    const answer = await run({ request, env, key, deps, now, wake, id: site?.id });
+    return answer instanceof Response ? answer : json(answer);
   } catch (e) {
     if (e instanceof ApiError) return e.answer();
     // Never the question: only what kind of thing broke.
