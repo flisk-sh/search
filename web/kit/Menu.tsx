@@ -1,10 +1,11 @@
 // The menu, drawn as a sidebar or as a bar on top. Both come from the same list in portal.config.tsx.
-import { lazy, Suspense, type MouseEvent } from 'react';
+import { lazy, Suspense, type MouseEvent, type ReactNode } from 'react';
 import { useAppShellMobile } from '@astryxdesign/core/AppShell';
 import { Avatar } from '@astryxdesign/core/Avatar';
 import { Badge } from '@astryxdesign/core/Badge';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
+import { Center } from '@astryxdesign/core/Center';
 import { Divider } from '@astryxdesign/core/Divider';
 import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
 import { Icon } from '@astryxdesign/core/Icon';
@@ -51,18 +52,24 @@ function mark({ count, status, signal }: MenuItem) {
 
 const Picture = ({ name, label, size = 24 }: { name: string; label: string; size?: 24 | 32 }) => <Avatar src={pictureUrl(name)} alt="" name={label} shape="rounded" size={size} tooltip={false} aria-hidden="true" />;
 
-const drawn = ({ label, icon, selectedIcon, picture }: MenuItem) => (picture
-  ? { icon: <Picture name={picture} label={label} /> }
-  : { icon, selectedIcon });
+/** What stands in front of a row takes the room of a picture, also when it is smaller, so the words of every row start in one line. */
+const Slot = ({ children }: { children: ReactNode }) => <Center width={24} height={24}>{children}</Center>;
+const drawn = ({ label, icon, selectedIcon, picture }: MenuItem, isSelected: boolean) => {
+  if (picture) return <Picture name={picture} label={label} />;
+  const line = isSelected && selectedIcon ? selectedIcon : icon;
+  return line && <Slot><Icon icon={line} size="sm" /></Slot>;
+};
 
 export function MenuItems({ items, path }: { items: MenuItem[]; path: string }) {
-  return items.map((item) => (
-    <SideNavItem key={item.to ?? item.label} label={item.label} href={item.to} size="lg" {...drawn(item)}
-      isSelected={isLit(item.to, path, items) && !item.items?.some((i) => holds(i, path))} endContent={mark(item)}
-      collapsible={item.items ? { defaultIsCollapsed: !holds(item, path) } : undefined}>
-      {item.items && <MenuItems items={item.items} path={path} />}
-    </SideNavItem>
-  ));
+  return items.map((item) => {
+    const isSelected = isLit(item.to, path, items) && !item.items?.some((i) => holds(i, path));
+    return (
+      <SideNavItem key={item.to ?? item.label} label={item.label} href={item.to} size="lg" icon={drawn(item, isSelected)} isSelected={isSelected} endContent={mark(item)}
+        collapsible={item.items ? { defaultIsCollapsed: !holds(item, path) } : undefined}>
+        {item.items && <MenuItems items={item.items} path={path} />}
+      </SideNavItem>
+    );
+  });
 }
 
 const MODES: [Mode, string, typeof SunIcon][] = [['system', 'Same as my computer', ComputerDesktopIcon], ['light', 'Light', SunIcon], ['dark', 'Dark', MoonIcon]];
@@ -77,7 +84,7 @@ export function Account({ live, links = [], isInBar = false }: { live: Live; lin
   return (
     <DropdownMenu menuWidth={240} placement={isInBar ? 'below' : 'above'} alignment={isInBar ? 'end' : 'start'}
       hasChevron={false} button={{ label, variant: 'ghost', icon: picture, isIconOnly: true }}
-      renderTrigger={isInBar ? undefined : (trigger) => <SideNavItem {...trigger} label={label} icon={picture} onClick={(e) => trigger.onClick(e as MouseEvent<HTMLElement>)} />}
+      renderTrigger={isInBar ? undefined : (trigger) => <SideNavItem {...trigger} size="lg" label={label} icon={<Slot>{picture}</Slot>} onClick={(e) => trigger.onClick(e as MouseEvent<HTMLElement>)} />}
       items={[
         { type: 'section', title: 'Appearance', items: MODES.map(([id, label, icon]) => ({ label: mode === id ? `${label} (now)` : label, icon, onClick: () => setMode(id) })) },
         ...(!hasSignIn ? [] : [{ type: 'section' as const, title: 'Account', items: who
@@ -203,7 +210,7 @@ export function Sidebar({ config, live, path, onSearch, hasHeading = true }: { c
         i > 0 && section.isTitleHidden && <Divider key={`${section.title}-line`} />,
         <SideNavSection key={section.title} title={section.title} isHeaderHidden={section.isTitleHidden}><MenuItems items={section.items} path={path} /></SideNavSection>,
       ])}
-      {create && (live.scope || live.isLoading) && <SideNavSection key="create" title={create.label} isHeaderHidden><SideNavItem size="lg" label={create.label} icon={PlusIcon} href={create.to} /></SideNavSection>}
+      {create && (live.scope || live.isLoading) && <SideNavSection key="create" title={create.label} isHeaderHidden><SideNavItem size="lg" label={create.label} icon={<Slot><Icon icon={PlusIcon} size="sm" /></Slot>} href={create.to} /></SideNavSection>}
       {live.alert && <Alert alert={live.alert} />}
       {isMobile && <SideNavSection title="More from Flisk">{more.map((f) => <SideNavItem key={f.name} size="lg" label={f.name} icon={<Picture name={f.picture} label={f.name} />} href={f.href} />)}</SideNavSection>}
     </SideNav>
