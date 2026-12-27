@@ -68,7 +68,7 @@ export function titled(q, r) {
 export function relevant(q, r) {
   const words = topicWords(q);
   if (!words.length) return true;
-  const have = new Set(String(`${r.title} ${r.snippet}`).toLowerCase().match(/[\p{L}\p{N}]{2,}/gu) || []);
+  const have = new Set((String(`${r.title} ${r.snippet}`).toLowerCase().match(/[\p{L}\p{N}]{2,}/gu) || []).concat(r.words ?? []));
   return words.filter((w) => have.has(w)).length >= Math.max(1, Math.ceil(words.length * 0.6));
 }
 
@@ -118,6 +118,22 @@ export function stackExchangeRest(r, body) {
   return Math.min(REST_MAX, Math.max(60, said));
 }
 
+// "latest bun release" and "bun changelog" ask for a release of a program; "version control" and "press release" do not.
+const RELEASE_WORD = /^(releases?|versions?|changelog)$/i;
+const asksRelease = (q) => !/\b(press release|versions? (control|history))/i.test(q) && (/\b(changelog|(releases?|versions?)\W*$)/i.test(q) || (/\b(latest|newest|current|new)\b/i.test(q) && /\b(releases?|versions?)\b/i.test(q)));
+
+// A snippet of Wikipedia is a piece from the middle of a page; what the page is about stands in its first paragraph. Somebody who cannot open
+// the page (an AI that writes an answer) gets that for the best three.
+const EXTRACT_MS = 1500;
+async function withExtracts(results, fetch) {
+  const pages = results.filter((r) => r.source === 'wikipedia').slice(0, 3);
+  const got = new Map(await Promise.all(pages.map(async (r) => {
+    const j = await json(fetch, r.url.replace('/wiki/', '/api/rest_v1/page/summary/')).catch(() => null);
+    return [r.url, text(j?.extract, 600)];
+  })));
+  return results.map((r) => ((got.get(r.url) || '').length > r.snippet.length ? { ...r, snippet: got.get(r.url) } : r));
+}
+
 // Each source: (query, fetch, searx, cache) -> [{ title, url, snippet }]. A source that fails or is blocked just returns nothing.
 const SOURCES = {
   searxng: async (q, fetch, searx) => {
@@ -137,8 +153,22 @@ const SOURCES = {
     return (j?.hits || []).map((x) => ({ title: text(x.title, 120), url: safeUrl(x.url) || `https://news.ycombinator.com/item?id=${x.objectID}`, snippet: text(`${x.points ?? 0} points, ${x.num_comments ?? 0} comments on Hacker News. ${x.story_text || ''}`, 300) }));
   },
   github: async (q, fetch) => {
-    const j = await json(fetch, `https://api.github.com/search/repositories?per_page=${MAX_RESULTS - 2}&q=${encodeURIComponent(q)}`);
-    return (j?.items || []).map((x) => ({ title: text(x.full_name, 120), url: safeUrl(x.html_url), snippet: text(`${x.stargazers_count ?? 0} stars. ${x.description || ''}`, 300) })).filter((x) => relevant(q, x));
+    const find = async (words) => {
+      const j = await json(fetch, `https://api.github.com/search/repositories?per_page=${MAX_RESULTS - 2}&q=${encodeURIComponent(words)}`);
+      return (j?.items || []).map((x) => ({ title: text(x.full_name, 120), url: safeUrl(x.html_url), snippet: text(`${x.stargazers_count ?? 0} stars. ${x.description || ''}`, 300) })).filter((x) => relevant(words, x));
+    };
+    // The search for repos matches names and descriptions: "latest bun release" finds nothing there, "bun" finds the repo.
+    const subject = asksRelease(q) ? topicWords(q).filter((w) => !RELEASE_WORD.test(w)).join(' ') : '';
+    const repos = subject ? (await find(subject)).filter((x) => titled(subject, x)) : [];
+    if (!repos.length) return find(q);
+    // The answer is then the latest release of the first repo: one more question. Without it the repos are still an answer.
+    const name = repos[0].title;
+    const rel = await json(fetch, `https://api.github.com/repos/${name}/releases/latest`).catch(() => null);
+    if (rel?.html_url) repos.unshift({ title: text(`${name} latest release: ${rel.name || rel.tag_name}`, 120), url: safeUrl(rel.html_url), snippet: text(`Version ${rel.tag_name}, released ${String(rel.published_at || '').slice(0, 10)}. ${rel.body || ''}`, 300) });
+    // They were matched by the subject, so they answer the whole question. The release counts twice: it is what was asked, and a repo that says
+    // more about itself must not go before it.
+    const words = topicWords(q);
+    return repos.map((r) => ({ ...r, words: r.url === rel?.html_url ? [...words, ...words] : words }));
   },
   stackoverflow: async (q, fetch, _searx, cache) => {
     if (await cache?.match(REST_KEY).catch(() => null)) return [];
@@ -184,7 +214,7 @@ const coverage = (query, have) => {
   const w = topicWords(query);
   return w.length ? w.filter((x) => have.has(x)).length / w.length : 1;
 };
-export const covers = (q, r) => coverage(q, new Set(tokens(`${r.title} ${r.snippet}`)));
+export const covers = (q, r) => coverage(q, new Set(tokens(`${r.title} ${r.snippet}`).concat(r.words ?? [])));
 
 // The product's own site answers an install or setup question best. A host with a query word as a whole label (docs.kiro.dev
 // for "kiro", github.com/kirodotdev is not one) counts as the brand's own; on a docs-style host or path, and when the
@@ -261,7 +291,7 @@ const CACHE_SECONDS = 3600;
 const NEAR_MS = 1500;
 // Other sources, sites or another number of results is another answer. They are a part of the key of their own, so no question can be
 // written that is kept as an answer of the API.
-const cacheKey = (q, { only, sites, notSites, limit = MAX_RESULTS } = {}) => new Request(`https://search.flisk.si/cache/web/v9?q=${encodeURIComponent(q.toLowerCase())}${only || sites?.length || notSites?.length || limit !== MAX_RESULTS ? `&for=${encodeURIComponent(JSON.stringify([only, limit, sites, notSites]))}` : ''}`);
+const cacheKey = (q, { only, sites, notSites, limit = MAX_RESULTS, extracts } = {}) => new Request(`https://search.flisk.si/cache/web/v9?q=${encodeURIComponent(q.toLowerCase())}${only || sites?.length || notSites?.length || limit !== MAX_RESULTS || extracts ? `&for=${encodeURIComponent(JSON.stringify([only, limit, sites, notSites, ...(extracts ? ['extracts'] : [])]))}` : ''}`);
 
 // The API can ask for pages of some sites only, or for none of some (docs/adr/0007). "example.com" is also its subdomains.
 export const onSites = (url, sites) => { try { const h = new URL(url).hostname.toLowerCase(); return sites.some((s) => h === s || h.endsWith(`.${s}`)); } catch { return false; } };
@@ -372,10 +402,10 @@ async function withRetries(query, options) {
   return { ...answer, sources: first.sources };
 }
 
-async function searchExact(query, { fetch = globalThis.fetch, only = null, cache = globalThis.caches?.default, searx = null, soft = SOFT_GRACE_MS, limit = MAX_RESULTS, sites = [], notSites = [], strict = false, db = null } = {}) {
+async function searchExact(query, { fetch = globalThis.fetch, only = null, cache = globalThis.caches?.default, searx = null, soft = SOFT_GRACE_MS, limit = MAX_RESULTS, sites = [], notSites = [], strict = false, db = null, extracts = false } = {}) {
   const q = cleanQuery(query);
   if (!q) return { error: 'the search needs words to look for' };
-  const asked = { only, sites, notSites, limit };
+  const asked = { only, sites, notSites, limit, extracts };
   const saved = await cacheGet(cache, q, asked);
   const kept = saved?.results?.filter((r) => !isBlocked(r.url)); // a site can be blocked after the answer was kept
   if (kept?.length) return { ...saved, results: kept, cached: true };
@@ -432,7 +462,8 @@ async function searchExact(query, { fetch = globalThis.fetch, only = null, cache
   if (!ranked.length) {
     return { error: anyError && !answered.size ? 'upstream_unavailable' : `no web results for "${q}"`, sources: report, ...(anyError ? { degraded: true } : {}) };
   }
-  const results = ranked.map(({ title, url, snippet, source, matchesOnly }) => ({ title, url, snippet, source, ...(matchesOnly ? { matchesOnly } : {}) }));
+  const plainResults = ranked.map(({ title, url, snippet, source, matchesOnly }) => ({ title, url, snippet, source, ...(matchesOnly ? { matchesOnly } : {}) }));
+  const results = extracts ? await withExtracts(plainResults, timed(EXTRACT_MS)) : plainResults;
   // An answer without a source (slow, or it failed) is kept 5 minutes, not an hour, so the next ask can have the full set.
   const answer = { results, ...(anyError || live.partial ? { degraded: true } : {}) };
   // A page of our own index can leave it at any time, when its owner says so. Then it should not stay in kept answers for long.

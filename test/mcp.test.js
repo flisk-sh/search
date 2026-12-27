@@ -116,6 +116,21 @@ describe('mcp 2026-07-28 (no handshake)', () => {
 });
 
 describe('mcp tools', () => {
+  test('search_web with open sources asks no general web index, and gives the first paragraph of a Wikipedia page', async () => {
+    const asked = [];
+    const fetch = async (url) => {
+      asked.push(new URL(url).host);
+      if (String(url).endsWith('/page/summary/Ljubljana_coffee')) return Response.json({ extract: 'Coffee has been served in Ljubljana for a long time.' });
+      return fakeFetch(url);
+    };
+    const ask = async (args) => (await (await handle(new Request('https://search.flisk.si/mcp', { method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'search_web', arguments: args } }) }), { ...env, SEARXNG_URL: 'https://searx.example', SEARXNG_TOKEN: SECRET }, { ...deps, fetch })).json()).result;
+    const open = await ask({ q: 'ljubljana coffee', sources: 'open' });
+    expect(open.structuredContent.results[0]).toMatchObject({ source: 'wikipedia', snippet: 'Coffee has been served in Ljubljana for a long time.' });
+    expect(asked.filter((h) => /searx|duckduckgo/.test(h))).toEqual([]);
+    expect((await ask({ q: 'ljubljana coffee', sources: 'other' })).isError).toBe(true);
+    await ask({ q: 'ljubljana coffee' });
+    expect(asked.filter((h) => /searx|duckduckgo/.test(h)).length).toBeGreaterThan(1);
+  });
   test('search_web returns results as text and structuredContent', async () => {
     const r = await call('search_web', { q: 'ljubljana coffee' });
     expect(r.isError).toBeUndefined();

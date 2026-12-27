@@ -115,3 +115,22 @@ test('the overview turns GLM thinking off, and an empty answer falls through to 
   expect(body).toContain('Kiro is an agentic IDE');
   expect(body).not.toContain('event: error');
 });
+
+test('a question about a release is answered with the latest one of the repo', async () => {
+  const asked = [];
+  const fetch = async (url) => {
+    const u = new URL(url);
+    asked.push(u.host + u.pathname + u.search);
+    if (u.pathname === '/search/repositories') return Response.json({ items: [{ full_name: 'oven-sh/bun', html_url: 'https://github.com/oven-sh/bun', stargazers_count: 9, description: 'A JavaScript runtime' }] });
+    if (u.pathname === '/repos/oven-sh/bun/releases/latest') return Response.json({ html_url: 'https://github.com/oven-sh/bun/releases/tag/v1.9', name: 'Bun v1.9', tag_name: 'v1.9', published_at: '2026-12-01T00:00:00Z', body: 'Faster.' });
+    return new Response('no', { status: 503 });
+  };
+  for (const q of ['latest bun release', 'what is the newest version of bun', 'bun changelog', 'bun releases', 'latest version of bun runtime']) {
+    const r = await searchWeb(q, { fetch, cache: null });
+    expect(r.results?.[0]).toMatchObject({ title: 'oven-sh/bun latest release: Bun v1.9', snippet: 'Version v1.9, released 2026-12-01. Faster.' });
+  }
+  expect(asked).toContain('api.github.com/search/repositories?per_page=6&q=bun');
+  asked.length = 0;
+  for (const q of ['bun runtime', 'bun version control', 'bun press release']) await searchWeb(q, { fetch, cache: null });
+  expect(asked.some((u) => u.includes('/releases/'))).toBe(false);
+});
