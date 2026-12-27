@@ -120,6 +120,17 @@ export function stackExchangeRest(r, body) {
 
 // "latest bun release" and "bun changelog" ask for a release of a program; "version control" and "press release" do not.
 const RELEASE_WORD = /^(releases?|versions?|changelog)$/i;
+// GitHub counts calls of its API by address, and Workers share theirs with others. Its fixed link to the latest release has no such limit.
+async function latestRelease(fetch, name) {
+  const rel = await json(fetch, `https://api.github.com/repos/${name}/releases/latest`).catch(() => null);
+  if (rel?.html_url) return { tag: rel.tag_name, name: rel.name || rel.tag_name, url: safeUrl(rel.html_url), date: String(rel.published_at || '').slice(0, 10), text: rel.body || '' };
+  const to = await fetch(`https://github.com/${name}/releases/latest`, { method: 'HEAD', redirect: 'manual', headers: UA }).then((r) => r.headers.get('location')).catch(() => null);
+  const tag = /^https:\/\/github\.com\/[^/]+\/[^/]+\/releases\/tag\/([^/?#]+)$/.exec(to || '')?.[1];
+  if (!tag) return null;
+  let plainTag = tag;
+  try { plainTag = decodeURIComponent(tag); } catch {}
+  return { tag: plainTag, name: plainTag, url: to, date: '', text: '' };
+}
 const asksRelease = (q) => !/\b(press release|versions? (control|history))/i.test(q) && (/\b(changelog|(releases?|versions?)\W*$)/i.test(q) || (/\b(latest|newest|current|new)\b/i.test(q) && /\b(releases?|versions?)\b/i.test(q)));
 
 // A snippet of Wikipedia is a piece from the middle of a page; what the page is about stands in its first paragraph. Somebody who cannot open
@@ -163,12 +174,12 @@ const SOURCES = {
     if (!repos.length) return find(q);
     // The answer is then the latest release of the first repo: one more question. Without it the repos are still an answer.
     const name = repos[0].title;
-    const rel = await json(fetch, `https://api.github.com/repos/${name}/releases/latest`).catch(() => null);
-    if (rel?.html_url) repos.unshift({ title: text(`${name} latest release: ${rel.name || rel.tag_name}`, 120), url: safeUrl(rel.html_url), snippet: text(`Version ${rel.tag_name}, released ${String(rel.published_at || '').slice(0, 10)}. ${rel.body || ''}`, 300) });
+    const rel = await latestRelease(fetch, name);
+    if (rel) repos.unshift({ title: text(`${name} latest release: ${rel.name}`, 120), url: rel.url, snippet: text(`Version ${rel.tag}${rel.date ? `, released ${rel.date}` : ''}. ${rel.text}`, 300) });
     // They were matched by the subject, so they answer the whole question. The release counts twice: it is what was asked, and a repo that says
     // more about itself must not go before it.
     const words = topicWords(q);
-    return repos.map((r) => ({ ...r, words: r.url === rel?.html_url ? [...words, ...words] : words }));
+    return repos.map((r) => ({ ...r, words: r.url === rel?.url ? [...words, ...words] : words }));
   },
   stackoverflow: async (q, fetch, _searx, cache) => {
     if (await cache?.match(REST_KEY).catch(() => null)) return [];
@@ -281,6 +292,23 @@ export function bm25Rank(query, docs) {
       return { ...d, score: best + d.score };
     })
     .sort((x, y) => y.score - x.score);
+}
+
+// Without a general web index a few repos that repeat the word push everything else out ("lighthouse" gave no page about lighthouses). So the
+// article that is named like the question goes first, and no source gets more than three places while another one waits.
+const PLACES = 3;
+export function inTurns(query, ranked) {
+  const asked = topicWords(query);
+  const isNamed = (d) => { const t = topicWords(d.title); return d.source === 'wikipedia' && asked.length > 0 && t.length === asked.length && asked.every((w) => t.includes(w)); };
+  const named = ranked.find(isNamed);
+  const taken = new Map();
+  const [now, later] = [[], []];
+  for (const d of named ? [named, ...ranked.filter((x) => x !== named)] : ranked) {
+    const n = (taken.get(d.source) || 0) + 1;
+    taken.set(d.source, n);
+    (n > PLACES ? later : now).push(d);
+  }
+  return [...now, ...later];
 }
 
 // "https://www.x.com/a/?utm=1#top" and "http://x.com/a" are the same page.
@@ -447,15 +475,18 @@ async function searchExact(query, { fetch = globalThis.fetch, only = null, cache
   // "how to install bun on windows" must not fall back to HN stories about installing Clojure: a closest-page source has to
   // cover (nearly) every topic word, and a real engine's page at least one of them once the question has 3 or more.
   const many = topicWords(q).length >= 3;
+  // Without a general web index the closest pages are all there is, so they need fewer of the words.
+  const hasWeb = names.includes('searxng') || names.includes('duckduckgo');
   // The same page from two sources keeps the copy of the more trusted one: SearXNG's kiro.dev used to hide the ranker's.
   // A copy that matches the whole question goes before one marked matchesOnly.
-  const merged = live.flat().sort((x, y) => Boolean(x.matchesOnly) - Boolean(y.matchesOnly) || (PRIOR[y.source] || 0) - (PRIOR[x.source] || 0)).filter((r) => (TRUSTED.has(r.source) ? !many || r.words || covers(q, r) > 0 : relevant(q, r) && titled(q, r) && (!CLOSEST_PAGE.has(r.source) || covers(q, r) >= (many ? 0.8 : 1)))).filter((r) => {
+  const merged = live.flat().sort((x, y) => Boolean(x.matchesOnly) - Boolean(y.matchesOnly) || (PRIOR[y.source] || 0) - (PRIOR[x.source] || 0)).filter((r) => (TRUSTED.has(r.source) ? !many || r.words || covers(q, r) > 0 : relevant(q, r) && titled(q, r) && (!CLOSEST_PAGE.has(r.source) || covers(q, r) >= (many ? (hasWeb ? 0.8 : 0.6) : 1)))).filter((r) => {
     const k = sameUrl(r.url);
     if (seen.has(k)) return false;
     seen.add(k);
     return true;
   });
-  const byScore = bm25Rank(q, merged);
+  const scored = bm25Rank(q, merged);
+  const byScore = hasWeb ? scored : inTurns(q, scored);
   const ranked = [...byScore.filter((r) => !r.matchesOnly), ...byScore.filter((r) => r.matchesOnly)].slice(0, limit);
   const anyError = Object.values(report).some((r) => r.error);
   // An outage is no source answering at all. One that answers with nothing has still answered.
