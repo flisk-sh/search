@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { bm25Rank } from '../src/web.js';
+import { bm25Rank, inTurns } from '../src/web.js';
 
 test('a page naming one word of a three-word question ranks below one naming all three', () => {
   const docs = [
@@ -133,4 +133,24 @@ test('a question about a release is answered with the latest one of the repo', a
   asked.length = 0;
   for (const q of ['bun runtime', 'bun version control', 'bun press release']) await searchWeb(q, { fetch, cache: null });
   expect(asked.some((u) => u.includes('/releases/'))).toBe(false);
+});
+
+test('the latest release is found also when the API of GitHub refuses', async () => {
+  const fetch = async (url) => {
+    const u = new URL(url);
+    if (u.pathname === '/search/repositories') return Response.json({ items: [{ full_name: 'denoland/deno', html_url: 'https://github.com/denoland/deno', description: 'A runtime' }] });
+    if (u.host === 'github.com') return new Response(null, { status: 302, headers: { location: 'https://github.com/denoland/deno/releases/tag/v2.9.10' } });
+    return new Response('no', { status: 403 });
+  };
+  expect((await searchWeb('latest deno release', { fetch, cache: null })).results[0]).toMatchObject({ title: 'denoland/deno latest release: v2.9.10', url: 'https://github.com/denoland/deno/releases/tag/v2.9.10', snippet: 'Version v2.9.10.' });
+});
+
+test('without a general web index, the article named like the question goes first and no source takes all places', () => {
+  const d = (source, title) => ({ source, title });
+  const repos = [1, 2, 3, 4, 5].map((i) => d('github', `x${i}/lighthouse`));
+  const article = d('wikipedia', 'Lighthouse');
+  const story = d('hackernews', 'A map of every lighthouse');
+  expect(inTurns('what is a lighthouse', [...repos, story, article])).toEqual([article, ...repos.slice(0, 3), story, ...repos.slice(3)]);
+  const product = d('ranker', 'lighthouse: checks a page');
+  expect(inTurns('lighthouse', [product, article])).toEqual([product, article]);
 });
