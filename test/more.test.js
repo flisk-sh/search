@@ -52,6 +52,6 @@ describe('more sections', () => {
     const policy = async (path) => /img-src ([^;]*)/.exec((await handle(new Request(`https://search.flisk.si${path}`), {}, { fetch: fake(), cache: null })).headers.get('content-security-policy'))[1].split(' ');
     const home = await policy('/');
     expect((await policy('/?q=drag+and+drop')).filter((x) => !home.includes(x))).toEqual(['https://pictures.example.org']);
-    expect(videoImageHosts([{ thumb: 'https://archive.org/a' }, { thumb: '' }, { thumb: 'https://b.example.org:444/x' }])).toEqual(['https://*.archive.org', 'https://archive.org']);
+    expect(videoImageHosts([{ thumb: 'https://archive.org/a' }, { thumb: '' }, { thumb: 'https://b.example.org:444/x' }])).toEqual(['https://archive.org', 'https://*.archive.org']);
   });
 });

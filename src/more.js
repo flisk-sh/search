@@ -99,5 +99,5 @@ export async function searchMore(q, { fetch = globalThis.fetch, waitMs = MORE_WA
 export const videoImageHosts = (videos = []) => {
   const hosts = new Set(videos.filter((v) => v.thumb).map((v) => new URL(v.thumb).host).filter((h) => /^[a-z0-9.-]+$/.test(h)));
   if (hosts.has('archive.org')) hosts.add('*.archive.org'); // it sends the browser on to one of its machines
-  return [...hosts].sort().map((h) => `https://${h}`);
+  return [...hosts].map((h) => `https://${h}`);
 };
