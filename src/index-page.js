@@ -7,37 +7,70 @@ export const MAX_BODY = 8000;
 export const MAX_PAGES = 100;
 const MAX_MAPS = 3; // files opened for one site: its map, or a list of maps and the first two of them
 
+// Not .js or .json: /learn/node.js is as likely a page. For those the kind of answer decides.
+const FILES = /\.(?:avif|bmp|css|csv|docx?|epub|gif|gz|ico|jpe?g|m4a|mov|mp[34]|og[gv]|pdf|png|pptx?|rar|rss|svg|tar|tgz|tiff?|wasm|wav|web[mp]|woff2?|xlsx?|zip)$/i;
+
 /** One spelling of an address of the site, or '' when it is not one: another site, or a file. */
 export function pageOf(address, base, prefix) {
   const u = publicUrl(address, base);
-  if (!u || !u.href.startsWith(prefix) || u.href.length > 500) return '';
-  return /\.(?!html?$)[a-z0-9]{2,5}$/i.test(u.pathname.split('/').pop()) ? '' : u.href;
+  if (!u?.href.startsWith(prefix) || u.href.length > 500) return '';
+  return FILES.test(u.pathname) ? '' : u.href;
 }
 
-const attribute = (tag, name) => { const m = new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i').exec(tag); return m ? decode(m[1] ?? m[2] ?? m[3]).trim() : ''; };
-const tags = (html, name) => html.match(new RegExp(`<${name}\\b[^>]{1,2000}>`, 'gi')) ?? [];
+const RAW = new Set(['script', 'style', 'template', 'textarea', 'title']); // no tags inside
+const ATTRIBUTE = /[\s/]*([^\s=>"'/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>"']+)))?/y;
+/** The tags with one of these names: [{ name, get(attribute) }]. One pass, so that a broken page is quick to read too. */
+export function tagsOf(html, names) {
+  const found = [];
+  for (let at = html.indexOf('<'); at >= 0; at = html.indexOf('<', at)) {
+    if (html.startsWith('<!--', at)) {
+      at = html.indexOf('-->', at + 4);
+      if (at < 0) break;
+      continue;
+    }
+    const name = /^[a-z][a-z0-9]*/i.exec(html.slice(at + 1, at + 20))?.[0].toLowerCase();
+    at += 1 + (name?.length ?? 0);
+    if (!name) continue;
+    const attributes = new Map();
+    ATTRIBUTE.lastIndex = at;
+    for (let m = ATTRIBUTE.exec(html); m; m = ATTRIBUTE.exec(html)) {
+      at = ATTRIBUTE.lastIndex;
+      const key = m[1].toLowerCase();
+      if (!attributes.has(key)) attributes.set(key, m[2] ?? m[3] ?? m[4] ?? '');
+    }
+    if (names.includes(name)) found.push({ name, get: (key) => decode(attributes.get(key) ?? '').trim() });
+    if (RAW.has(name)) {
+      const close = new RegExp(`</${name}\\b`, 'gi');
+      close.lastIndex = at;
+      if (!close.exec(html)) break;
+      at = close.lastIndex;
+    }
+  }
+  return found;
+}
 
-/** What the head says: { description, lang, canonical, isHidden }. */
+const hides = (rules) => /\b(noindex|none)\b/i.test(rules);
+const ME = BOT.toLowerCase();
+/** What a page says about itself: { description, lang, canonical, isHidden }. */
 export function headOf(html) {
-  const metas = tags(html, 'meta');
-  const meta = (...names) => { for (const n of names) for (const t of metas) if ((attribute(t, 'name') || attribute(t, 'property')).toLowerCase() === n) { const c = attribute(t, 'content'); if (c) return c; } return ''; };
+  const all = tagsOf(html, ['html', 'meta', 'link']);
+  const metas = all.filter((t) => t.name === 'meta').map((t) => ({ name: (t.get('name') || t.get('property')).toLowerCase(), content: t.get('content') }));
+  const meta = (...names) => names.map((n) => metas.find((m) => m.name === n && m.content)?.content).find(Boolean) ?? '';
   return {
     description: tidy(meta('description', 'og:description')).replace(/\n/g, ' ').slice(0, 300),
-    lang: /^[a-z]{2,3}(?=-|$)/i.exec(attribute(tags(html, 'html')[0] ?? '', 'lang'))?.[0].toLowerCase() ?? null,
-    canonical: tags(html, 'link').filter((t) => /\bcanonical\b/i.test(attribute(t, 'rel'))).map((t) => attribute(t, 'href'))[0] ?? '',
-    isHidden: hides(meta('robots')) || hides(meta(BOT.toLowerCase())),
+    lang: /^[a-z]{2,3}(?=-|$)/i.exec(all.find((t) => t.name === 'html')?.get('lang') ?? '')?.[0].toLowerCase() ?? null,
+    canonical: all.find((t) => t.name === 'link' && /\bcanonical\b/i.test(t.get('rel')))?.get('href') ?? '',
+    isHidden: metas.some((m) => (m.name === 'robots' || m.name === ME) && hides(m.content)),
   };
 }
-const hides = (rules) => /\b(noindex|none)\b/i.test(rules);
-// "googlebot: noindex, otherbot: none" speaks to those robots only. A rule without a name is for all.
-const headerHides = (header) => {
-  let to = '';
-  return header.split(',').some((part) => {
-    const named = /^\s*([\w-]+)\s*:\s*(.*)$/.exec(part);
-    if (named && !/^(unavailable_after|max-)/i.test(named[1])) to = named[1].toLowerCase();
-    return (!to || to === BOT.toLowerCase()) && hides(named ? named[2] : part);
-  });
-};
+// "googlebot: noindex" speaks to that robot only. Several headers arrive as one, so a rule without a name in front is taken to be for all.
+const headerHides = (header) => header.split(',').some((part) => {
+  const named = /^\s*([\w-]+)\s*:\s*(.*)$/.exec(part);
+  return named ? named[1].toLowerCase() === ME && hides(named[2]) : hides(part);
+});
+
+/** The reason in one word. A page that is closed is not one that is down. */
+export const reasonOf = (e) => ([401, 403, 451].includes(e.status) ? 'forbidden' : e.code);
 
 const hashOf = async (text) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].slice(0, 16).map((b) => b.toString(16).padStart(2, '0')).join('');
 
@@ -57,12 +90,12 @@ export async function lookAt(address, prefix, deps) {
   if (main && main !== url) return { state: 'out', reason: 'canonical', also: pageOf(main, url, prefix) };
   const { title, text, publishedDate } = textOf(body);
   if (!title && !text) return { state: 'out', reason: 'empty' };
-  const links = tags(body, 'a').map((t) => attribute(t, 'href')).filter((h) => h && !h.includes('?')).map((h) => pageOf(h, url, prefix)).filter(Boolean);
+  const links = tagsOf(body, ['a']).map((t) => t.get('href')).filter((h) => h && !h.includes('?')).map((h) => pageOf(h, url, prefix)).filter(Boolean);
   const kept = text.slice(0, MAX_BODY);
   return { state: 'in', title, description, body: kept, lang, publishedAt: publishedDate, hash: await hashOf(`${title}\n${description}\n${kept}`), links: [...new Set(links)] };
 }
 
-/** The addresses in a site's sitemap, or null when it has none. */
+/** The addresses in a site's sitemap, or null when it has none. Throws a ReadError when the site is down. */
 export async function mapOf(prefix, deps) {
   const { origin } = new URL(prefix);
   const named = [...(await robotsText(origin, deps)).matchAll(/^\s*sitemap\s*:\s*(\S+)/gim)].map((m) => publicUrl(m[1], origin)?.href).filter(Boolean);
@@ -71,7 +104,7 @@ export async function mapOf(prefix, deps) {
   let isFound = false;
   for (let i = 0; i < queue.length && i < MAX_MAPS && pages.size < MAX_PAGES; i++) {
     let body;
-    try { ({ body } = await openPage(queue[i], deps)); } catch (e) { if (e instanceof ReadError) continue; throw e; }
+    try { ({ body } = await openPage(queue[i], deps)); } catch (e) { if (e instanceof ReadError && reasonOf(e) !== 'unreachable') continue; throw e; }
     const found = [...body.matchAll(/<loc>\s*(?:<!\[CDATA\[)?\s*([^<\]]{1,2000}?)\s*(?:\]\]>)?\s*<\/loc>/gi)].map((m) => decode(m[1]));
     if (/<sitemapindex\b/i.test(body)) { isFound = true; queue.push(...found); continue; }
     if (!/<urlset\b/i.test(body)) continue;

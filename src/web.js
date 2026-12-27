@@ -171,8 +171,8 @@ const PRIOR = { searxng: 0.5, wikipedia: 0.3, github: 0.1, stackoverflow: 0.1, h
 
 // Real search engines: they rank for the question themselves, so their results skip the word-match filter.
 // The ranker is trusted too: it matched each product by its exact name (see ranker.js), not by a word of the text.
-// Our own index is not: a page of a site we read gets no better place than others (docs/adr/0008).
-const TRUSTED = new Set(['searxng', 'duckduckgo', 'ranker']);
+// So is our own index: it looked in the whole text for every word (`words`), and a snippet shows only a part. It gets no better place (docs/adr/0008).
+const TRUSTED = new Set(['searxng', 'duckduckgo', 'ranker', 'flisk']);
 
 const tokens = (s) => String(s ?? '').toLowerCase().match(/[\p{L}\p{N}]{2,}/gu) || [];
 
@@ -216,7 +216,7 @@ const PLATFORM = new Set('windows mac macos linux ubuntu debian android ios dock
 export function bm25Rank(query, docs) {
   const q = [...new Set(tokens(query))];
   if (!q.length || !docs.length) return [];
-  const bags = docs.map((d) => tokens(`${d.title} ${d.title} ${d.title} ${d.snippet} ${hostLabels(d.url)}`));
+  const bags = docs.map((d) => tokens(`${d.title} ${d.title} ${d.title} ${d.snippet} ${hostLabels(d.url)}`).concat(d.words ?? []));
   const avg = bags.reduce((n, b) => n + b.length, 0) / bags.length || 1;
   const df = (w) => bags.filter((b) => b.includes(w)).length;
   const k1 = 1.5;
@@ -282,7 +282,8 @@ export const SOFT_GRACE_MS = 700;
 export const SEARX_GATE_MS = 3000;
 // `gate` is the index of a job that must settle before the grace period may start (our own search engine: it should not be cut
 // off because Wikipedia answered first). -1 means no gate.
-export function gather(jobs, grace, gate = -1, gateMs = 0) {
+// `own` is the index of our own index: it answers at once, and one page in it is no reason to stop waiting for the web.
+export function gather(jobs, grace, gate = -1, gateMs = 0, own = -1) {
   return new Promise((resolve) => {
     const out = jobs.map(() => []);
     let left = jobs.length;
@@ -290,7 +291,7 @@ export function gather(jobs, grace, gate = -1, gateMs = 0) {
     let closed = false;
     let gateDone = gate < 0;
     const finish = () => { if (!closed) { closed = true; clearTimeout(timer); const done = out.map((r) => r.slice()); done.partial = left > 0; resolve(done); } };
-    const arm = () => { if (timer === null && grace >= 0 && gateDone && out.some((r) => r.length)) timer = setTimeout(finish, grace); };
+    const arm = () => { if (timer === null && grace >= 0 && gateDone && out.some((r, i) => r.length && i !== own)) timer = setTimeout(finish, grace); };
     if (!left) return finish();
     // The gate stops holding the grace period after gateMs, but its job is NOT replaced: when nothing else has answered, the slow
     // engine is the only answer and the page waits for it (its own timeout ends it). Dropping it left "ljubljana old town walk" with 0 results.
@@ -363,7 +364,8 @@ async function searchExact(query, { fetch = globalThis.fetch, only = null, cache
     return res;
   };
   const isWanted = (url) => (!sites.length || onSites(url, sites)) && !onSites(url, notSites);
-  const run = (n, text, tag) => SOURCES[n](text, heard(tag, timed(n === 'searxng' ? SEARX_TIMEOUT_MS : TIMEOUT_MS)), searx, cache, { db, isWanted }).then((rs) => {
+  const isLimited = sites.length > 0 || notSites.length > 0;
+  const run = (n, text, tag) => SOURCES[n](text, heard(tag, timed(n === 'searxng' ? SEARX_TIMEOUT_MS : TIMEOUT_MS)), searx, cache, { db, isWanted: isLimited ? isWanted : undefined }).then((rs) => {
     // Full search engines (our SearXNG, DuckDuckGo) already rank by relevance: a good result for "pizza in Maribor" need not name both words
     // in its title and snippet. Sources that answer with their closest page (Wikipedia, GitHub...) still must.
     const good = rs.filter((x) => x.url && x.title && isWanted(x.url) && (TRUSTED.has(n) || relevant(q, x))).map((x) => ({ ...x, source: n }));
@@ -372,8 +374,8 @@ async function searchExact(query, { fetch = globalThis.fetch, only = null, cache
   }).catch((e) => { report[tag] = { error: String(e?.name || e).slice(0, 60) }; return []; });
   const jobs = names.map((n) => run(n, eq, n));
   // The brand question ("kiro official site") finds nothing new for the ranker: it matches by the brand word, which is already in q.
-  for (const n of bq ? names.filter((x) => TRUSTED.has(x) && x !== 'ranker') : []) jobs.push(run(n, bq, `${n}:brand`));
-  const live = await gather(jobs, soft, gateIdx, SEARX_GATE_MS);
+  for (const n of bq ? names.filter((x) => TRUSTED.has(x) && x !== 'ranker' && x !== 'flisk') : []) jobs.push(run(n, bq, `${n}:brand`));
+  const live = await gather(jobs, soft, gateIdx, SEARX_GATE_MS, names.indexOf('flisk'));
   const seen = new Set();
   // Unlike chat.flisk.si, every source must be on topic here: from Cloudflare, DuckDuckGo often answers nothing, and
   // then arXiv papers matching one word ("roller coaster permutations" for "alpine coaster landgraaf") were all that was left.
@@ -382,7 +384,7 @@ async function searchExact(query, { fetch = globalThis.fetch, only = null, cache
   const many = topicWords(q).length >= 3;
   // The same page from two sources keeps the copy of the more trusted one: SearXNG's kiro.dev used to hide the ranker's.
   // A copy that matches the whole question goes before one marked matchesOnly.
-  const merged = live.flat().sort((x, y) => Boolean(x.matchesOnly) - Boolean(y.matchesOnly) || (PRIOR[y.source] || 0) - (PRIOR[x.source] || 0)).filter((r) => (TRUSTED.has(r.source) ? !many || covers(q, r) > 0 : relevant(q, r) && titled(q, r) && (!CLOSEST_PAGE.has(r.source) || covers(q, r) >= (many ? 0.8 : 1)))).filter((r) => {
+  const merged = live.flat().sort((x, y) => Boolean(x.matchesOnly) - Boolean(y.matchesOnly) || (PRIOR[y.source] || 0) - (PRIOR[x.source] || 0)).filter((r) => (TRUSTED.has(r.source) ? !many || r.words || covers(q, r) > 0 : relevant(q, r) && titled(q, r) && (!CLOSEST_PAGE.has(r.source) || covers(q, r) >= (many ? 0.8 : 1)))).filter((r) => {
     const k = sameUrl(r.url);
     if (seen.has(k)) return false;
     seen.add(k);

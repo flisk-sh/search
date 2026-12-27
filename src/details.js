@@ -187,7 +187,7 @@ async function commonsNear(lat, lon, fetch) {
 
 const hoursLines = (h) => clip(h, 400).split(/\s*;\s*/).filter(Boolean).slice(0, 8);
 
-export async function placeDetails({ osm = '', name = '', town = '', lat = null, lon = null }, { fetch = globalThis.fetch, cache = globalThis.caches?.default, searx = null } = {}) {
+export async function placeDetails({ osm = '', name = '', town = '', lat = null, lon = null }, { fetch = globalThis.fetch, cache = globalThis.caches?.default, searx = null, db = null } = {}) {
   const key = new Request(`https://search.flisk.si/cache/details/v2?osm=${encodeURIComponent(osm)}&n=${encodeURIComponent(squash(name))}&t=${encodeURIComponent(squash(town))}&ll=${lat?.toFixed?.(3)},${lon?.toFixed?.(3)}`);
   try {
     const hit = await cache?.match(key);
@@ -199,7 +199,7 @@ export async function placeDetails({ osm = '', name = '', town = '', lat = null,
   let website = safeUrl(withScheme(tags.website || tags['contact:website'] || tags.url || wd.website));
   let websiteFrom = website ? 'OpenStreetMap' : '';
   if (!website && name) {
-    const web = await searchWeb(`${name} ${town}`.trim(), { fetch, cache, searx }).catch(() => ({}));
+    const web = await searchWeb(`${name} ${town}`.trim(), { fetch, cache, searx, db }).catch(() => ({}));
     website = officialSite(name, web.results);
     if (website) websiteFrom = 'web';
   }

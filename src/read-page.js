@@ -12,9 +12,9 @@ const ROBOTS_MS = 3000;
 const ROBOTS_KEPT = 3600;
 const MAX_REDIRECTS = 4;
 
-/** Why a page was not read. `code` is part of the API. */
+/** Why a page was not read. `code` is part of the API; `status` is what the page answered, if it did. */
 export class ReadError extends Error {
-  constructor(code, message) { super(message); this.code = code; }
+  constructor(code, message, status) { super(message); this.code = code; this.status = status; }
 }
 
 // The charset that the header or the page itself names; UTF-8 when none does, or when nobody knows the name.
@@ -97,7 +97,7 @@ export async function openPage(address, deps = {}) {
         if (hop === MAX_REDIRECTS) throw new ReadError('unreachable', 'The page leads on too many times.');
         continue;
       }
-      if (!res.ok) throw new ReadError(res.status === 404 || res.status === 410 ? 'not_found' : 'unreachable', `The site answered ${res.status}.`);
+      if (!res.ok) throw new ReadError(res.status === 404 || res.status === 410 ? 'not_found' : 'unreachable', `The site answered ${res.status}.`, res.status);
       if (!/^\s*(text\/|application\/(xhtml|json|xml))/i.test(type)) throw new ReadError('not_text', 'The address is a file and not a page of text.');
       body = await firstBytes(res, PAGE_BYTES);
     } catch (e) {

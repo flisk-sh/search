@@ -1,6 +1,6 @@
 // The Durable Object that fills the index (docs/adr/0008). It wakes, does one piece of work, and sets the next alarm: one page a second for all
 // sites together, so never more for one site, and a limit for the day. It stores one row: the day and the pages read on it.
-import { addOwnSites, step } from './pages.js';
+import { setOwnSites, step } from './pages.js';
 
 export const PAGES_A_DAY = 2000;
 const BETWEEN = 1000;
@@ -17,7 +17,7 @@ export class Reader {
 
   /** Any call makes sure that it is at work. */
   async fetch() {
-    await addOwnSites(this.env.DB, this.now());
+    await setOwnSites(this.env.DB, this.now());
     if ((await this.storage.getAlarm()) === null) await this.storage.setAlarm(this.now() + BETWEEN);
     return new Response(null, { status: 204 });
   }

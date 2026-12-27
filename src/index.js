@@ -154,8 +154,15 @@ export async function handle(request, env = {}, deps = {}) {
     }
     case '/api/index': {
       if (!env.DB) return json({ error: 'The index is not ready' }, 503);
+      // Kept five minutes: counting reads every page, and D1's free reads of a day are shared with the keys of the API.
+      const cache = deps.cache === undefined ? globalThis.caches?.default : deps.cache;
+      const kept = new Request('https://search.flisk.si/cache/index');
+      const hit = await cache?.match(kept).catch(() => null);
+      if (hit) return json(await hit.json());
       if (env.READER) await startReader(env.READER); // the deploy asks for this address, and that starts the reader the first time
-      return json(await indexSize(env.DB));
+      const size = await indexSize(env.DB);
+      await cache?.put(kept, Response.json(size, { headers: { 'cache-control': 'public, max-age=300' } })).catch(() => {});
+      return json(size);
     }
     case '/api/places': {
       if (!q) return json({ error: 'add ?q=' }, 400);
