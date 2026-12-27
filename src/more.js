@@ -1,6 +1,8 @@
-// The extra sections on a results page: images (Wikimedia Commons), the library (library.flisk.si), videos (videos.flisk.si)
+// The extra sections on a results page: images (the lead pictures of Wikipedia articles), the library (library.flisk.si), videos (videos.flisk.si)
 // and the games catalog (games.flisk.si). Every source is free, needs no key, and fails soft: a slow or broken one just
 // leaves its section out, and the page never waits for it longer than MORE_WAIT_MS.
+
+import { covers } from './web.js';
 
 export const MORE_WAIT_MS = 2500;
 const UA = { 'user-agent': 'flisk-search/1.0 (+https://search.flisk.si)', accept: 'application/json' };
@@ -22,21 +24,22 @@ const getJson = async (fetch, url) => {
   return r.ok ? r.json().catch(() => null) : null;
 };
 
-export async function searchImages(q, fetch) {
-  const j = await getJson(fetch, `https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=${LIMITS.images * 2}&gsrsearch=${encodeURIComponent(q)}&prop=imageinfo&iiprop=url%7Cmime&iiurlwidth=320`);
-  return Object.values(j?.query?.pages || {})
-    .sort((a, b) => (a.index || 0) - (b.index || 0))
-    .map((p) => ({ info: p.imageinfo?.[0], title: p.title }))
-    .filter((p) => /^image\/(jpeg|png|webp|gif)$/.test(p.info?.mime || ''))
-    .map((p) => ({ src: httpsUrl(p.info.thumburl), href: httpsUrl(p.info.descriptionurl), title: clip(String(p.title).replace(/^File:/, '').replace(/\.\w+$/, '').replace(/_/g, ' '), 100) }))
-    .filter((p) => p.src && p.href)
-    .slice(0, LIMITS.images);
-}
-
-import { covers } from './web.js';
 // "Kiro Linux" (a video) and "Katie Wilson, mayor of Seattle" matched one word of "kiro amazon install". On a question of
 // two or more topic words a side result must hold at least 60% of them in its title and text.
 const onTopic = (q) => (x) => covers(q, { title: x.title, snippet: x.text || x.channel || '' }) >= 0.6;
+
+// Only pictures that stand for a Wikipedia article, so somebody has looked at them, and none of the other files of Wikimedia Commons
+// (docs/adr/0010). A picture leads to its own page, which names who made it and the licence.
+export async function searchImages(q, fetch) {
+  const j = await getJson(fetch, `https://en.wikipedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=0&gsrlimit=${LIMITS.images * 3}&gsrsearch=${encodeURIComponent(q)}&prop=pageimages%7Cdescription&piprop=thumbnail%7Cname&pithumbsize=320&pilimit=50`);
+  return Object.values(j?.query?.pages || {})
+    .sort((a, b) => (a.index || 0) - (b.index || 0))
+    .map((p) => ({ src: httpsUrl(p.thumbnail?.source), href: p.pageimage ? `https://en.wikipedia.org/wiki/File:${encodeURIComponent(p.pageimage)}` : '', title: clip(p.title, 100), text: clip(p.description, 160) }))
+    .filter((p) => p.src && p.href)
+    .filter(onTopic(q))
+    .slice(0, LIMITS.images)
+    .map(({ src, href, title }) => ({ src, href, title }));
+}
 
 export async function searchLibrary(q, fetch) {
   const j = await getJson(fetch, `https://library.flisk.si/api/search?q=${encodeURIComponent(q)}`);
@@ -91,3 +94,10 @@ export async function searchMore(q, { fetch = globalThis.fetch, waitMs = MORE_WA
   }
   return out;
 }
+
+/** The sites that the pictures of the videos come from. The page allows these and no others: which ones they are is up to videos.flisk.si. */
+export const videoImageHosts = (videos = []) => {
+  const hosts = new Set(videos.filter((v) => v.thumb).map((v) => new URL(v.thumb).host).filter((h) => /^[a-z0-9.-]+$/.test(h)));
+  if (hosts.has('archive.org')) hosts.add('*.archive.org'); // it sends the browser on to one of its machines
+  return [...hosts].sort().map((h) => `https://${h}`);
+};

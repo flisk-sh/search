@@ -9,6 +9,7 @@ import { topicWords } from './words.js';
 import { lookupProducts } from './ranker.js';
 import { nearPages, withNear } from './meaning.js';
 import { findPages } from './pages.js';
+import { isBlocked } from './blocked.js';
 
 export const MAX_RESULTS = 8;
 export const MAX_QUERY = 200;
@@ -161,8 +162,9 @@ const SOURCES = {
   ranker: async (q, fetch) => lookupProducts(q, { fetch }),
   // Our own index (docs/adr/0008). It is small, so when it finds nothing that is no answer about the web (see `answered`).
   flisk: async (q, _fetch, _searx, _cache, { db, isWanted }) => (db ? findPages(db, q, { isWanted, limit: MAX_RESULTS }) : []),
+  // kp=-1 is its moderate safe search, as safesearch=1 is for SearXNG (docs/adr/0010).
   duckduckgo: async (q, fetch) => {
-    const r = await fetch(`https://html.duckduckgo.com/html/?q=${encodeURIComponent(q)}`, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; flisk-search)' } });
+    const r = await fetch(`https://html.duckduckgo.com/html/?kp=-1&q=${encodeURIComponent(q)}`, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; flisk-search)' } });
     // 202 is DuckDuckGo's bot challenge page: a failure, not "no results".
     return r.status === 200 ? parseDuckDuckGo(await r.text()) : [];
   },
@@ -326,7 +328,8 @@ const RETRY_SOURCES = ['searxng', 'duckduckgo', 'hackernews'];
 // nothing and the results are for other words. `cache` defaults to the data centre's Cache API.
 export async function searchWeb(query, options = {}) {
   // Asked at the same time, and added last: whether a code was mistyped is decided by what the other sources found.
-  const [answer, more] = await Promise.all([withRetries(query, options), nearTo(query, options)]);
+  const [answer, near] = await Promise.all([withRetries(query, options), nearTo(query, options)]);
+  const more = near.filter((r) => !isBlocked(r.url));
   if (!more.length || answer.error === 'upstream_unavailable') return answer;
   const { error, ...rest } = answer;
   return { ...rest, results: withNear(answer.results ?? [], more, (a, b) => sameUrl(a) === sameUrl(b), options.limit ?? MAX_RESULTS) };
@@ -374,7 +377,8 @@ async function searchExact(query, { fetch = globalThis.fetch, only = null, cache
   if (!q) return { error: 'the search needs words to look for' };
   const asked = { only, sites, notSites, limit };
   const saved = await cacheGet(cache, q, asked);
-  if (saved?.results?.length) return { ...saved, cached: true };
+  const kept = saved?.results?.filter((r) => !isBlocked(r.url)); // a site can be blocked after the answer was kept
+  if (kept?.length) return { ...saved, results: kept, cached: true };
   // searx sleeps on E2B when idle and its first answer after that takes about 1 s longer, so it gets more time.
   const timed = (ms) => (url, init) => fetch(url, { ...init, signal: AbortSignal.timeout(ms) });
   const names = (only || Object.keys(SOURCES)).filter((n) => SOURCES[n]);
@@ -399,7 +403,7 @@ async function searchExact(query, { fetch = globalThis.fetch, only = null, cache
   const run = (n, text, tag) => SOURCES[n](text, heard(tag, timed(n === 'searxng' ? SEARX_TIMEOUT_MS : TIMEOUT_MS)), searx, cache, { db, isWanted: isLimited ? isWanted : undefined }).then((rs) => {
     // Full search engines (our SearXNG, DuckDuckGo) already rank by relevance: a good result for "pizza in Maribor" need not name both words
     // in its title and snippet. Sources that answer with their closest page (Wikipedia, GitHub...) still must.
-    const good = rs.filter((x) => x.url && x.title && isWanted(x.url) && (TRUSTED.has(n) || relevant(q, x))).map((x) => ({ ...x, source: n }));
+    const good = rs.filter((x) => x.url && x.title && isWanted(x.url) && !isBlocked(x.url) && (TRUSTED.has(n) || relevant(q, x))).map((x) => ({ ...x, source: n }));
     report[tag] = strict && !rs.length && refused.has(tag) && !answered.has(tag) ? { error: `answered ${refused.get(tag)}` } : { returned: rs.length, kept: good.length };
     return good;
   }).catch((e) => { report[tag] = { error: String(e?.name || e).slice(0, 60) }; return []; });

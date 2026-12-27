@@ -46,6 +46,8 @@ The code calls or loads these hosts:
 - the sites whose pages you ask the API to read. They see our robot, not you.
 - inference.flisk.si, only when you ask the API for a written answer (`/v1/answer`). It gets your question, passages of the pages found and your GitHub number, to count your free answers. Flisk keeps neither the question nor the passages. On a busy day it sends the question and the passages, not your number, to a free model on openrouter.ai.
 
+Pictures on a results page load from the sites that host them, and each receives your IP address: Wikimedia (lead pictures of Wikipedia articles) and the sites that videos on that page come from.
+
 Fonts: the typeface, Flisk Sans, loads from GitHub (raw.githubusercontent.com, with its stylesheet from flisk.si), so GitHub receives your IP address. The Flisk bar loads its fonts from flisk.si.
 
 ## Signing in

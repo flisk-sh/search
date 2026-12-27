@@ -21,7 +21,7 @@
 // of MCP tool calls, how much of its share of the free AI the site used today (src/share.js), for the API hashes of keys with a count
 // of calls a day (src/keys.js), and the text of the public pages in our own index (src/pages.js, filled by src/reader.js).
 import { searchWeb, cleanQuery, searxFrom } from './web.js';
-import { searchMore } from './more.js';
+import { searchMore, videoImageHosts } from './more.js';
 import { searchPlaces, reversePlace, coord, tileFor } from './places.js';
 import { homePage, resultsPage, embedPage, botPage } from './page.js';
 import { pickLang, homePath, LANGS } from './i18n.js';
@@ -54,14 +54,15 @@ const origins = (env) => ({
 });
 
 // Pages may be framed only by the Flisk analytics dashboard; /embed overrides this with maps.flisk.si.
-export const csp = ({ framedBy = 'https://analytics.flisk.si' } = {}) =>
+// `images`: more sites that the pictures of this page come from.
+export const csp = ({ framedBy = 'https://analytics.flisk.si', images = [] } = {}) =>
   [
     "default-src 'none'",
     "style-src 'unsafe-inline' https://flisk.si",
     // Flisk Sans: its stylesheet comes from flisk.si, its font files from GitHub. flisk.si also serves the bar's fonts.
     'font-src https://raw.githubusercontent.com https://flisk.si',
     "script-src 'unsafe-inline' https://flisk.si https://flisk.sh",
-    "img-src 'self' data: https://flisk.si https://icons.duckduckgo.com https://tile.openstreetmap.org https://upload.wikimedia.org https://thumb.wikimedia.org https://sepiasearch.org https://games.flisk.si https://videos.flisk.si https://library.flisk.si",
+    `img-src 'self' data: https://flisk.si https://icons.duckduckgo.com https://tile.openstreetmap.org https://upload.wikimedia.org https://thumb.wikimedia.org https://games.flisk.si https://videos.flisk.si https://library.flisk.si${images.map((x) => ` ${x}`).join('')}`,
     "connect-src 'self' https://analytics.flisk.si https://flisk.sh",
     "form-action 'self'",
     `frame-ancestors ${framedBy}`,
@@ -71,10 +72,10 @@ export const csp = ({ framedBy = 'https://analytics.flisk.si' } = {}) =>
 const BASE_HEADERS = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin' };
 
 // A page depends on the visitor (language, country), so only their own browser may keep it: "private".
-export const html = (body, { status = 200, framedBy, cacheSeconds = 0 } = {}) =>
+export const html = (body, { status = 200, framedBy, images, cacheSeconds = 0 } = {}) =>
   new Response(body, {
     status,
-    headers: { ...BASE_HEADERS, 'content-type': 'text/html; charset=utf-8', 'content-security-policy': csp({ framedBy }), 'cache-control': cacheSeconds ? `private, max-age=${cacheSeconds}` : 'no-store', vary: 'Accept-Language, Cookie' },
+    headers: { ...BASE_HEADERS, 'content-type': 'text/html; charset=utf-8', 'content-security-policy': csp({ framedBy, images }), 'cache-control': cacheSeconds ? `private, max-age=${cacheSeconds}` : 'no-store', vary: 'Accept-Language, Cookie' },
   });
 
 // Public data and no cookies, so any page may read it.
@@ -143,7 +144,7 @@ export async function handle(request, env = {}, deps = {}) {
       if (!q) return html(homePage({ ...o, lang, explicit, isIn, city: MAIN_CITY[request.cf?.country] || '' }), { cacheSeconds: 300 });
       const { web, webError, places, more, slow, shownFor } = await both(q, url, deps);
       const tile = places[0] ? tileFor(places[0].lat, places[0].lon, 15) : null;
-      return html(resultsPage({ q, tab: url.searchParams.get('tab') || 'all', web, webError, places, more, slow, shownFor, tile, lang, explicit, isIn, ...o }));
+      return html(resultsPage({ q, tab: url.searchParams.get('tab') || 'all', web, webError, places, more, slow, shownFor, tile, lang, explicit, isIn, ...o }), { images: videoImageHosts(more.videos) });
     }
     case '/embed':
       return html(embedPage({ q, ...o, lang: url.searchParams.get('lang') ? pickLang('', url.searchParams.get('lang')) : '' }), { framedBy: o.maps, cacheSeconds: q ? 0 : 300 });

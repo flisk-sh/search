@@ -5,6 +5,7 @@
 //   3. The website itself: most business sites carry schema.org JSON-LD (telephone, openingHours, image) and og:image.
 //   4. Wikidata (photo P18, website P856, phone P1329) and the Wikipedia summary; Wikimedia Commons photos taken nearby.
 // Everything is kept a day in the Cache API: one card costs these free services one visit a day.
+import { isBlocked } from './blocked.js';
 import { searchWeb } from './web.js';
 
 const UA = { 'user-agent': 'flisk-search/1.0 (+https://search.flisk.si)' };
@@ -191,7 +192,8 @@ export async function placeDetails({ osm = '', name = '', town = '', lat = null,
   const key = new Request(`https://search.flisk.si/cache/details/v2?osm=${encodeURIComponent(osm)}&n=${encodeURIComponent(squash(name))}&t=${encodeURIComponent(squash(town))}&ll=${lat?.toFixed?.(3)},${lon?.toFixed?.(3)}`);
   try {
     const hit = await cache?.match(key);
-    if (hit) return await hit.json();
+    const kept = await hit?.json();
+    if (kept && !isBlocked(kept.website)) return kept;
   } catch {}
 
   const [tags, near] = await Promise.all([osmTags(osm, fetch), commonsNear(lat, lon, fetch)]);

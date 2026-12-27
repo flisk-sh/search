@@ -2,6 +2,7 @@
 
 - Status: accepted (the owner said "Yes, all of it" on 2026-12-27)
 - Date: 2026-12-27
+- Changed by: [0010](0010-what-search-leaves-out.md): blocked sites leave all web results
 
 ## In short
 
