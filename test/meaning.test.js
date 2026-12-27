@@ -111,6 +111,7 @@ test('/api/index?probe=1 measures fixed questions, and the page of results has t
   const { probes } = await get('/api/index?probe=1');
   expect(probes.map((p) => p.question)).toEqual(PROBES);
   expect(probes[0].near).toEqual([{ url: 'https://a.com/Ship-a-package', alike: expect.any(Number) }]);
+  expect((await get('/api/index')).byMeaning).toBe(1);
   expect((await get('/api/search?q=send+parcel')).web).toEqual([]);
   expect((await get('/api/search?q=send+parcel', { MEANING: 'on' })).web).toHaveLength(1);
 });

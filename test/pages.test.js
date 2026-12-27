@@ -39,7 +39,7 @@ test('a site with a sitemap: its pages go in, and a question finds them', async 
   });
   await s.run();
   expect(s.all()).toEqual({ [A]: 'in', [`${A}tides`]: 'in', [`${A}x?a=1&b=2`]: 'in' });
-  expect(await indexSize(s.db)).toEqual({ sites: 1, pages: { in: 3, waiting: 0, out: 0 } });
+  expect(await indexSize(s.db)).toEqual({ sites: 1, pages: { in: 3, waiting: 0, out: 0 }, byMeaning: 0 });
   expect(await findPages(s.db, 'tides')).toEqual([{ url: `${A}tides`, title: 'Tides', snippet: 'High water, every day.', words: ['tides'] }]);
   expect((await findPages(s.db, 'harbour high'))[0].snippet).toBe('When the water of the harbour is high.');
   expect(await found(s.db, 'harbour boats')).toEqual([]);
@@ -129,7 +129,7 @@ test('a site that leaves our list leaves the index', async () => {
   const s = await site({ [A]: page('Lighthouse', 'It shines.') });
   await s.run();
   await setOwnSites(s.db, NOW, ['https://b.com/']);
-  expect([await found(s.db, 'lighthouse'), await indexSize(s.db)]).toEqual([[], { sites: 1, pages: { in: 0, waiting: 0, out: 0 } }]);
+  expect([await found(s.db, 'lighthouse'), await indexSize(s.db)]).toEqual([[], { sites: 1, pages: { in: 0, waiting: 0, out: 0 }, byMeaning: 0 }]);
   s.isSound();
 });
 
@@ -230,7 +230,7 @@ test('the index is one more source, and its size is public', async () => {
   let started = 0;
   const READER = { idFromName: (n) => n, get: () => ({ fetch: async () => { started++; return new Response(null); } }) };
   const res = await handle(new Request('https://search.flisk.si/api/index'), { DB: s.db, READER });
-  expect([await res.json(), started]).toEqual([{ sites: 1, pages: { in: 1, waiting: 0, out: 0 } }, 1]);
+  expect([await res.json(), started]).toEqual([{ sites: 1, pages: { in: 1, waiting: 0, out: 0 }, byMeaning: 0 }, 1]);
   expect((await handle(new Request('https://search.flisk.si/api/index'), {})).status).toBe(503);
 });
 
