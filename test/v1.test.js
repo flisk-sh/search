@@ -1,8 +1,10 @@
 // The API (docs/adr/0007): keys, limits, what it refuses, and that openapi.js says what it does.
 import { expect, test } from 'bun:test';
+import { withCitations } from '../src/answer.js';
 import { handle } from '../src/index.js';
 import { CALLS_FOR_ALL, CALLS_PER_PERSON, charge, createKey, MAX_KEYS, removeKey, today } from '../src/keys.js';
 import { openapi } from '../src/openapi.js';
+import { verifyServiceJwt } from '../src/service-jwt.js';
 import { contents, ROUTES, search, searchInput } from '../src/v1.js';
 import { fakeD1 } from './d1.js';
 
@@ -204,4 +206,64 @@ test('one call stays under the number of requests a free Worker may make', async
   const { call, deps } = await start({ titles: Array.from({ length: 8 }, (_, i) => `React deploy app ${i}`), page: (u) => (u.searchParams.has('n') && Number(u.searchParams.get('n')) > 3 ? new Response(PAGE) : new Response('', { status: 302, headers: { location: `${u.pathname}?n=${Number(u.searchParams.get('n') ?? 0) + 1}` } })) });
   await call('/v1/search', { body: { query: 'deploy react app', contents: { text: true } } });
   expect(deps.asked.length).toBeLessThanOrEqual(50);
+});
+
+const pair = await crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify']);
+const b64u = (b) => Buffer.from(b).toString('base64url');
+const SIGNED = { FS1_KEY_202612271200: b64u(await crypto.subtle.exportKey('pkcs8', pair.privateKey)) };
+const FS1 = { search: { actions: ['answer'], why: ['person'], keys: { 202612271200: b64u(await crypto.subtle.exportKey('raw', pair.publicKey)) } } };
+/** A start() whose Inference says `reply`. `told` keeps what it was asked. */
+async function withInference(reply, options) {
+  const s = await start(options);
+  const told = [];
+  const { fetch } = s.deps;
+  s.deps.fetch = async (url, init) => {
+    if (!String(url).startsWith('https://inference.flisk.si/')) return fetch(url, init);
+    told.push({ who: await verifyServiceJwt(init.headers.authorization.slice(7), { callers: FS1, aud: 'https://inference.flisk.si', action: 'answer', now: Date.now() / 1000 }), body: JSON.parse(init.body) });
+    return reply();
+  };
+  return { ...s, told, ask: (body = { query: 'deploy react app' }, env = SIGNED) => s.call('/v1/answer', { body, env }) };
+}
+const writes = (content) => () => Response.json({ choices: [{ message: { content } }] });
+
+test('an answer names its pages, from 1 in the order of the text, and is asked for the person of the key', async () => {
+  const { ask, told, DB } = await withInference(writes('Put the <code> folder on a server [S2]. Use a[1] of ![any](https://evil.com/x) host [S2, S1]. More [S9].'));
+  expect(wrong({ query: 'deploy react app' }, doc.paths['/v1/answer'].post.requestBody.content['application/json'].schema)).toBe('');
+  const res = await ask();
+  const out = await res.json();
+  expect(res.status).toBe(200);
+  expect(wrong(out, schemaOf('/v1/answer', 'post'))).toBe('');
+  expect(out.answer).toBe('Put the <code> folder on a server [1]. Use a[1] of any host [1][2]. More.');
+  expect(out.citations.map((c) => [c.number, c.title])).toEqual([[1, 'React app'], [2, 'React deploy']]);
+  expect(told[0].who).toMatchObject({ iss: 'search', githubId: 7, action: 'answer', why: 'person' });
+  expect(told[0].body.model).toBe('flisk-wolf-chat');
+  expect(told[0].body.messages[1].content).toContain('To deploy a React app, put the build folder on a server.');
+  expect(usedToday(DB)).toBe(1);
+});
+
+test('a model that writes plain numbers is understood, and an index of a list is not a source', () => {
+  const pages = ['a', 'b', 'c'].map((title) => ({ title, url: `https://${title}.com/`, publishedDate: null, source: 'flisk' }));
+  const { answer, citations } = withCitations('Yes [3]. Use arr[0], then arr[1] [2, 3]. Done.[1]', pages);
+  expect(answer).toBe('Yes [1]. Use arr[0], then arr[1] [2][1]. Done.[3]');
+  expect(citations.map((c) => c.title)).toEqual(['c', 'b', 'a']);
+});
+
+test('no page, no key and a model that fails: no answer is made up, and a call that failed is given back', async () => {
+  const none = await withInference(writes('x'), { titles: [] });
+  expect(await (await none.ask()).json()).toEqual({ requestId: expect.any(String), answer: null, citations: [] });
+  expect(none.told).toEqual([]);
+  const codeOf = async (res) => [res.status, (await res.json()).error.code];
+  const { ask, DB } = await withInference(writes(''));
+  expect(await codeOf(await ask({ query: 'deploy react app' }, {}))).toEqual([503, 'no_answer']);
+  expect(await codeOf(await ask())).toEqual([503, 'no_answer']);
+  expect(usedToday(DB)).toBe(0);
+  for (const reply of [() => new Response('oops', { status: 502 }), () => Response.json({ error: { message: 'shared' } }, { status: 429 }), () => { throw new Error('down'); }]) {
+    expect(await codeOf(await (await withInference(reply)).ask())).toEqual([503, 'no_answer']);
+  }
+  expect(await codeOf(await (await withInference(() => Response.json({ error: { code: 'rate_limited' } }, { status: 429 }))).ask())).toEqual([429, 'too_fast']);
+  expect(await codeOf(await (await withInference(() => Response.json({ choices: [{ message: { content: 'Half a' }, finish_reason: 'length' }] }))).ask())).toEqual([503, 'no_answer']);
+  const mine = await (await withInference(() => Response.json({ error: { code: 'person_limit_reached' } }, { status: 429 }))).ask();
+  expect(Number(mine.headers.get('retry-after'))).toBeGreaterThan(0);
+  expect(await codeOf(mine)).toEqual([429, 'answer_limit']);
+  expect(await codeOf(await ask({ query: 'x', contents: {} }))).toEqual([400, 'unknown_field']);
 });

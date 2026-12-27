@@ -1,5 +1,6 @@
 // The API of Flisk Search: /v1 (docs/adr/0007), by the rules every Flisk API follows (flisk-sh/platform ADR 0022). openapi.js describes it,
 // and a test compares the two. Nothing a caller asks is stored or logged.
+import { writeAnswer } from './answer.js';
 import { ApiError, HEADERS, json } from './api-error.js';
 import { CALLS_FOR_ALL, CALLS_PER_PERSON, charge, findKey, giveBack, nextDay, today } from './keys.js';
 import { highlightsOf, MAX_TEXT, ReadError, readPage } from './read-page.js';
@@ -110,6 +111,18 @@ export async function search(input, given) {
   };
 }
 
+/** Reads and checks the body of a call for an answer: a search whose pages are always read. */
+export function answerInput(body) {
+  onlyFields(body, ['query', 'numResults', 'includeDomains', 'excludeDomains']);
+  return searchInput({ ...body, contents: { highlights: true } });
+}
+/** An answer with its sources. Without a page nothing is asked of the model, and `answer` is null. */
+export async function answer(input, given, who) {
+  const { results, requestId: id, shownFor, degraded } = await search(input, given);
+  const written = results.length ? await writeAnswer(input.query, results, { ...who, fetch: given.fetch ?? ((...args) => globalThis.fetch(...args)) }) : { answer: null, citations: [] };
+  return { requestId: id, ...written, ...(shownFor ? { shownFor } : {}), ...(degraded ? { degraded } : {}) };
+}
+
 export async function contents({ urls, maxText }, given) {
   const deps = withLimits(given);
   const results = [];
@@ -148,7 +161,7 @@ export async function bodyOf(request) {
 
 const paid = (check, run) => async ({ request, env, key, deps, now }) => {
   const input = check(await bodyOf(request));
-  return counted(env.DB, key.userId, key.id, () => run(input, deps), now);
+  return counted(env.DB, key.userId, key.id, () => run(input, deps, { env, userId: key.userId, now }), now);
 };
 /** A call about sites (sites.js), from the API or from the cabinet: { status, body }. One that changes something is counted. */
 export async function siteCall({ call, id, request, env, userId, keyId, deps = {}, now, wake }) {
@@ -168,6 +181,7 @@ const siteRoutes = Object.fromEntries(Object.entries(SITES).map(([path, methods]
 export const ROUTES = {
   '/v1/search': { POST: paid(searchInput, search) },
   '/v1/contents': { POST: paid(contentsInput, contents) },
+  '/v1/answer': { POST: paid(answerInput, answer) },
   '/v1/usage': {
     GET: async ({ env, key, now }) => {
       const { day, keyCalls, ...person } = await today(env.DB, key.userId, key.id, now);
