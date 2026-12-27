@@ -104,7 +104,7 @@ ICE is impact, confidence and ease, each from 1 to 10, multiplied. The scores ar
 ## Order of work
 
 - **P0:** D1, keys, `/v1/search`, `/v1/contents`, `/v1/usage`, `/openapi.json`, and the cabinet with Try it, Keys and Use.
-- **P0:** 50 questions put to Search and Exa, with the result in `docs/bench`. Exa's free amount covers that.
+- **P0:** 50 questions (`scripts/bench.js`), with the result in `docs/bench`. Search alone for now: nobody signed up for a key of Exa, so its column stays empty.
 - **P1:** the screen in Platform, the SDK, and Sites.
 - **P2:** `/v1/answer`. It needs neurons, and Search's share is [500 a day](https://github.com/flisk-sh/.github/blob/main/docs/adr/0012-each-service-has-a-share-of-the-free-ai.md).
 
