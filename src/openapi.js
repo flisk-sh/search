@@ -18,10 +18,11 @@ const textWish = {
 };
 const sites = (description) => list({ type: 'string' }, { maxItems: MAX_SITES, description });
 const problem = (description) => ({ description, content: jsonOf(ref('Error')) });
+const tooMuch = (description) => ({ ...problem(description), headers: { 'Retry-After': { description: 'Seconds to wait.', schema: { type: 'integer' } } } });
 const PROBLEMS = {
   400: problem('The call is not right: `bad_request`, or `unknown_field` for a field this API does not have.'),
   401: problem('No key, or one that does not work: `bad_key`.'),
-  429: { ...problem('Too much: `too_fast` (one address), `day_limit` (you) or `day_limit_all` (everybody together).'), headers: { 'Retry-After': { description: 'Seconds to wait.', schema: { type: 'integer' } } } },
+  429: tooMuch('Too much: `too_fast` (one address), `day_limit` (you) or `day_limit_all` (everybody together).'),
   500: problem('Something broke on our side: `broken`. The call is not counted.'),
   503: problem('Nothing we search answered: `sources_down`. The call is not counted.'),
 };
@@ -51,7 +52,7 @@ const siteCall = ({ id, summary, description, free = false, status = 200, gives,
     ...USAGE_PROBLEMS,
     404: problem('You have no such site (`not_found`), or we do not know the page (`not_known`).'),
     409: problem('Not now: `unproven`, `no_proof`, `too_many_sites`, `full`, `just_read`, `asleep`, `other_site` or `on_ship`.'),
-    429: free ? problem('Too many calls from this address: `too_fast`.') : PROBLEMS[429],
+    429: free ? tooMuch('Too many calls from this address: `too_fast`.') : PROBLEMS[429],
   },
 });
 const DONE = object({ ok: { type: 'boolean' } });
@@ -205,7 +206,7 @@ export const openapi = (origin) => ({
             })),
           },
           ...USAGE_PROBLEMS,
-          429: problem('Too many calls from this address: `too_fast`.'),
+          429: tooMuch('Too many calls from this address: `too_fast`.'),
         },
       },
     },

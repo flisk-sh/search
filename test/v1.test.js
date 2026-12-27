@@ -61,6 +61,10 @@ test('openapi.json names every call and no other', async () => {
   expect(await res.json()).toEqual(doc);
 });
 
+test('every 429 names Retry-After', () => {
+  expect(Object.entries(doc.paths).flatMap(([path, methods]) => Object.entries(methods).filter(([, call]) => call.responses?.[429] && !call.responses[429].headers?.['Retry-After']).map(([method]) => `${method} ${path}`))).toEqual([]);
+});
+
 test('a search answers as described, with passages and text', async () => {
   const { call } = await start();
   const body = { query: 'deploy react app', numResults: 2, contents: { text: { maxCharacters: 50 }, highlights: true } };
