@@ -5,6 +5,14 @@ export interface Today { day: string; calls: number; limit: number; left: number
 export interface UseAnswer { today: Today; days: { day: string; keyId: string; calls: number }[]; keys: Key[] }
 export interface Found { title: string; url: string; publishedDate: string | null; highlights?: string[]; text?: string | null; source: string }
 export interface SearchAnswer { requestId: string; results: Found[]; shownFor?: string; degraded?: boolean }
+export interface Proof { kind: 'file' | 'meta' | 'dns'; address: string; value: string }
+export interface Site { id: string; address: string; state: 'proven' | 'unproven'; addedAt: string; proof: Proof['kind'] | 'ship' | null; pages?: Record<PageState, number>; proofs?: Proof[] }
+export interface SitesAnswer { sites: Site[]; max: number }
+export type PageState = 'in' | 'waiting' | 'out';
+export interface SitePage { url: string; title: string; state: PageState; reason: string | null; why: string | null; readAt: string | null }
+export interface PagesAnswer { pages: SitePage[]; next: string | null }
+export interface SeenPage extends SitePage { description: string; text: string; lang: string | null; publishedDate: string | null; nextReadAt: string | null }
+export interface MapAnswer { sitemap: string | null; isFound: boolean }
 export interface Question { query: string; numResults: number; contents?: { text?: boolean; highlights?: boolean } }
 
 const ORIGIN = 'https://search.flisk.si';
@@ -45,3 +53,12 @@ export const shortDay = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDa
 export const dateOf = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 /** "03:00", when the counting starts again, on the clock of the person. */
 export const hourOf = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+
+/** "example.com/shop": an address of a site without the parts that say nothing. */
+export const siteName = (address: string) => address.replace(/^https?:\/\//, '').replace(/\/$/, '');
+/** What we know about one page, in one line. */
+export function pageLine({ state, why, readAt }: Pick<SitePage, 'state' | 'why' | 'readAt'>) {
+  if (state === 'waiting') return 'Waiting to be read';
+  const when = readAt ? `Read ${dateOf(readAt)}` : 'Not read yet';
+  return state === 'in' ? `In Search. ${when}` : `Not in Search: ${why ?? 'we could not read it'}. ${when}`;
+}

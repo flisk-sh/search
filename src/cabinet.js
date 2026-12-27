@@ -2,7 +2,9 @@
 // sign-in and the checks before a call are those of every Flisk portal (web/kit/server/portal.ts, copied from flisk-sh/portal-template).
 import { createWorker, fail, json } from '../web/kit/server/portal.ts';
 import { CONSOLE, createKey, history, listKeys, MAX_KEYS, MAX_NAME, nameOf, removeKey, today } from './keys.js';
-import { ApiError, bodyOf, counted, search, searchInput } from './v1.js';
+import { startReader } from './reader.js';
+import { ROUTES as SITES, routeOf } from './sites.js';
+import { ApiError, bodyOf, counted, search, searchInput, siteCall } from './v1.js';
 
 async function change(work) {
   try {
@@ -31,6 +33,13 @@ async function api({ req, env, url, user, now, deps }) {
     const { calls, limit, left, resetsAt, day } = await today(env.DB, user.id, CONSOLE, now);
     return json({ today: { day, calls, limit, left, resetsAt }, days: await history(env.DB, user.id, now), keys: await listKeys(env.DB, user.id) });
   }
+  const site = routeOf(path.slice('/api/console'.length));
+  const call = site && SITES[site.path][method];
+  if (call) return change(async () => {
+    const wake = async () => { if (env.READER) await startReader(env.READER); };
+    const { status = 200, body } = await siteCall({ call, id: site.id, request: req, env, userId: user.id, keyId: CONSOLE, deps, now, wake });
+    return json(body, status);
+  });
   // The same search as the API, counted the same. It runs without a key, so nobody has to paste one into a page.
   if (path === '/api/console/try' && method === 'POST') return change(async () => {
     const input = searchInput(await bodyOf(req));
@@ -42,7 +51,7 @@ async function api({ req, env, url, user, now, deps }) {
 const portal = createWorker({ slug: 'search', api });
 
 export const isCabinetCall = (path) => path.startsWith('/auth/') || path === '/api/me' || path.startsWith('/api/console/');
-const PAGE = /^\/console(?:\/(?:keys|use))?\/?$/;
+const PAGE = /^\/console(?:\/(?:keys|use|sites(?:\/[A-Za-z0-9_-]{1,64})?))?\/?$/;
 export const isCabinetPage = (path) => PAGE.test(path);
 
 /** The home page of the site knows nothing of accounts, so a sign-in that has no other place to go ends in the cabinet. */

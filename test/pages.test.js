@@ -233,3 +233,11 @@ test('the index is one more source, and its size is public', async () => {
   expect([await res.json(), started]).toEqual([{ sites: 1, pages: { in: 1, waiting: 0, out: 0 } }, 1]);
   expect((await handle(new Request('https://search.flisk.si/api/index'), {})).status).toBe(503);
 });
+
+test('a result of our own index can be reported, without what was searched for', async () => {
+  const { db: DB, run } = await site({ [A]: page('Box kite', 'How to build a box kite.') });
+  await run();
+  const html = await (await handle(new Request('https://search.flisk.si/?q=box+kite&lang=en'), { DB }, { cache: null, fetch: async () => new Response('', { status: 503 }) })).text();
+  const link = /<a href="(https:\/\/github\.com\/flisk-sh\/search\/issues\/new[^"]*)"/.exec(html)?.[1];
+  expect([new URL(link).searchParams.get('title').startsWith('Report: https://a.com/'), link.includes('box+kite')]).toEqual([true, false]);
+});

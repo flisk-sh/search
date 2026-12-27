@@ -56,6 +56,26 @@ CREATE TABLE IF NOT EXISTS owners (
 );
 CREATE INDEX IF NOT EXISTS owners_site ON owners(site_id);
 
+-- A site that a person added, and the code that proves it is theirs. It is in `sites` and `owners` once the proof was found. `check_at` is
+-- when the proof is looked for again, and `misses` how many times in a row it was not there.
+CREATE TABLE IF NOT EXISTS claims (
+  id TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL,
+  prefix TEXT NOT NULL,
+  code TEXT NOT NULL,
+  added_at TEXT NOT NULL,
+  check_at TEXT,
+  misses INTEGER NOT NULL DEFAULT 0,
+  UNIQUE (user_id, prefix)
+);
+CREATE INDEX IF NOT EXISTS claims_check ON claims(check_at);
+
+-- The sitemap that the owner of a site named. Without one, robots.txt or /sitemap.xml says.
+CREATE TABLE IF NOT EXISTS site_maps (
+  site_id INTEGER PRIMARY KEY,
+  url TEXT NOT NULL
+);
+
 -- A page of such a site. `state` is waiting, in or out, and `reason` says why it is out. The text is there while the page is in, and
 -- of a duplicate, which takes the place of the other one when that leaves.
 -- `failing_since` is the first of the readings in a row that failed: after 30 days the page is forgotten.

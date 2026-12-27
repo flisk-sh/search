@@ -95,10 +95,10 @@ export async function lookAt(address, prefix, deps) {
   return { state: 'in', title, description, body: kept, lang, publishedAt: publishedDate, hash: await hashOf(`${title}\n${description}\n${kept}`), links: [...new Set(links)] };
 }
 
-/** The addresses in a site's sitemap, or null when it has none. Throws a ReadError when the site is down. */
-export async function mapOf(prefix, deps) {
+/** The addresses in a site's sitemap, or null when it has none. `given` is the one that its owner named. Throws a ReadError when the site is down. */
+export async function mapOf(prefix, deps, given) {
   const { origin } = new URL(prefix);
-  const named = [...(await robotsText(origin, deps)).matchAll(/^\s*sitemap\s*:\s*(\S+)/gim)].map((m) => publicUrl(m[1], origin)?.href).filter(Boolean);
+  const named = given ? [given] : [...(await robotsText(origin, deps)).matchAll(/^\s*sitemap\s*:\s*(\S+)/gim)].map((m) => publicUrl(m[1], origin)?.href).filter(Boolean);
   const queue = named.length ? named : [new URL('sitemap.xml', prefix).href];
   const pages = new Set();
   let isFound = false;

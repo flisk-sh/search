@@ -68,6 +68,14 @@ export async function lookUp(name, fetch) {
   return (await Promise.all([ask('A'), ask('AAAA')])).flat();
 }
 
+/** The TXT records of a name. A long one comes in quoted pieces that belong together. */
+export async function txtOf(name, fetch) {
+  const r = await fetch(`${DOH}?name=${encodeURIComponent(name)}&type=TXT`, { headers: { accept: 'application/dns-json' }, redirect: 'manual', signal: AbortSignal.timeout(DNS_MS) });
+  if (!r.ok) throw new Error(`dns TXT ${r.status}`);
+  const answer = await r.json();
+  return (Array.isArray(answer?.Answer) ? answer.Answer : []).filter((x) => x?.type === 16).map((x) => String(x.data).replace(/"\s+"/g, '').replace(/^"|"$/g, '').trim());
+}
+
 /** An address as a person or a page wrote it, when it can be a public one by its looks; otherwise null. */
 export function publicUrl(raw, base) {
   let u;

@@ -18,7 +18,7 @@ export const dayOf = (now) => new Date(now).toISOString().slice(0, 10);
 /** When the counting starts again: 00:00 UTC. */
 export const nextDay = (now) => new Date((Math.floor(now / DAY) + 1) * DAY);
 
-function randomLetters(n) {
+export function randomLetters(n) {
   let out = '';
   // 248 is the last multiple of 62 in a byte: a larger one is thrown away, so every letter is as likely.
   while (out.length < n) for (const b of crypto.getRandomValues(new Uint8Array(n))) if (b < 248 && out.length < n) out += LETTERS[b % 62];

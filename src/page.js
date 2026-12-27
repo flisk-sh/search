@@ -186,8 +186,14 @@ export const placesCard = ({ q, places, maps, tile, limit = 4 }) =>
         .map((p) => `<a class="pl" href="${esc(mapsPlaceLink(maps, p))}"><span class="i">${ICON.pin(18)}</span><span><b>${esc(p.name)}</b><small>${esc([p.kind, p.address].filter(Boolean).join(' · '))}</small></span></a>`)
         .join('')}<a class="more" href="${esc(mapsSearchLink(maps, q))}">${ICON.map(16)}${t('See all on maps.flisk.si')}</a></section>`;
 
+// Anybody can add a site to our own index, so its results can be reported (docs/adr/0008). What was searched for is not in the link.
+const report = (r) => `<span class="src"><a href="${esc(`https://github.com/flisk-sh/search/issues/new?${new URLSearchParams({ title: `Report: ${r.url}` })}`)}" rel="nofollow noopener" aria-label="${esc(`${t('Report')}: ${r.title}`)}">${t('Report')}</a></span>`;
+const viaOf = (r) => {
+  if (r.source === 'flisk') return report(r);
+  return SOURCE[r.source] ? `<span class="src"><img src="${esc(favicon(SOURCE_SITE[r.source]))}" alt="">${t('via')} ${SOURCE[r.source]}</span>` : '';
+};
 const webResult = (r) =>
-  `<div class="r"><div class="site"><img src="${esc(favicon(r.url))}" alt="" loading="lazy"><span><b>${esc(host(r.url))}</b>${esc(r.url.length > 70 ? `${r.url.slice(0, 70)}…` : r.url)}</span></div><h2><a href="${esc(r.url)}" rel="noopener">${esc(r.title)}</a></h2><p>${esc(r.snippet)}</p>${SOURCE[r.source] ? `<span class="src"><img src="${esc(favicon(SOURCE_SITE[r.source]))}" alt="">${t('via')} ${SOURCE[r.source]}</span>` : ''}</div>`;
+  `<div class="r"><div class="site"><img src="${esc(favicon(r.url))}" alt="" loading="lazy"><span><b>${esc(host(r.url))}</b>${esc(r.url.length > 70 ? `${r.url.slice(0, 70)}…` : r.url)}</span></div><h2><a href="${esc(r.url)}" rel="noopener">${esc(r.title)}</a></h2><p>${esc(r.snippet)}</p>${viaOf(r)}</div>`;
 
 const askCard = (chat, q) => `<a class="ask" href="${esc(chatLink(chat, q))}">${ICON.sparkle(26)}<span><b>${t('Advanced search')}</b><small>${esc(t('Ask chat.flisk.si: it searches, reads the sources and answers “{q}” with citations.', { q }))}</small></span></a>`;
 
@@ -383,11 +389,13 @@ export const botPage = (bot) => {
   return shell('en', `${bot}: the robot of Flisk Search`, `<header class="top"><a class="logo" href="/">${ICON.search(26)}<b>search<span>.</span>flisk</b></a></header>
 <main class="bot"><h1>${esc(bot)}</h1>
 <p>This robot opens a page when somebody who uses the <a href="/llms.txt">Flisk Search API</a> asks for its text. It keeps no copy of that page.</p>
-<p>It also reads the sites in the index of Flisk Search, which today are Flisk's own and apps on Flisk Ship whose owner lets Search find them. Of a page there it keeps the title, the description, the first 8,000 characters of text, the language and the date.</p>
+<p>It also reads the sites in the index of Flisk Search, which are Flisk's own, apps on Flisk Ship whose owner lets Search find them, and sites that somebody added after showing that the site is theirs. Of a page there it keeps the title, the description, the first 8,000 characters of text, the language and the date.</p>
 <h2>What it does on your site</h2>
 <ul><li>It reads <code>robots.txt</code> first and obeys it. It remembers the file for an hour.</li><li>It opens no pictures, styles or scripts.</li><li>For the index it reads at most one page a second and 100 pages of a site, once a week. A page that says <code>noindex</code>, or that names another address as its <code>canonical</code> one, stays out. A page that is gone leaves the index at the next reading.</li><li>It calls itself <code>${esc(bot)}/1.0</code>.</li></ul>
+<h2>Add your own site</h2>
+<p>In the <a href="/console/sites">cabinet of Flisk Search</a> you add a site, see its pages and why one is left out, have a page read again, or take it out.</p>
 <h2>How to keep it out</h2>
 <pre>User-agent: ${esc(bot)}\nDisallow: /</pre>
-<p>Something wrong? <a href="https://github.com/flisk-sh/search/issues">Tell us on GitHub</a>.</p></main>
+<p>A result that misleads people? Press Report under it. Something else wrong? <a href="https://github.com/flisk-sh/search/issues">Tell us on GitHub</a>.</p></main>
 <style>.bot{max-width:680px;margin:0 auto;padding:32px 24px 64px;line-height:1.6}.bot h2{font-size:1.15rem;margin:28px 0 8px}.bot li{margin:6px 0}.bot pre{background:#f1f3f4;border-radius:10px;padding:14px 16px;overflow:auto;font-size:.95rem}.bot a{text-decoration:underline}</style>`);
 };
