@@ -32,7 +32,8 @@ CREATE TABLE IF NOT EXISTS days (
 
 -- The index of our own (docs/adr/0008): the sites it reads. `prefix` is the start of every address that belongs to the site, such as
 -- https://maps.flisk.si/. `map_at` is when its list of pages is looked for next. `has_map` is 0 when it has no sitemap and links are followed.
--- An app on Ship (kind 'app') has Ship's id of it. One that `sleeps` is read only when Ship says that it is up: asleep it cannot answer.
+-- An app on Ship (kind 'app') has Ship's id of it. One that `sleeps` is read only for a while after
+-- `live_at`, when Ship said that it is up: asleep it cannot answer.
 CREATE TABLE IF NOT EXISTS sites (
   id INTEGER PRIMARY KEY,
   prefix TEXT NOT NULL UNIQUE,
@@ -41,7 +42,8 @@ CREATE TABLE IF NOT EXISTS sites (
   map_at TEXT NOT NULL,
   has_map INTEGER NOT NULL DEFAULT 0,
   app_id TEXT UNIQUE,
-  sleeps INTEGER NOT NULL DEFAULT 0
+  sleeps INTEGER NOT NULL DEFAULT 0,
+  live_at TEXT
 );
 
 -- Whose site it is: GitHub's number of the account, and how we know (proof 'ship': Ship said so). One site can have several owners.
@@ -54,7 +56,8 @@ CREATE TABLE IF NOT EXISTS owners (
 );
 CREATE INDEX IF NOT EXISTS owners_site ON owners(site_id);
 
--- A page of such a site. `state` is waiting, in or out, and `reason` says why it is out. The text is there only while the page is in.
+-- A page of such a site. `state` is waiting, in or out, and `reason` says why it is out. The text is there while the page is in, and
+-- of a duplicate, which takes the place of the other one when that leaves.
 -- `failing_since` is the first of the readings in a row that failed: after 30 days the page is forgotten.
 CREATE TABLE IF NOT EXISTS pages (
   id INTEGER PRIMARY KEY,

@@ -49,14 +49,44 @@ test('an app that sleeps stays in the index and is not asked again until Ship sa
   const url = 'https://owl.app.flisk.si/';
   await w.live('p2', url, { sleeps: true });
   await work(w.env.DB, site({ [url]: 'Owls' }));
-  expect(await work(w.env.DB, site({}), Date.now() + 90 * 86_400_000)).toBe(0);
+  expect(await work(w.env.DB, { fetch: () => { throw new Error('it asked'); } }, Date.now() + 90 * 86_400_000)).toBe(1); // it only notes that it sleeps
+  expect(await work(w.env.DB, {}, Date.now() + 900 * 86_400_000)).toBe(0);
+  expect(await found(w.env.DB, 'owls')).toEqual([url]);
   await w.live('p2', url, { sleeps: true });
   await work(w.env.DB, site({ down: true }));
+  expect(await found(w.env.DB, 'owls')).toEqual([url]);
+  await w.live('p2', url, { sleeps: true });
+  await work(w.env.DB, site({}), Date.now() + 31 * 60_000); // its turn came when it was asleep, and Ship says 404 for it
   expect(await found(w.env.DB, 'owls')).toEqual([url]);
   await w.live('p2', url, { sleeps: true });
   await work(w.env.DB, site({ [url]: 'Falcons' }));
   expect([await found(w.env.DB, 'owls'), await found(w.env.DB, 'falcons')]).toEqual([[], [url]]);
 });
+
+test('what happens while a page is being read is not lost', async () => {
+  const w = world();
+  const url = 'https://owl.app.flisk.si/';
+  await w.live('p1', url, { sleeps: true });
+  await step(w.env.DB, Date.now(), { ...site({}), memo: new Map() }); // the list
+  const during = (then) => ({ ...site({}), memo: new Map(), fetch: async (u) => { if (u !== url) return new Response('', { status: 404 }); await then(); return new Response('<title>Old</title>', { headers: { 'content-type': 'text/html' } }); } });
+  await step(w.env.DB, Date.now(), during(async () => { await Bun.sleep(2); await w.live('p1', url, { sleeps: true }); }));
+  await work(w.env.DB, site({ [url]: 'Penguins' }));
+  expect(await found(w.env.DB, 'penguins')).toEqual([url]);
+  await w.live('p1', url);
+  await step(w.env.DB, Date.now(), { ...site({}), memo: new Map() });
+  await step(w.env.DB, Date.now(), during(() => w.call('ship', 'app_gone', 'DELETE', '/service/apps/p1')));
+  expect([await indexSize(w.env.DB), (await step(w.env.DB, Date.now(), site({}))).next]).toEqual([{ sites: 0, pages: { in: 0, waiting: 0, out: 0 } }, null]);
+});
+
+test('an address that another app gets does not keep the old text', async () => {
+  const w = world();
+  const url = 'https://name.flisk.sh/';
+  await w.live('a', url, { sleeps: true });
+  await work(w.env.DB, site({ [url]: 'Apples' }));
+  await w.live('b', url, { sleeps: true, owner: 8 });
+  expect(await found(w.env.DB, 'apples')).toEqual([]);
+  await w.call('ship', 'app_gone', 'DELETE', '/service/apps/a');
+  expect((await indexSize(w.env.DB)).sites).toBe(1);});
 
 test('two people who deploy the same repository: one page of each text', async () => {
   const w = world();
@@ -64,7 +94,9 @@ test('two people who deploy the same repository: one page of each text', async (
   await w.live('a', 'https://a1.app.flisk.si/');
   await w.live('b', 'https://a2.app.flisk.si/', { owner: 8 });
   await work(w.env.DB, site(pages));
-  expect(await found(w.env.DB, 'todo list')).toHaveLength(1);
+  expect(await found(w.env.DB, 'todo list')).toEqual(['https://a1.app.flisk.si/']);
+  await w.call('ship', 'app_gone', 'DELETE', '/service/apps/a');
+  expect(await found(w.env.DB, 'todo list')).toEqual(['https://a2.app.flisk.si/']);
 });
 
 test('only addresses of apps', async () => {

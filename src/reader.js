@@ -41,7 +41,8 @@ export class Reader {
     } catch (e) {
       console.error('reader', e instanceof Error ? e.stack : e);
     }
-    await this.storage.setAlarm(wake);
+    // Somebody may have asked for an earlier one meanwhile.
+    await this.storage.setAlarm(Math.min(wake, (await this.storage.getAlarm()) ?? Infinity));
   }
 }
 

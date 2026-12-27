@@ -79,7 +79,7 @@ test('what stays out, and why', async () => {
     [A]: 'in', [`${A}main`]: 'in', [`${A}new`]: 'in', [`${A}secret`]: 'robots', [`${A}noindex`]: 'noindex', [`${A}header`]: 'noindex', [`${A}copy`]: 'canonical',
     [`${A}twin`]: 'duplicate', [`${A}moved`]: 'redirect', [`${A}away`]: 'leads_away', [`${A}gone`]: 'not_found', [`${A}down`]: 'unreachable',
   });
-  expect(s.db.raw.query("SELECT COUNT(*) AS n FROM pages WHERE state = 'out' AND (body <> '' OR title <> '')").get().n).toBe(0);
+  expect(s.db.raw.query("SELECT COUNT(*) AS n FROM pages WHERE state = 'out' AND reason <> 'duplicate' AND (body <> '' OR title <> '')").get().n).toBe(0);
   s.isSound();
 });
 
@@ -133,6 +133,17 @@ test('a site that leaves our list leaves the index', async () => {
   s.isSound();
 });
 
+test('when a page leaves, the other page with the same text takes its place', async () => {
+  const pages = { [`${A}sitemap.xml`]: urls(`${A}1`, `${A}2`), [A]: page('Home', 'x'), [`${A}1`]: page('Same', 'words'), [`${A}2`]: page('Same', 'words') };
+  const s = await site(pages);
+  await s.run();
+  expect(await found(s.db, 'same')).toEqual([`${A}1`]);
+  delete pages[`${A}1`];
+  await s.run(NOW + 7 * DAY);
+  expect(await found(s.db, 'same')).toEqual([`${A}2`]);
+  s.isSound();
+});
+
 test('one page that breaks the reader does not stop the others', async () => {
   const s = await site({ [`${A}sitemap.xml`]: urls(`${A}bad`, `${A}good`), [A]: page('Home', 'x'), [`${A}good`]: page('Good', 'fine') });
   const { fetch } = s.deps;
@@ -181,14 +192,21 @@ test('the reader does one thing at a time and stops at the limit of the day', as
   await reader.fetch();
   expect([alarm, (await indexSize(env.DB)).sites]).toEqual([NOW + 1000, OWN_SITES.length]);
   now = alarm;
+  alarm = null; // as in the real storage while the alarm runs
   await reader.alarm();
   expect([alarm, kept.get('today')]).toEqual([now + 1000, { day: '2026-12-27', read: 1 }]);
   kept.set('today', { day: '2026-12-27', read: PAGES_A_DAY });
+  alarm = null;
   await reader.alarm();
   expect(new Date(alarm).toISOString()).toBe('2026-12-28T00:00:01.000Z');
   now = alarm;
+  alarm = null; // as in the real storage while the alarm runs
   await reader.alarm();
   expect(kept.get('today')).toEqual({ day: '2026-12-28', read: 1 });
+  alarm = now + 500; // asked for while it was at work
+  await reader.alarm();
+  expect(alarm).toBe(now + 500);
+  alarm = null;
   env.DB = { prepare() { throw new Error('down'); } };
   await reader.alarm();
   expect(alarm).toBe(now + 60_000);
