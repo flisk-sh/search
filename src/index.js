@@ -112,7 +112,7 @@ async function both(q, url, deps) {
 
 export async function handle(request, env = {}, deps = {}) {
   // Other Flisk services: a signed token decides, and they share one address, so no limit for each address.
-  if (isService(new URL(request.url).pathname)) return handleService(request, env);
+  if (isService(new URL(request.url).pathname)) return handleService(request, env, deps);
   // Bots, floods and the AI-overview route are settled before any source is called (see src/guard.js).
   const refused = await guard(request, env);
   if (refused) return refused;
