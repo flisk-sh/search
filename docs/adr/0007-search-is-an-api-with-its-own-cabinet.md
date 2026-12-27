@@ -1,6 +1,6 @@
 # 0007. Search is an API with its own cabinet, and part of Platform
 
-- Status: proposed
+- Status: accepted (the owner said "Yes, all of it" on 2026-12-27)
 - Date: 2026-12-27
 
 ## In short
