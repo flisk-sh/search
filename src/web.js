@@ -68,7 +68,7 @@ export function titled(q, r) {
 export function relevant(q, r) {
   const words = topicWords(q);
   if (!words.length) return true;
-  const have = new Set(String(`${r.title} ${r.snippet}`).toLowerCase().match(/[\p{L}\p{N}]{2,}/gu) || []);
+  const have = new Set((String(`${r.title} ${r.snippet}`).toLowerCase().match(/[\p{L}\p{N}]{2,}/gu) || []).concat(r.words ?? []));
   return words.filter((w) => have.has(w)).length >= Math.max(1, Math.ceil(words.length * 0.6));
 }
 
@@ -118,7 +118,9 @@ export function stackExchangeRest(r, body) {
   return Math.min(REST_MAX, Math.max(60, said));
 }
 
-const RELEASE_Q = /\b(releases?|versions?|changelog)\b/i;
+// "latest bun release" and "bun changelog" ask for a release of a program; "version control" and "press release" do not.
+const RELEASE_WORD = /^(releases?|versions?|changelog)$/i;
+const asksRelease = (q) => !/\b(press release|versions? (control|history))/i.test(q) && (/\b(changelog|(releases?|versions?)\W*$)/i.test(q) || (/\b(latest|newest|current|new)\b/i.test(q) && /\b(releases?|versions?)\b/i.test(q)));
 
 // A snippet of Wikipedia is a piece from the middle of a page; what the page is about stands in its first paragraph. Somebody who cannot open
 // the page (an AI that writes an answer) gets that for the best three.
@@ -151,18 +153,22 @@ const SOURCES = {
     return (j?.hits || []).map((x) => ({ title: text(x.title, 120), url: safeUrl(x.url) || `https://news.ycombinator.com/item?id=${x.objectID}`, snippet: text(`${x.points ?? 0} points, ${x.num_comments ?? 0} comments on Hacker News. ${x.story_text || ''}`, 300) }));
   },
   github: async (q, fetch) => {
+    const find = async (words) => {
+      const j = await json(fetch, `https://api.github.com/search/repositories?per_page=${MAX_RESULTS - 2}&q=${encodeURIComponent(words)}`);
+      return (j?.items || []).map((x) => ({ title: text(x.full_name, 120), url: safeUrl(x.html_url), snippet: text(`${x.stargazers_count ?? 0} stars. ${x.description || ''}`, 300) })).filter((x) => relevant(words, x));
+    };
     // The search for repos matches names and descriptions: "latest bun release" finds nothing there, "bun" finds the repo.
-    const wantsRelease = RELEASE_Q.test(q);
-    const subject = (wantsRelease && topicWords(q).filter((w) => !RELEASE_Q.test(w)).join(' ')) || q;
-    const j = await json(fetch, `https://api.github.com/search/repositories?per_page=${MAX_RESULTS - 2}&q=${encodeURIComponent(subject)}`);
-    const repos = (j?.items || []).map((x) => ({ title: text(x.full_name, 120), url: safeUrl(x.html_url), snippet: text(`${x.stargazers_count ?? 0} stars. ${x.description || ''}`, 300) })).filter((x) => relevant(subject, x) && (subject === q || titled(subject, x)));
+    const subject = asksRelease(q) ? topicWords(q).filter((w) => !RELEASE_WORD.test(w)).join(' ') : '';
+    const repos = subject ? (await find(subject)).filter((x) => titled(subject, x)) : [];
+    if (!repos.length) return find(q);
     // The answer is then the latest release of the first repo: one more question. Without it the repos are still an answer.
-    if (wantsRelease && subject !== q && repos[0]) {
-      const name = repos[0].title;
-      const rel = await json(fetch, `https://api.github.com/repos/${name}/releases/latest`).catch(() => null);
-      if (rel?.html_url) repos.unshift({ title: text(`${name} latest release: ${rel.name || rel.tag_name}`, 120), url: safeUrl(rel.html_url), snippet: text(`Version ${rel.tag_name}, released ${String(rel.published_at || '').slice(0, 10)}. Changelog: ${rel.body || ''}`, 300) });
-    }
-    return repos;
+    const name = repos[0].title;
+    const rel = await json(fetch, `https://api.github.com/repos/${name}/releases/latest`).catch(() => null);
+    if (rel?.html_url) repos.unshift({ title: text(`${name} latest release: ${rel.name || rel.tag_name}`, 120), url: safeUrl(rel.html_url), snippet: text(`Version ${rel.tag_name}, released ${String(rel.published_at || '').slice(0, 10)}. ${rel.body || ''}`, 300) });
+    // They were matched by the subject, so they answer the whole question. The release counts twice: it is what was asked, and a repo that says
+    // more about itself must not go before it.
+    const words = topicWords(q);
+    return repos.map((r) => ({ ...r, words: r.url === rel?.html_url ? [...words, ...words] : words }));
   },
   stackoverflow: async (q, fetch, _searx, cache) => {
     if (await cache?.match(REST_KEY).catch(() => null)) return [];
@@ -208,7 +214,7 @@ const coverage = (query, have) => {
   const w = topicWords(query);
   return w.length ? w.filter((x) => have.has(x)).length / w.length : 1;
 };
-export const covers = (q, r) => coverage(q, new Set(tokens(`${r.title} ${r.snippet}`)));
+export const covers = (q, r) => coverage(q, new Set(tokens(`${r.title} ${r.snippet}`).concat(r.words ?? [])));
 
 // The product's own site answers an install or setup question best. A host with a query word as a whole label (docs.kiro.dev
 // for "kiro", github.com/kirodotdev is not one) counts as the brand's own; on a docs-style host or path, and when the
