@@ -33,8 +33,12 @@ export interface MenuItem {
   /** A number that wants attention: 3 failed deploys. Not decoration. */
   count?: number;
   status?: { variant: StatusDotVariant; label: string };
+  /** What the screen would answer, said in the menu: "Live", "128", "To fix: 1". Say only what a service did answer. 'bad' means "this needs you". */
+  signal?: Signal;
   items?: MenuItem[];
 }
+
+export interface Signal { text: string; tone?: 'good' | 'warn' | 'bad' | 'quiet'; /** The same number over the last days, oldest first, drawn as a small line before the words. */ trend?: number[] }
 
 export interface MenuSection {
   title: string;
@@ -47,7 +51,7 @@ export interface MenuSection {
 export interface Findable { id: string; label: string; group: string; to: string; icon: IconType; words?: string[]; about?: string }
 
 /** A choice of one thing. `now` is the address of the chosen one, left out when none is. */
-export interface Scope { label: string; placeholder: string; now?: string; options: { label: string; to: string }[] }
+export interface Scope { label: string; placeholder: string; now?: string; options: { label: string; to: string; /** One short line under the name: its website. */ about?: string; status?: { variant: StatusDotVariant; label: string } }[] }
 
 /** What a portal only knows while it runs: a person's own projects, for example. */
 export interface Live {
@@ -58,6 +62,12 @@ export interface Live {
   /** Sections after the fixed menu. */
   menu?: MenuSection[];
   find?: Findable[];
+  /** The list of things is still being read, so it is not known yet whether there is something to choose. */
+  isLoading?: boolean;
+  /** One thing that needs the person now, under the menu, with the way to fix it. */
+  alert?: { title: string; detail?: string; action: string; to: string };
+  /** Rows in the account menu for everybody, signed in or not: the language, for example. */
+  settings?: { label: string; icon: IconType; onClick: () => void }[];
   /** Rows in the account menu, after "Sign out". Shown to signed-in people. */
   account?: { label: string; icon: IconType; variant?: 'destructive'; onClick: () => void }[];
 }
@@ -81,6 +91,9 @@ export interface PortalConfig {
   /** For a portal where nobody signs in: no sign-in in the menu, and no page asks the Worker who is there. Otherwise every page view,
    *  also of a robot, is a Worker request (docs/adr/0004). Then leave /api and /auth out of run_worker_first too. */
   hasNoSignIn?: boolean;
+  /** Who is signed in comes from a cookie that the Worker writes next to the session, and /api/me is not asked (kit/server/who.js).
+   *  A page of a signed-out visitor then costs no Worker request (docs/adr/0004). */
+  whoFromCookie?: boolean;
   /** Goes around all screens, for state that they share. */
   around?: ComponentType<{ children: ReactNode }>;
   /** A hook. Keep what it returns stable with useMemo. */

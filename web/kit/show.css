@@ -106,3 +106,7 @@
 @media (prefers-reduced-motion: reduce) {
   .show-card .show-cover, .show-card .show-tile { transition: none; transform: none !important; }
 }
+
+/* The one rule here for the menu, not for kit/Show.tsx. The list of sites opens over the name of the portal and repeats it. Astryx keeps every
+   layer 16px from the window's edge, but this one has to start at the edge to lie exactly over the name: without this the logo jumps 8px. */
+.astryx-side-nav-heading ~ [popover]:has([role='menu']):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#) { inset-inline-start: anchor(inside); }

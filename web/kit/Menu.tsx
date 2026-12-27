@@ -1,23 +1,26 @@
 // The menu, drawn as a sidebar or as a bar on top. Both come from the same list in portal.config.tsx.
-import type { MouseEvent } from 'react';
+import { lazy, Suspense, type MouseEvent } from 'react';
 import { useAppShellMobile } from '@astryxdesign/core/AppShell';
 import { Avatar } from '@astryxdesign/core/Avatar';
 import { Badge } from '@astryxdesign/core/Badge';
 import { Button } from '@astryxdesign/core/Button';
+import { Card } from '@astryxdesign/core/Card';
 import { Divider } from '@astryxdesign/core/Divider';
 import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
 import { Icon } from '@astryxdesign/core/Icon';
 import { IconButton } from '@astryxdesign/core/IconButton';
+import { Kbd } from '@astryxdesign/core/Kbd';
 import { NavIcon } from '@astryxdesign/core/NavIcon';
 import { NavHeadingMenu, NavHeadingMenuItem } from '@astryxdesign/core/NavMenu';
-import { Selector } from '@astryxdesign/core/Selector';
+import { Selector, SelectorOption } from '@astryxdesign/core/Selector';
 import { SideNav, SideNavHeading, SideNavItem, SideNavSection, useSideNavCollapse, useSideNavRenderMode } from '@astryxdesign/core/SideNav';
 import { StatusDot } from '@astryxdesign/core/StatusDot';
-import { HStack, StackItem, VStack } from '@astryxdesign/core/Stack';
+import { HStack, VStack } from '@astryxdesign/core/Stack';
+import { Text } from '@astryxdesign/core/Text';
 import { TopNav, TopNavHeading, TopNavItem, TopNavMenu } from '@astryxdesign/core/TopNav';
-import { ArrowRightStartOnRectangleIcon, ArrowsRightLeftIcon, ComputerDesktopIcon, MagnifyingGlassIcon, MoonIcon, PlusIcon, SunIcon, UserCircleIcon } from '@heroicons/react/24/outline';
+import { ArrowRightStartOnRectangleIcon, ArrowsRightLeftIcon, ComputerDesktopIcon, ExclamationTriangleIcon, MagnifyingGlassIcon, MoonIcon, PlusIcon, SunIcon, UserCircleIcon } from '@heroicons/react/24/outline';
 import { pictureUrl, type Live, type MenuItem, type PortalConfig, type Scope } from './config.ts';
-import { family } from './family.ts';
+import { useFamily } from './family.ts';
 import { useLook, type Mode } from './look.tsx';
 import { go } from './router.ts';
 import { signInUrl, switchUrl, useSession } from './session.tsx';
@@ -29,10 +32,27 @@ export const isOpen = (to: string | undefined, path: string) => Boolean(to) && (
 export const isLit = (to: string | undefined, path: string, list: MenuItem[]) => isOpen(to, path) && !list.some((o) => o.to !== to && o.to?.startsWith(`${to}/`) && isOpen(o.to, path));
 const holds = (item: MenuItem, path: string): boolean => isOpen(item.to, path) || Boolean(item.items?.some((i) => holds(i, path)));
 
-const mark = ({ count, status }: MenuItem) => (count ? <Badge label={count} /> : status ? <StatusDot variant={status.variant} label={status.label} /> : undefined);
+const DOT = { good: 'success', warn: 'warning' } as const;
+
+// The charts are a large library, so they are loaded only when a row has a line to draw.
+const Spark = lazy(() => import('./Chart.tsx').then((m) => ({ default: m.Spark })));
+
+/** At the end of a row. Only what needs the person is loud: a count, or a 'bad' signal. */
+function mark({ count, status, signal }: MenuItem) {
+  if (count) return <Badge label={count} />;
+  if (signal?.tone === 'bad') return <Badge variant="error" label={signal.text} />;
+  if (signal) {
+    const dot = signal.tone === 'good' || signal.tone === 'warn' ? DOT[signal.tone] : undefined;
+    const trend = signal.trend && signal.trend.length > 1 ? signal.trend : undefined;
+    return <HStack gap={2} vAlign="center">{trend && <Suspense><Spark label={`${signal.text}, over the last days`} values={trend} height={18} width={32} /></Suspense>}{dot && <StatusDot variant={dot} label={signal.text} aria-hidden="true" />}<Text type="supporting" color="secondary" hasTabularNumbers maxLines={1}>{signal.text}</Text></HStack>;
+  }
+  return status ? <StatusDot variant={status.variant} label={status.label} /> : undefined;
+}
+
+const Picture = ({ name, label, size = 24 }: { name: string; label: string; size?: 24 | 32 }) => <Avatar src={pictureUrl(name)} alt="" name={label} shape="rounded" size={size} tooltip={false} aria-hidden="true" />;
 
 const drawn = ({ label, icon, selectedIcon, picture }: MenuItem) => (picture
-  ? { icon: <Avatar src={pictureUrl(picture)} alt="" name={label} shape="rounded" size={24} tooltip={false} aria-hidden="true" /> }
+  ? { icon: <Picture name={picture} label={label} /> }
   : { icon, selectedIcon });
 
 export function MenuItems({ items, path }: { items: MenuItem[]; path: string }) {
@@ -48,7 +68,7 @@ export function MenuItems({ items, path }: { items: MenuItem[]; path: string }) 
 const MODES: [Mode, string, typeof SunIcon][] = [['system', 'Same as my computer', ComputerDesktopIcon], ['light', 'Light', SunIcon], ['dark', 'Dark', MoonIcon]];
 
 /** Appearance and the account, in one menu at the foot of the sidebar. */
-export function Account({ live, isInBar = false }: { live: Live; isInBar?: boolean }) {
+export function Account({ live, links = [], isInBar = false }: { live: Live; links?: PortalConfig['links']; isInBar?: boolean }) {
   const { mode, setMode } = useLook();
   const { who, signOut, hasSignIn } = useSession();
   if (who === undefined) return null;
@@ -68,56 +88,95 @@ export function Account({ live, isInBar = false }: { live: Live; isInBar?: boole
             ...(live.account ?? []),
           ]
           : [{ label: 'Sign in with GitHub', icon: UserCircleIcon, onClick: () => location.assign(signInUrl()) }] }]),
+        ...(live.settings?.length ? [{ type: 'section' as const, title: 'Settings', items: live.settings }] : []),
+        ...(links.length ? [{ type: 'section' as const, title: 'About', items: links.map((l) => ({ label: l.label, icon: l.icon, onClick: () => { window.open(l.href, '_blank', 'noopener'); } })) }] : []),
       ]} />
   );
 }
 
-const Switcher = ({ name }: { name: string }) => (
-  <NavHeadingMenu>
-    {family.filter((f) => f.name !== name).map((f) => <NavHeadingMenuItem key={f.name} label={f.name} description={f.about} href={f.href} icon={f.icon} />)}
-  </NavHeadingMenu>
-);
+function Switcher({ name }: { name: string }) {
+  const { portals } = useFamily();
+  return (
+    <NavHeadingMenu>
+      {portals.filter((f) => f.name !== name).map((f) => <NavHeadingMenuItem key={f.name} label={f.name} description={f.about} href={f.href} icon={<Picture name={f.picture} label={f.name} />} />)}
+    </NavHeadingMenu>
+  );
+}
 
 const Mark = ({ config }: { config: PortalConfig }) => (config.picture
-  ? <Avatar src={pictureUrl(config.picture)} alt="" name={config.name} shape="rounded" size={32} tooltip={false} aria-hidden="true" />
+  ? <Picture name={config.picture} label={config.name} size={32} />
   : <NavIcon icon={<Icon icon={config.icon} size="sm" />} />);
 
 /** The chosen thing the menu is about. A closed sidebar has no room for its name, so there it is chosen after opening the sidebar. */
 function Choice({ scope: { label, placeholder, now, options } }: { scope: Scope }) {
   const { closeMobileNav } = useAppShellMobile();
+  const face = (name: string, to: string) => {
+    const { about, status } = options.find((x) => x.to === to) ?? {};
+    return <SelectorOption label={name} description={about} icon={<Avatar name={name} shape="rounded" size={24} tooltip={false} aria-hidden="true" />} endContent={status && <StatusDot variant={status.variant} label={status.label} />} />;
+  };
   return (
-    <Selector label={label} placeholder={placeholder} width="100%" size="lg" value={now} hasSearch={options.length > 8}
-      options={options.map((o) => ({ value: o.to, label: o.label }))} onChange={(to) => { if (to && to !== now) { closeMobileNav(); go(to); } }} />
+    <Selector label={label} isLabelHidden placeholder={placeholder} width="100%" size="lg" value={now} hasSearch={options.length > 8}
+      options={options.map((o) => ({ value: o.to, label: o.label }))}
+      renderOption={(o) => face(String(o.label), o.value)}
+      renderValue={(o) => face(String(o.label), o.value)}
+      onChange={(to) => { if (to && to !== now) { closeMobileNav(); go(to); } }} />
   );
 }
 
-/** The choice, the button and the search on top. A closed sidebar has room for icons only. */
+/** Search first, then what the menu is about. The button to make something is loud only while there is nothing to choose yet. */
 function Top({ config, live, onSearch }: { config: PortalConfig; live: Live; onSearch: () => void }) {
   const { isCollapsed } = useSideNavCollapse();
-  const { who } = useSession();
-  const create = config.create?.needsSignIn && !who ? undefined : config.create;
+  const create = useCreate(config);
   const search = <Icon icon={MagnifyingGlassIcon} size="sm" />;
   const plus = <Icon icon={PlusIcon} size="sm" />;
+  const isFirst = create && !live.scope && !live.isLoading;
   if (isCollapsed) {
     return (
       <VStack gap={2} hAlign="center">
-        {create && <IconButton label={create.label} tooltip={create.label} variant="primary" icon={plus} href={create.to} />}
         <IconButton label="Search" tooltip="Search" variant="ghost" icon={search} onClick={onSearch} />
+        {isFirst && <IconButton label={create.label} tooltip={create.label} variant="primary" icon={plus} href={create.to} />}
       </VStack>
     );
   }
   return (
     <VStack gap={2}>
+      <Button label="Search" variant="secondary" width="100%" icon={search} endContent={<Kbd keys="mod+k" />} onClick={onSearch} />
       {live.scope && <Choice scope={live.scope} />}
-      {create
-        ? (
-          <HStack gap={2}>
-            <StackItem size="fill"><Button label={create.label} variant="primary" width="100%" icon={plus} href={create.to} /></StackItem>
-            <IconButton label="Search" tooltip="Search: Command or Ctrl + K" variant="secondary" icon={search} onClick={onSearch} />
-          </HStack>
-        )
-        : <Button label="Search" variant="secondary" width="100%" icon={search} onClick={onSearch} tooltip="Command or Ctrl + K" />}
+      {isFirst && <Button label={create.label} variant="primary" width="100%" icon={plus} href={create.to} />}
     </VStack>
+  );
+}
+
+const useCreate = (config: PortalConfig) => {
+  const { who } = useSession();
+  return config.create?.needsSignIn && !who ? undefined : config.create;
+};
+
+/** What needs the person now. A closed sidebar has no room for words and draws no row marks, so there it is one button. */
+function Alert({ alert: { title, detail, action, to } }: { alert: NonNullable<Live['alert']> }) {
+  const { isCollapsed } = useSideNavCollapse();
+  const { closeMobileNav } = useAppShellMobile();
+  const open = () => { closeMobileNav(); go(to); };
+  if (isCollapsed) return <HStack hAlign="center"><IconButton label={title} tooltip={title} variant="destructive" icon={<Icon icon={ExclamationTriangleIcon} size="sm" />} onClick={open} /></HStack>;
+  return (
+    <Card padding={3} variant="red">
+      <VStack gap={2} hAlign="start">
+        <VStack gap={1}><Text weight="semibold">{title}</Text>{detail && <Text type="supporting" color="secondary">{detail}</Text>}</VStack>
+        <Button label={action} size="sm" onClick={open} />
+      </VStack>
+    </Card>
+  );
+}
+
+/** More of Flisk, as its pictures. A closed sidebar would stack them over the portal's own menu, so it leaves them out. */
+function More({ name }: { name: string }) {
+  const { more } = useFamily();
+  const { isCollapsed } = useSideNavCollapse();
+  if (isCollapsed) return null;
+  return (
+    <HStack gap={1} wrap="wrap" role="group" aria-label="More from Flisk">
+      {more.filter((f) => f.name !== name).map((f) => <IconButton key={f.name} label={f.name} tooltip={f.name} variant="ghost" size="sm" href={f.href} icon={<Picture name={f.picture} label={f.name} />} />)}
+    </HStack>
   );
 }
 
@@ -128,22 +187,25 @@ function BarSearch({ onSearch }: { onSearch: () => void }) {
 }
 
 export function Sidebar({ config, live, path, onSearch, hasHeading = true }: { config: PortalConfig; live: Live; path: string; onSearch: () => void; hasHeading?: boolean }) {
-  // On a phone Astryx puts footerIcons in the bar on top, where search is worth more than links. The links move into the menu.
+  // On a phone Astryx puts footerIcons in the bar on top, where search is worth more than pictures. Those move into the menu.
   const { isMobile, closeMobileNav } = useAppShellMobile();
   const search = () => { closeMobileNav(); onSearch(); };
+  const create = useCreate(config);
+  const { more: all } = useFamily();
+  const more = all.filter((f) => f.name !== config.name);
   return (
-    <SideNav collapsible resizable={{ defaultWidth: 264, minWidth: 220, maxWidth: 400, autoSaveId: `${config.slug}_sidebar` }}
+    <SideNav collapsible resizable={{ defaultWidth: 272, minWidth: 220, maxWidth: 400, autoSaveId: `${config.slug}_sidebar` }}
       header={hasHeading ? <SideNavHeading heading={config.name} headingHref="/" icon={<Mark config={config} />} menu={<Switcher name={config.name} />} /> : undefined}
       topContent={<Top config={config} live={live} onSearch={search} />}
-      footer={<Account live={live} />}
-      footerIcons={isMobile
-        ? <BarSearch onSearch={onSearch} />
-        : config.links.map((l) => <IconButton key={l.label} label={l.label} tooltip={l.label} variant="ghost" size="sm" href={l.href} target="_blank" rel="noopener" icon={<Icon icon={l.icon} size="sm" />} />)}>
+      footer={<Account live={live} links={config.links} />}
+      footerIcons={isMobile ? <BarSearch onSearch={onSearch} /> : <More name={config.name} />}>
       {[...(live.first ?? []), ...config.menu, ...(live.menu ?? [])].map((section, i) => [
         i > 0 && section.isTitleHidden && <Divider key={`${section.title}-line`} />,
         <SideNavSection key={section.title} title={section.title} isHeaderHidden={section.isTitleHidden}><MenuItems items={section.items} path={path} /></SideNavSection>,
       ])}
-      {isMobile && <SideNavSection title="More">{config.links.map((l) => <SideNavItem key={l.label} label={l.label} icon={l.icon} href={l.href} />)}</SideNavSection>}
+      {create && (live.scope || live.isLoading) && <SideNavSection key="create" title={create.label} isHeaderHidden><SideNavItem size="lg" label={create.label} icon={PlusIcon} href={create.to} /></SideNavSection>}
+      {live.alert && <Alert alert={live.alert} />}
+      {isMobile && <SideNavSection title="More from Flisk">{more.map((f) => <SideNavItem key={f.name} size="lg" label={f.name} icon={<Picture name={f.picture} label={f.name} />} href={f.href} />)}</SideNavSection>}
     </SideNav>
   );
 }
@@ -156,6 +218,6 @@ export function TopBar({ config, live, path, onSearch, hasMenu = true }: { confi
       startContent={hasMenu ? items.map((i) => (i.items
         ? <TopNavMenu key={i.label} label={i.label} items={i.items.map((c) => ({ title: c.label, href: c.to ?? '/' }))} />
         : <TopNavItem key={i.label} label={i.label} href={i.to} isSelected={isOpen(i.to, path)} />)) : undefined}
-      endContent={<><IconButton label="Search" tooltip="Command or Ctrl + K" variant="ghost" icon={<Icon icon={MagnifyingGlassIcon} size="sm" />} onClick={onSearch} /><Account live={live} isInBar /></>} />
+      endContent={<><IconButton label="Search" tooltip="Command or Ctrl + K" variant="ghost" icon={<Icon icon={MagnifyingGlassIcon} size="sm" />} onClick={onSearch} /><Account live={live} links={config.links} isInBar /></>} />
   );
 }

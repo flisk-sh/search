@@ -7,12 +7,12 @@ import { Text } from '@astryxdesign/core/Text';
 import { createStaticSource } from '@astryxdesign/core/Typeahead';
 import { ArrowTopRightOnSquareIcon, DocumentIcon } from '@heroicons/react/24/outline';
 import type { Live, MenuItem, PortalConfig } from './config.ts';
-import { family } from './family.ts';
+import { FAMILY, useFamily, type Family } from './family.ts';
 import { go } from './router.ts';
 
 interface Found { id: string; label: string; auxiliaryData: { group: string; to: string; icon: IconType; words: string[]; about?: string } }
 
-export function findables({ menu, screens, name }: PortalConfig, live: Live = {}): Found[] {
+export function findables({ menu, screens, name }: PortalConfig, live: Live = {}, family: Family = FAMILY): Found[] {
   const icons = new Map<string, IconType>();
   const walk = (items: MenuItem[], parent?: IconType) => items.forEach((i) => {
     const icon = i.icon ?? parent;
@@ -23,12 +23,13 @@ export function findables({ menu, screens, name }: PortalConfig, live: Live = {}
   return [
     ...screens.filter((s) => !s.isHidden && !s.path.includes(':')).map((s) => ({ id: s.path, label: s.title, auxiliaryData: { group: 'Pages', to: s.path, icon: icons.get(s.path) ?? DocumentIcon, words: s.words ?? [] } })),
     ...(live.find ?? []).map(({ id, label, group, to, icon, words = [], about }) => ({ id, label, auxiliaryData: { group, to, icon, words, about } })),
-    ...family.filter((f) => f.name !== name).map((f) => ({ id: f.href, label: f.name, auxiliaryData: { group: 'Other portals', to: f.href, icon: ArrowTopRightOnSquareIcon, words: [], about: f.about } })),
+    ...[...family.portals, ...family.more].filter((f) => f.name !== name).map((f) => ({ id: f.href, label: f.name, auxiliaryData: { group: 'Flisk', to: f.href, icon: ArrowTopRightOnSquareIcon, words: [], about: f.about } })),
   ];
 }
 
 export function Finder({ config, live, isOpen, setIsOpen }: { config: PortalConfig; live: Live; isOpen: boolean; setIsOpen: (o: boolean) => void }) {
-  const items = useMemo(() => findables(config, live), [config, live]);
+  const family = useFamily();
+  const items = useMemo(() => findables(config, live, family), [config, live, family]);
   const first = useRef<string | null>(null);
   const source = useMemo(() => {
     const base = createStaticSource(items, { keywords: (i) => i.auxiliaryData.words });
