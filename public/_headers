@@ -1,0 +1,8 @@
+# The scripts and styles of the cabinet. Not kept without asking: Cloudflare puts these headers on "not found" too, and during a deploy a new
+# file can be missing for a moment. The pages themselves get their headers from the Worker (../src/cabinet.js).
+/_console/*
+  Cache-Control: public, max-age=0, must-revalidate
+  X-Content-Type-Options: nosniff
+  X-Robots-Tag: noindex
+  X-Frame-Options: DENY
+  Content-Security-Policy: default-src 'none'; script-src 'self' https://flisk.si https://flisk.sh; style-src 'self' 'unsafe-inline' https://flisk.si; img-src 'self' data: https://github.com https://avatars.githubusercontent.com https://flisk.si; font-src https://raw.githubusercontent.com https://flisk.si; connect-src 'self' https://analytics.flisk.si; base-uri 'none'; form-action 'self'; frame-ancestors 'none'

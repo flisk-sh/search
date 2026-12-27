@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 400">
+  <!-- Three pages, and a lens that found the right line on one of them. The colour behind it is the opening's own (kit/show.css). -->
+  <style>
+    @media (prefers-reduced-motion: no-preference) {
+      .lens { animation: look 6s ease-in-out infinite alternate }
+      .back { animation: rise .6s cubic-bezier(.2, .9, .3, 1.1) backwards } .mid { animation: rise .6s .1s cubic-bezier(.2, .9, .3, 1.1) backwards } .front { animation: rise .6s .2s cubic-bezier(.2, .9, .3, 1.1) backwards }
+    }
+    @keyframes look { from { transform: translate(-14px, -8px) } to { transform: translate(8px, 10px) } }
+    @keyframes rise { from { transform: translateY(40px); opacity: 0 } }
+  </style>
+  <g class="back"><rect x="60" y="70" width="190" height="240" rx="18" fill="#bfe6f2" transform="rotate(-9 155 190)"/></g>
+  <g class="mid"><rect x="230" y="62" width="190" height="240" rx="18" fill="#e3f5fa" transform="rotate(8 325 182)"/></g>
+  <g class="front">
+    <rect x="132" y="70" width="216" height="270" rx="20" fill="#fff"/>
+    <rect x="158" y="100" width="110" height="16" rx="8" fill="#14233f"/>
+    <rect x="158" y="136" width="164" height="10" rx="5" fill="#cbd5e1"/><rect x="158" y="158" width="150" height="10" rx="5" fill="#cbd5e1"/>
+    <rect x="152" y="180" width="176" height="42" rx="8" fill="#ffd84d"/>
+    <rect x="160" y="188" width="156" height="10" rx="5" fill="#14233f"/><rect x="160" y="205" width="120" height="10" rx="5" fill="#14233f"/>
+    <rect x="158" y="238" width="160" height="10" rx="5" fill="#cbd5e1"/><rect x="158" y="260" width="128" height="10" rx="5" fill="#cbd5e1"/><rect x="158" y="282" width="146" height="10" rx="5" fill="#cbd5e1"/>
+  </g>
+  <g class="lens"><path d="m352 262 58 62" stroke="#14233f" stroke-width="26" stroke-linecap="round"/><circle cx="306" cy="208" r="66" fill="#7dd3fc" fill-opacity=".28" stroke="#14233f" stroke-width="16"/></g>
+</svg>

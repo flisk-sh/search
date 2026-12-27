@@ -11,12 +11,16 @@
 //   GET /icon-512.png     the product icon (also /icon.svg and /favicon.ico)
 //   GET /opensearch.xml   the OpenSearch descriptor: a browser can add the site as its default search engine
 //   GET /api/details      { website, phone, hours, photos, ... }  for the place card (?osm=W1&name=&town=&lat=&lon=)
-// No database, no keys: free public sources, answers cached in the Cache API. The only things kept are the count of MCP tool calls and how
-// much of its share of the free AI the site used today (src/share.js).
+//   /v1/...               the API, with a key (src/v1.js), described at GET /openapi.json; GET /llms.txt names it for models
+//   GET /console          the cabinet: try it, keys, use (src/cabinet.js), with /auth/... and /api/console/... behind it
+//   GET /bot              what the robot that reads pages for the API does, for the owners of sites
+// Searching here needs no account and nothing about it is kept: free public sources, answers cached in the Cache API. Stored are the count
+// of MCP tool calls, how much of its share of the free AI the site used today (src/share.js) and, for the API, hashes of keys with a count
+// of calls a day (src/keys.js).
 import { searchWeb, cleanQuery, searxFrom } from './web.js';
 import { searchMore } from './more.js';
 import { searchPlaces, reversePlace, coord, tileFor } from './places.js';
-import { homePage, resultsPage, embedPage } from './page.js';
+import { homePage, resultsPage, embedPage, botPage } from './page.js';
 import { pickLang, homePath, LANGS } from './i18n.js';
 import { MAIN_CITY } from './main-city.js';
 import { placeDetails } from './details.js';
@@ -29,6 +33,10 @@ import { openSearchXml, OPENSEARCH_TYPE } from './opensearch.js';
 import { guard } from './guard.js';
 import { addCall, CallCounter, totalCalls } from './counter.js';
 import { AiShare } from './share.js';
+import { cabinetCall, cabinetPage, isCabinetCall, isCabinetPage } from './cabinet.js';
+import { handleApi, isApi } from './v1.js';
+import { llmsText, openapi } from './openapi.js';
+import { BOT } from './robots.js';
 
 export { AiShare, CallCounter };
 
@@ -78,7 +86,7 @@ async function both(q, url, deps) {
   let timedOut = false;
   const slow = new Promise((resolve) => setTimeout(() => { timedOut = true; resolve([]); }, deps.placesWaitMs ?? PLACES_WAIT_MS));
   let sources = null;
-  let webError = null;
+  let webError = '';
   let shownFor = '';
   let degraded = false;
   let placesFailed = false;
@@ -86,7 +94,7 @@ async function both(q, url, deps) {
   const [web, places, more] = await Promise.all([
     searchWeb(q, deps).then((r) => {
       sources = r.sources || null;
-      webError = r.error || null;
+      webError = r.error || '';
       shownFor = r.shownFor || '';
       degraded = Boolean(r.degraded);
       return r.results || [];
@@ -109,7 +117,10 @@ export async function handle(request, env = {}, deps = {}) {
     const counts = env.COUNTER && deps.waitUntil && !request.headers.get('user-agent')?.startsWith('gel-');
     return handleMcp(request, searchProduct, { ...deps, onCall: counts ? (tool) => deps.waitUntil(addCall(env.COUNTER, tool)) : undefined });
   }
+  if (isApi(url.pathname)) return handleApi(request, env, deps);
+  if (isCabinetCall(url.pathname)) return cabinetCall(request, env, deps);
   if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405, headers: { allow: 'GET, HEAD' } });
+  if (isCabinetPage(url.pathname)) return cabinetPage(request, env);
   const q = cleanQuery(url.searchParams.get('q'));
   switch (url.pathname) {
     case '/zh': // a relative Location, so it stays on this host in local runs too
@@ -172,6 +183,12 @@ export async function handle(request, env = {}, deps = {}) {
       return new Response(request.method === 'HEAD' ? null : openSearchXml(o.self), { headers: { ...BASE_HEADERS, 'content-type': OPENSEARCH_TYPE, 'cache-control': 'public, max-age=86400' } });
     case '/icon.svg':
       return new Response(request.method === 'HEAD' ? null : ICON_SVG, { headers: { ...BASE_HEADERS, 'content-type': 'image/svg+xml', 'cache-control': 'public, max-age=86400' } });
+    case '/openapi.json':
+      return json(openapi(o.self));
+    case '/llms.txt':
+      return new Response(llmsText(o.self), { headers: { ...BASE_HEADERS, 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
+    case '/bot':
+      return html(botPage(BOT), { cacheSeconds: 3600 });
     case '/robots.txt':
       // Only the home page is for indexing: /?q= pages, the JSON API, the embed and the MCP server are not. The named
       // agents are the crawlers that flooded the free plan (Dec 2026) and that guard.js refuses by user agent anyway.
@@ -185,6 +202,8 @@ export async function handle(request, env = {}, deps = {}) {
           'Disallow: /api/',
           'Disallow: /embed',
           'Disallow: /mcp',
+          'Disallow: /v1/',
+          'Disallow: /console',
           '',
           ...['GPTBot', 'ChatGPT-User', 'OAI-SearchBot', 'ClaudeBot', 'Claude-Web', 'anthropic-ai', 'CCBot', 'Bytespider', 'Amazonbot', 'PerplexityBot', 'Applebot-Extended', 'meta-externalagent', 'AhrefsBot', 'SemrushBot', 'MJ12bot', 'DotBot', 'PetalBot'].flatMap((a) => [`User-agent: ${a}`, 'Disallow: /', '']),
         ].join('\n'),

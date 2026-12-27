@@ -1,0 +1,23 @@
+/* Flisk Sans is the typeface of every Flisk site. Its stylesheet is a <link> in index.html (https://flisk.si/assets/fonts/flisk-sans.css);
+   nothing here loads a font. This file only points Astryx's font tokens at it. It is not in a layer, so it wins over the theme's own. */
+[data-astryx-theme] {
+  --font-family-body: 'Flisk Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-family-heading: 'Flisk Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --text-heading-1-weight: 450;
+  --text-heading-2-weight: 450;
+  --text-heading-3-weight: 450;
+  --text-display-1-weight: 450;
+  --text-display-2-weight: 450;
+  --text-display-3-weight: 450;
+}
+.astryx-heading[data-level="1"],
+.astryx-heading[data-level="2"],
+.astryx-heading[data-level="3"],
+.astryx-heading[data-type^="display"],
+.astryx-text[data-type^="display"] {
+  letter-spacing: -0.016em;
+}
+
+/* The Flisk bar (https://flisk.si/assets/bar.js) sits above the portal and is 65px high. Astryx makes its shell as high as the window,
+   so without this the foot of the sidebar (sign-in) falls below the window. !important: Astryx's own rule carries four id selectors. */
+body:has(> flisk-bar) .astryx-app-shell { height: calc(100dvh - 65px) !important; }

@@ -1,13 +1,25 @@
 # search.flisk.si
 
-Search the web and the map in one box. A Cloudflare Worker with no database, no keys and no dependencies. It keeps two numbers: a count of MCP tool calls, and how much of its free AI it used today.
+Search the web and the map in one box. A Cloudflare Worker without dependencies. Searching needs no account and is not stored. For the API it keeps hashes of keys and a count of calls a day.
 
 - Web results: our own SearXNG ([flisk-sh/searx](https://github.com/flisk-sh/searx), when `SEARXNG_URL` and the `SEARXNG_TOKEN` secret are set), Wikipedia, Hacker News, GitHub, Stack Overflow, arXiv and DuckDuckGo, ranked with bm25 (`src/web.js`, taken from chat.flisk.si). DuckDuckGo, Google and Bing block Cloudflare, so without SearXNG the general web results are thin.
 - Places: [Photon](https://photon.komoot.io), the free OpenStreetMap geocoder (`src/places.js`). Each place links to maps.flisk.si.
 - Advanced search: the sparkle icon opens `chat.flisk.si/?mode=search&q=…`.
 - `/embed` is the mini search bar on maps.flisk.si. Only `MAPS_ORIGIN` may frame it, and it sends picked places only to that origin.
 
-API: `/api/search?q=`, `/api/places?q=&lat=&lon=`, `/api/reverse?lat=&lon=` (public JSON, CORS open).
+## API
+
+Find pages and read their text from your code. Make a free key at [search.flisk.si/console](https://search.flisk.si/console): 200 calls a day.
+
+```bash
+curl https://search.flisk.si/v1/search \
+  -H "Authorization: Bearer $SEARCH_KEY" -H "content-type: application/json" \
+  -d '{"query": "how to deploy a react app", "numResults": 5, "contents": {"highlights": true}}'
+```
+
+`POST /v1/contents` reads up to 5 public pages, and `GET /v1/usage` says what is left today. Every field is in [openapi.json](https://search.flisk.si/openapi.json). It finds pages on Wikipedia, GitHub, Stack Overflow, Hacker News and arXiv, not on the whole web ([why](docs/adr/0007-search-is-an-api-with-its-own-cabinet.md)).
+
+The older open calls, without a key and used by the search page: `/api/search?q=`, `/api/places?q=&lat=&lon=`, `/api/reverse?lat=&lon=` (public JSON, CORS open).
 
 ## Bots and the free plan
 
@@ -16,7 +28,7 @@ The Worker runs on Workers Free: 100,000 requests a day for the whole account, 5
 Two layers, and both are needed:
 
 **In the Worker** (`src/guard.js`, before any source is called):
-- a crawler that names itself (Bytespider, GPTBot, CCBot, AhrefsBot, Scrapy, headless Chrome, …) gets a 403, except on `/mcp`, where agents are the point; Googlebot and Bingbot are not on the list,
+- a crawler that names itself (Bytespider, GPTBot, CCBot, AhrefsBot, Scrapy, headless Chrome, …) gets a 403, except on `/mcp` and `/v1`, where programs are the point; Googlebot and Bingbot are not on the list,
 - one address over 60 requests a minute gets a 429 (the `RATE` binding in `wrangler.toml`, counted per data centre, no storage),
 - `/api/overview` answers only the page itself (`Sec-Fetch-Site: same-origin` or a `Referer` from `PUBLIC_ORIGIN`): it is the only route that spends neurons,
 - `robots.txt` disallows `/*?`, `/api/`, `/embed`, `/mcp` and names the AI crawlers explicitly.
@@ -49,7 +61,8 @@ claude mcp add --transport http flisk-search https://search.flisk.si/mcp
 Or add it as a custom connector in Claude with that URL. The icon is at `/icon-512.png` (delivered from flisk-sh/flisk-emoji as `src/icon.js` and `src/icon-512.js`; do not edit them).
 
 ```bash
-bun test
-bun run dev        # http://localhost:8798, expects maps on :8797
-bun run check      # wrangler dry-run bundle
+bun install
+bun run dev             # http://localhost:8798, expects maps on :8797
+bun run --cwd web dev   # the cabinet at /console, with a stand-in for the sign-in
+bun run check           # lint, types, tests, build and a dry-run bundle
 ```

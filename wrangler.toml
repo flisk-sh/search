@@ -1,14 +1,27 @@
 name = "flisk-search"
 main = "src/index.js"
 compatibility_date = "2026-10-01"
+# A page that the API reads is fetched as anybody on the internet would get it, also when it is on this zone.
+compatibility_flags = ["global_fetch_strictly_public"]
 
-# search.flisk.si on the flisk.si zone. No database, no KV, no secrets: free sources, answers kept in the Cache API. Only two numbers are stored, in Durable Objects (below): MCP tool calls, and the free AI used today.
+# search.flisk.si on the flisk.si zone. Free sources, answers kept in the Cache API. Stored are two numbers in Durable Objects (below: MCP tool
+# calls, and the free AI used today) and, for the API, hashes of keys with their calls a day in D1 (docs/adr/0007).
 routes = [{ pattern = "search.flisk.si", custom_domain = true }]
 
 # The answers to a Claude session's two opening questions, as files (see test/mcp-lists.test.js). Cloudflare serves files without
 # running the Worker, so they do not use the free plan's daily requests. A redirect rule on the zone sends clients there.
+# public/_console is the cabinet, built from web/. src/cabinet.js gives its page at /console, so it reads the files too.
 [assets]
 directory = "./public"
+binding = "ASSETS"
+
+[build]
+command = "bun run build"
+
+# Keys of the API and calls a day (schema.sql). It has no id here: the deploy finds the database by its name, and makes it the first time.
+[[d1_databases]]
+binding = "DB"
+database_name = "flisk-search"
 
 # Bots: src/guard.js gives one address more than 60 requests a minute a 429. The binding counts per data centre and
 # keeps no storage (available on Workers Free), so it stops one loud IP. A spread-out flood has to be stopped earlier,
@@ -47,6 +60,10 @@ new_sqlite_classes = ["AiShare"]
 AI_SHARE_NEURONS = "500"
 PUBLIC_ORIGIN = "https://search.flisk.si"
 MAPS_ORIGIN = "https://maps.flisk.si"   # the only page allowed to frame /embed and receive its messages
+# Sign-in to the cabinet: login.flisk.si signs people in with GitHub, and this public key checks its tokens. SESSION_SECRET, a secret, signs
+# the cookie; the deploy makes it once (web/kit/server/worker-secrets.ts).
+LOGIN_ORIGIN = "https://login.flisk.si"
+LOGIN_PUBLIC_KEY = "g_3cGlqaMDf4mM4Bgfv8EO6js7yW_bcSW7cOUpSwLc0"
 CHAT_ORIGIN = "https://chat.flisk.si"   # Advanced search opens chat.flisk.si/?mode=search&q=
 # Our SearXNG (flisk-sh/searx) on an E2B sandbox that wakes on request: real web results from Bing and Brave.
 # Used only once the SEARXNG_TOKEN secret is set too (bunx wrangler@4 secret put SEARXNG_TOKEN < token, see searx's e2b/README.md).

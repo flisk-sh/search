@@ -4,7 +4,15 @@ This page says what this app stores and who it talks to. GEL first wrote it from
 
 ## What is stored
 
-Two numbers: a count of MCP tool calls, and how much of its free Workers AI share the site used today (one number for everybody, replaced each day). Each time the MCP server runs one of its tools, the service adds one to a total for that tool, kept in Cloudflare Durable Object storage. It stores the tool's name and the number, and nothing about the call: no query, IP address, arguments or result. Requests from the web page and the JSON API are not counted. The total is public at /api/count.
+For everybody, two numbers: a count of MCP tool calls, and how much of its free Workers AI share the site used today (one number for everybody, replaced each day). Each time the MCP server runs one of its tools, the service adds one to a total for that tool, kept in Cloudflare Durable Object storage. It stores the tool's name and the number, and nothing about the call: no query, IP address, arguments or result. Requests from the web page and the JSON API are not counted. The total is public at /api/count.
+
+### If you use the API or its cabinet
+
+- GitHub's number for your account, next to each of your keys. Your name is only in the cookie of your own browser.
+- For each key: the name you gave it, its last four characters, a hash (the key itself is not kept), when you made it and when it was last used.
+- How many calls you made on each day, for each key, for 31 days.
+
+What you ask and which pages you read are never stored or logged. Removing a key deletes its row at once.
 
 ### Topics
 
@@ -14,7 +22,8 @@ Nothing is sent when your browser sends Do Not Track or Global Privacy Control. 
 
 ## Cookies
 
-Not found in the code.
+- `flisk_lang`: the language you chose, for a year.
+- `__Host-flisk_search`: your sign-in to the cabinet, for 30 days. `__Host-flisk_search_state` helps while you sign in, for 10 minutes. Searching needs neither.
 
 ## Other services
 
@@ -26,12 +35,15 @@ The code calls or loads these hosts:
 - flisk.si (a script: flisk.si/assets/bar.js)
 - raw.githubusercontent.com (the typeface Flisk Sans; its stylesheet comes from flisk.si)
 - html.duckduckgo.com
+- login.flisk.si (sign-in to the cabinet)
+- cloudflare-dns.com (the name of a site whose page the API reads)
+- the sites whose pages you ask the API to read. They see our robot, not you.
 
 Fonts: the typeface, Flisk Sans, loads from GitHub (raw.githubusercontent.com, with its stylesheet from flisk.si), so GitHub receives your IP address. The Flisk bar loads its fonts from flisk.si.
 
 ## Signing in
 
-Not found in the code.
+Only for the cabinet of the API. login.flisk.si signs you in with GitHub and tells us your GitHub name and number, never your password or email.
 
 ## What is public
 
@@ -41,4 +53,4 @@ Not found in the code.
 
 Questions or a request to remove your data: open an issue at https://github.com/flisk-sh/search/issues.
 
-Last generated: 2026-12-20
+Last changed: 2026-12-27

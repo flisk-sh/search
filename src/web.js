@@ -251,18 +251,23 @@ const sameUrl = (u) => String(u).toLowerCase().replace(/^https?:\/\/(www\.)?/, '
 
 // ---- cache: the Cache API of the Worker's data centre (free, no binding, nothing to create) ----
 const CACHE_SECONDS = 3600;
-const cacheKey = (q) => new Request(`https://search.flisk.si/cache/web/v7?q=${encodeURIComponent(q.toLowerCase())}`);
-async function cacheGet(cache, q) {
+// Other sources, sites or another number of results is another answer. They are a part of the key of their own, so no question can be
+// written that is kept as an answer of the API.
+const cacheKey = (q, { only, sites, notSites, limit = MAX_RESULTS } = {}) => new Request(`https://search.flisk.si/cache/web/v8?q=${encodeURIComponent(q.toLowerCase())}${only || sites?.length || notSites?.length || limit !== MAX_RESULTS ? `&for=${encodeURIComponent(JSON.stringify([only, limit, sites, notSites]))}` : ''}`);
+
+// The API can ask for pages of some sites only, or for none of some (docs/adr/0007). "example.com" is also its subdomains.
+export const onSites = (url, sites) => { try { const h = new URL(url).hostname.toLowerCase(); return sites.some((s) => h === s || h.endsWith(`.${s}`)); } catch { return false; } };
+async function cacheGet(cache, q, options) {
   try {
-    const hit = await cache?.match(cacheKey(q));
+    const hit = await cache?.match(cacheKey(q, options));
     return hit ? await hit.json() : null;
   } catch {
     return null;
   }
 }
-async function cachePut(cache, q, results, seconds = CACHE_SECONDS) {
+async function cachePut(cache, q, options, answer, seconds) {
   try {
-    await cache?.put(cacheKey(q), new Response(JSON.stringify(results), { headers: { 'content-type': 'application/json', 'cache-control': `public, max-age=${seconds}` } }));
+    await cache?.put(cacheKey(q, options), new Response(JSON.stringify(answer), { headers: { 'content-type': 'application/json', 'cache-control': `public, max-age=${seconds}` } }));
   } catch {}
 }
 
@@ -324,16 +329,16 @@ export async function searchWeb(query, options = {}) {
     || (without ? await retry(without) : null);
   if (!found?.results.length) return first;
   const answer = { results: found.results, shownFor: found.text };
-  await cachePut(options.cache === undefined ? globalThis.caches?.default : options.cache, q, answer, 300);
+  await cachePut(options.cache === undefined ? globalThis.caches?.default : options.cache, q, options, answer, 300);
   return { ...answer, sources: first.sources };
 }
 
-async function searchExact(query, { fetch = globalThis.fetch, only = null, cache = globalThis.caches?.default, searx = null, soft = SOFT_GRACE_MS } = {}) {
+async function searchExact(query, { fetch = globalThis.fetch, only = null, cache = globalThis.caches?.default, searx = null, soft = SOFT_GRACE_MS, limit = MAX_RESULTS, sites = [], notSites = [], strict = false } = {}) {
   const q = cleanQuery(query);
   if (!q) return { error: 'the search needs words to look for' };
-  const saved = await cacheGet(cache, q);
-  if (saved?.length) return { results: saved, cached: true };
-  if (saved?.shownFor) return { ...saved, cached: true };
+  const asked = { only, sites, notSites, limit };
+  const saved = await cacheGet(cache, q, asked);
+  if (saved?.results?.length) return { ...saved, cached: true };
   // searx sleeps on E2B when idle and its first answer after that takes about 1 s longer, so it gets more time.
   const timed = (ms) => (url, init) => fetch(url, { ...init, signal: AbortSignal.timeout(ms) });
   const names = (only || Object.keys(SOURCES)).filter((n) => SOURCES[n]);
@@ -346,17 +351,19 @@ async function searchExact(query, { fetch = globalThis.fetch, only = null, cache
   const bq = brandQuery(q);
   // The sources that really got an answer. Some return an empty list without asking anyone, so "no error" is not enough.
   const answered = new Set();
+  const refused = new Map(); // a source that said no (429, 500). The API (`strict`) says so; the page has always shown it as "nothing found"
   const heard = (tag, get) => async (url, init) => {
     const res = await get(url, init);
     if (res.ok) answered.add(tag);
+    else refused.set(tag, res.status);
     return res;
   };
   const run = (n, text, tag) => SOURCES[n](text, heard(tag, timed(n === 'searxng' ? SEARX_TIMEOUT_MS : TIMEOUT_MS)), searx, cache).then((rs) => {
     // Full search engines (our SearXNG, DuckDuckGo) already rank by relevance: a good result for "pizza in Maribor" need not name both words
     // in its title and snippet. Sources that answer with their closest page (Wikipedia, GitHub...) still must.
-    const kept = rs.filter((x) => x.url && x.title && (TRUSTED.has(n) || relevant(q, x))).map((x) => ({ ...x, source: n }));
-    report[tag] = { returned: rs.length, kept: kept.length };
-    return kept;
+    const good = rs.filter((x) => x.url && x.title && (!sites.length || onSites(x.url, sites)) && !onSites(x.url, notSites) && (TRUSTED.has(n) || relevant(q, x))).map((x) => ({ ...x, source: n }));
+    report[tag] = strict && !rs.length && refused.has(tag) && !answered.has(tag) ? { error: `answered ${refused.get(tag)}` } : { returned: rs.length, kept: good.length };
+    return good;
   }).catch((e) => { report[tag] = { error: String(e?.name || e).slice(0, 60) }; return []; });
   const jobs = names.map((n) => run(n, eq, n));
   // The brand question ("kiro official site") finds nothing new for the ranker: it matches by the brand word, which is already in q.
@@ -377,14 +384,15 @@ async function searchExact(query, { fetch = globalThis.fetch, only = null, cache
     return true;
   });
   const byScore = bm25Rank(q, merged);
-  const ranked = [...byScore.filter((r) => !r.matchesOnly), ...byScore.filter((r) => r.matchesOnly)].slice(0, MAX_RESULTS);
+  const ranked = [...byScore.filter((r) => !r.matchesOnly), ...byScore.filter((r) => r.matchesOnly)].slice(0, limit);
   const anyError = Object.values(report).some((r) => r.error);
   // An outage is no source answering at all. One that answers with nothing has still answered.
   if (!ranked.length) {
     return { error: anyError && !answered.size ? 'upstream_unavailable' : `no web results for "${q}"`, sources: report, ...(anyError ? { degraded: true } : {}) };
   }
   const results = ranked.map(({ title, url, snippet, source, matchesOnly }) => ({ title, url, snippet, source, ...(matchesOnly ? { matchesOnly } : {}) }));
-  // A cut-short answer (a slow source left out) is kept 5 minutes, not an hour, so the next ask can have the full set.
-  await cachePut(cache, q, results, live.partial ? 300 : CACHE_SECONDS);
-  return { results, sources: report, ...(anyError || live.partial ? { degraded: true } : {}) };
+  // An answer without a source (slow, or it failed) is kept 5 minutes, not an hour, so the next ask can have the full set.
+  const answer = { results, ...(anyError || live.partial ? { degraded: true } : {}) };
+  await cachePut(cache, q, asked, answer, answer.degraded ? 300 : CACHE_SECONDS);
+  return { ...answer, sources: report };
 }
