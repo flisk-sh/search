@@ -7,6 +7,7 @@
 
 import { topicWords } from './words.js';
 import { lookupProducts } from './ranker.js';
+import { nearPages, withNear } from './meaning.js';
 import { findPages } from './pages.js';
 
 export const MAX_RESULTS = 8;
@@ -255,6 +256,7 @@ const sameUrl = (u) => String(u).toLowerCase().replace(/^https?:\/\/(www\.)?/, '
 
 // ---- cache: the Cache API of the Worker's data centre (free, no binding, nothing to create) ----
 const CACHE_SECONDS = 3600;
+const NEAR_MS = 1500;
 // Other sources, sites or another number of results is another answer. They are a part of the key of their own, so no question can be
 // written that is kept as an answer of the API.
 const cacheKey = (q, { only, sites, notSites, limit = MAX_RESULTS } = {}) => new Request(`https://search.flisk.si/cache/web/v9?q=${encodeURIComponent(q.toLowerCase())}${only || sites?.length || notSites?.length || limit !== MAX_RESULTS ? `&for=${encodeURIComponent(JSON.stringify([only, limit, sites, notSites]))}` : ''}`);
@@ -323,6 +325,35 @@ const RETRY_SOURCES = ['searxng', 'duckduckgo', 'hackernews'];
 // Returns { results: [{ title, url, snippet, source }], shownFor? } or { error }. `shownFor` is set when the question found
 // nothing and the results are for other words. `cache` defaults to the data centre's Cache API.
 export async function searchWeb(query, options = {}) {
+  // Asked at the same time, and added last: whether a code was mistyped is decided by what the other sources found.
+  const [answer, more] = await Promise.all([withRetries(query, options), nearTo(query, options)]);
+  if (!more.length || answer.error === 'upstream_unavailable') return answer;
+  const { error, ...rest } = answer;
+  return { ...rest, results: withNear(answer.results ?? [], more, (a, b) => sameUrl(a) === sameUrl(b), options.limit ?? MAX_RESULTS) };
+}
+
+/** Pages of our own index that say the same in other words (meaning.js), when `near` is the model. Slow or used up, the answer goes without. */
+async function nearTo(query, { near = null, db = null, only, cache = globalThis.caches?.default, sites = [], notSites = [] }) {
+  const q = cleanQuery(query);
+  if (!near || !db || !q || (only && !only.includes('flisk'))) return [];
+  const key = new Request(`https://search.flisk.si/cache/near/v1?q=${encodeURIComponent(q.toLowerCase())}&in=${encodeURIComponent(sites)}&out=${encodeURIComponent(notSites)}`);
+  const hit = await cache?.match(key).then((r) => r?.json()).catch(() => null);
+  if (hit) return hit;
+  const isWanted = (url) => (!sites.length || onSites(url, sites)) && !onSites(url, notSites);
+  let timer;
+  try {
+    const slow = new Promise((_, no) => { timer = setTimeout(() => no(new Error('slow')), NEAR_MS); });
+    const pages = (await Promise.race([nearPages(db, near, q, { isWanted }), slow])).map(({ title, url, snippet }) => ({ title, url, snippet, source: 'flisk' }));
+    // Not longer than five minutes: a page can leave at any time.
+    await cache?.put(key, Response.json(pages, { headers: { 'cache-control': 'public, max-age=300' } })).catch(() => {});
+    return pages;
+  } catch (e) {
+    console.error('near', e instanceof Error ? e.message : e);
+    return [];
+  } finally { clearTimeout(timer); }
+}
+
+async function withRetries(query, options) {
   const first = await searchExact(query, options);
   if (!first.sources || first.results) return first;
   const q = cleanQuery(query);

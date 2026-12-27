@@ -8,6 +8,7 @@
 //   GET /api/overview     Server-Sent Events: the AI overview (steps, sources, streamed text) for ?q=
 //   POST /mcp             read-only MCP server (JSON-RPC 2.0): search_web, search_places, reverse_geocode, place_details
 //   GET /api/count        {"made": N}: the number of MCP tool calls so far (src/counter.js), read by GEL's endowment check
+//   GET /api/index?probe=1  for some fixed questions, the pages of our own index that mean about the same, and how alike they are (src/meaning.js)
 //   GET /api/index        { sites, pages: { in, waiting, out } }: how big our own index is (src/pages.js); asking keeps its reader going
 //   GET /icon-512.png     the product icon (also /icon.svg and /favicon.ico)
 //   GET /opensearch.xml   the OpenSearch descriptor: a browser can add the site as its default search engine
@@ -34,7 +35,8 @@ import { ICON_512_PNG_BASE64 } from './icon-512.js';
 import { openSearchXml, OPENSEARCH_TYPE } from './opensearch.js';
 import { guard } from './guard.js';
 import { addCall, CallCounter, totalCalls } from './counter.js';
-import { AiShare } from './share.js';
+import { AiShare, sharedAI } from './share.js';
+import { probe } from './meaning.js';
 import { cabinetCall, cabinetPage, isCabinetCall, isCabinetPage } from './cabinet.js';
 import { handleApi, isApi } from './v1.js';
 import { llmsText, openapi } from './openapi.js';
@@ -116,7 +118,7 @@ export async function handle(request, env = {}, deps = {}) {
   // Bots, floods and the AI-overview route are settled before any source is called (see src/guard.js).
   const refused = await guard(request, env);
   if (refused) return refused;
-  deps = { searx: searxFrom(env), db: env.DB, ...deps };
+  deps = { searx: searxFrom(env), db: env.DB, near: env.MEANING === 'on' && env.DB && env.AI ? sharedAI(env, { waitUntil: deps.waitUntil }) : null, ...deps };
   const url = new URL(request.url);
   const o = origins(env);
   if (url.pathname === '/mcp') {
@@ -160,9 +162,19 @@ export async function handle(request, env = {}, deps = {}) {
       if (!env.DB) return json({ error: 'The index is not ready' }, 503);
       // Kept five minutes: counting reads every page, and D1's free reads of a day are shared with the keys of the API.
       const cache = deps.cache === undefined ? globalThis.caches?.default : deps.cache;
-      const kept = new Request('https://search.flisk.si/cache/index');
+      const isProbe = url.searchParams.get('probe') === '1';
+      const kept = new Request(`https://search.flisk.si/cache/index${isProbe ? '/probe' : ''}`);
       const hit = await cache?.match(kept).catch(() => null);
       if (hit) return json(await hit.json());
+      if (isProbe) {
+        // Fixed questions, so nobody can spend the site's share of the free model with this address.
+        if (!env.AI) return json({ error: 'There is no model here' }, 503);
+        try {
+          const probes = await probe(env.DB, sharedAI(env, { waitUntil: deps.waitUntil }));
+          await cache?.put(kept, Response.json({ probes }, { headers: { 'cache-control': 'public, max-age=3600' } })).catch(() => {});
+          return json({ probes });
+        } catch (e) { console.error('probe', e instanceof Error ? e.message : e); return json({ error: 'The model did not answer' }, 503); }
+      }
       if (env.READER) await startReader(env.READER); // the deploy asks for this address, and that starts the reader the first time
       const size = await indexSize(env.DB);
       await cache?.put(kept, Response.json(size, { headers: { 'cache-control': 'public, max-age=300' } })).catch(() => {});

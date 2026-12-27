@@ -1,6 +1,6 @@
 # search.flisk.si
 
-Search the web and the map in one box. A Cloudflare Worker. Searching needs no account and is not stored. For the API it keeps hashes of keys and a count of calls a day. It also has a small index of its own, with the pages of Flisk's sites, of apps on Flisk Ship and of sites that people add in the cabinet (/console/sites).
+Search the web and the map in one box. A Cloudflare Worker. Searching needs no account and is not stored. For the API it keeps hashes of keys and a count of calls a day. It also has a small index of its own, with the pages of Flisk's sites, of apps on Flisk Ship and of sites that people add in the cabinet (/console/sites). Its pages are also compared by meaning, with a model on Workers AI.
 
 - Web results: our own SearXNG ([flisk-sh/searx](https://github.com/flisk-sh/searx), when `SEARXNG_URL` and the `SEARXNG_TOKEN` secret are set), Wikipedia, Hacker News, GitHub, Stack Overflow, arXiv and DuckDuckGo, ranked with bm25 (`src/web.js`, taken from chat.flisk.si). DuckDuckGo, Google and Bing block Cloudflare, so without SearXNG the general web results are thin.
 - Places: [Photon](https://photon.komoot.io), the free OpenStreetMap geocoder (`src/places.js`). Each place links to maps.flisk.si.
