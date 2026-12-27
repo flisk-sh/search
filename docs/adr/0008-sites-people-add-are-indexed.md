@@ -1,6 +1,6 @@
 # 0008. Search indexes the sites people add, and the apps they deploy with Ship
 
-- Status: proposed
+- Status: accepted (the owner said "Yes, all of it" on 2026-12-27)
 - Date: 2026-12-27
 
 ## In short
