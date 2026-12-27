@@ -155,6 +155,40 @@ export const openapi = (origin) => ({
         },
       },
     },
+    '/v1/answer': {
+      post: {
+        operationId: 'answer',
+        summary: 'Get a written answer with its sources',
+        description: 'Finds pages, reads them and writes a short answer from them. A model writes it, so check what matters. Each answer is also one of your free chat requests of the day on Flisk Inference, where the question and the passages are sent. Flisk keeps neither. On a busy day a free model on OpenRouter writes the answer, so ask nothing private.',
+        requestBody: {
+          required: true,
+          content: jsonOf(object({
+            query: { type: 'string', minLength: 1, maxLength: MAX_QUERY, description: 'The question.' },
+            numResults: { type: 'integer', minimum: 1, maximum: MAX_READ, default: MAX_READ, description: 'How many pages to read for it.' },
+            includeDomains: sites('Only pages of these sites and their subdomains, such as example.com.'),
+            excludeDomains: sites('No pages of these sites.'),
+          }, ['query']), { query: 'what is a service worker' }),
+        },
+        responses: {
+          200: {
+            description: 'The answer, with the numbers of its sources in it, like [1].',
+            content: jsonOf(object({
+              requestId: { type: 'string' },
+              answer: nullable('string', 'Plain text. null when no page was found.'),
+              citations: list(object({
+                number: { type: 'integer', description: 'The number in the answer.' }, title: { type: 'string' }, url: { type: 'string' },
+                publishedDate: nullable('string', 'ISO 8601 in UTC.'), source: { type: 'string', description: 'Where the page was found, such as wikipedia or github.' },
+              }), { description: 'The pages that the answer names. Empty when the pages did not answer the question.' }),
+              shownFor: { type: 'string', description: 'Nothing was found for the question, and the answer is from pages for these words.' },
+              degraded: { type: 'boolean', description: 'true when one of the places we search did not answer, so pages may be missing.' },
+            }, ['requestId', 'answer', 'citations'])),
+          },
+          ...PROBLEMS,
+          429: { ...PROBLEMS[429], description: `${PROBLEMS[429].description} Or \`answer_limit\`: your free answers of today are used up.` },
+          503: problem('Nothing we search answered (`sources_down`), or no answer could be written (`no_answer`). The call is not counted.'),
+        },
+      },
+    },
     '/v1/usage': {
       get: {
         operationId: 'usage',
@@ -214,6 +248,7 @@ export const llmsText = (origin) => `# Flisk Search
 - [Make a key](${origin}/console/keys): free, ${CALLS_PER_PERSON} calls a day
 - \`POST ${origin}/v1/search\`: pages for a question from Wikipedia, GitHub, Stack Overflow, Hacker News and arXiv, with passages or text if you ask
 - \`POST ${origin}/v1/contents\`: the text of up to ${MAX_READ} pages you name
+- \`POST ${origin}/v1/answer\`: a short written answer with its sources
 - \`GET ${origin}/v1/usage\`: calls used today and left
 - \`${origin}/v1/sites\`: add your own site to our index, see its pages and why one is left out
 

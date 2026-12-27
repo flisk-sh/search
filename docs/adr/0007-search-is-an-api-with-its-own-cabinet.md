@@ -107,7 +107,8 @@ ICE is impact, confidence and ease, each from 1 to 10, multiplied. The scores ar
 - **P0:** D1, keys, `/v1/search`, `/v1/contents`, `/v1/usage`, `/openapi.json`, and the cabinet with Try it, Keys and Use.
 - **P0:** 50 questions (`scripts/bench.js`), with the result in `docs/bench`. Search alone for now: nobody signed up for a key of Exa, so its column stays empty.
 - **P1:** the screen in Platform, the SDK, and Sites.
-- **P2:** `/v1/answer`. It needs neurons, and Search's share is [500 a day](https://github.com/flisk-sh/.github/blob/main/docs/adr/0012-each-service-has-a-share-of-the-free-ai.md).
+- **P2:** `/v1/answer`. Built on 2026-12-27 through Inference, which the owner chose on a card ("Yes, through Inference"). Search makes one signed call for the person of the key ([connectors ADR 0172](https://github.com/flisk-sh/connectors/blob/main/docs/adr/0172-search-asks-inference-for-an-answer.md)), and it is one of their 20 free chat requests a day there. The token carries their GitHub number, because Search keeps no name. The model gets the passages of at most five pages, and an answer with no page is not written.
+  - Before that: it needs neurons, and Search's share is [500 a day](https://github.com/flisk-sh/.github/blob/main/docs/adr/0012-each-service-has-a-share-of-the-free-ai.md).
 
 ## Consequences
 

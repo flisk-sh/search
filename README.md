@@ -17,7 +17,7 @@ curl https://search.flisk.si/v1/search \
   -d '{"query": "how to deploy a react app", "numResults": 5, "contents": {"highlights": true}}'
 ```
 
-`POST /v1/contents` reads up to 5 public pages, and `GET /v1/usage` says what is left today. Every field is in [openapi.json](https://search.flisk.si/openapi.json). It finds pages on Wikipedia, GitHub, Stack Overflow, Hacker News and arXiv, not on the whole web ([why](docs/adr/0007-search-is-an-api-with-its-own-cabinet.md)).
+`POST /v1/contents` reads up to 5 public pages, `POST /v1/answer` writes a short answer with its sources, and `GET /v1/usage` says what is left today. Every field is in [openapi.json](https://search.flisk.si/openapi.json). It finds pages on Wikipedia, GitHub, Stack Overflow, Hacker News and arXiv, not on the whole web ([why](docs/adr/0007-search-is-an-api-with-its-own-cabinet.md)).
 
 The older open calls, without a key and used by the search page: `/api/search?q=`, `/api/places?q=&lat=&lon=`, `/api/reverse?lat=&lon=` (public JSON, CORS open).
 
