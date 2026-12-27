@@ -12,11 +12,11 @@ Search, Chat and Connectors each carry code that asks outside sources: Chat had 
 1. **Search is the only product that searches the web and pictures.** Its rules are in [0010](0010-what-search-leaves-out.md).
 2. **Flisk sites ask Search from their server.** The public API ([0007](0007-search-is-an-api-with-its-own-cabinet.md)) stays as it is.
 3. **Chat and Connectors remove their copies** of the search code.
-4. **Videos keeps its picks, its channels and its list of places** ([its ADR 0026](https://github.com/flisk-sh/videos/blob/main/docs/adr/0026-the-wider-search-asks-only-places-we-trust.md)). Search asks Videos. When the code that asks these places moves here, Search asks Videos only for its own videos, so that the two never ask each other in a circle.
+4. **Videos keeps its picks, its channels and its list of places** ([its ADR 0026](https://github.com/flisk-sh/videos/blob/main/docs/adr/0026-the-wider-search-asks-only-places-we-trust.md)). The code that asks these places stays there too, and Search asks Videos. Videos never asks Search for videos, so the two never ask each other in a circle.
 5. **Library keeps asking Wikipedia itself.** It is one source, and Library needs whole articles.
 6. **When Search does not answer,** a site shows its own content and says so. It does not ask the outside source itself.
 
-Each step is a pull request of its own, in the order Search, Chat, Connectors, Videos.
+Each step is a pull request of its own, in the order Search, Connectors, Chat.
 
 ## Consequences
 
@@ -27,5 +27,6 @@ Each step is a pull request of its own, in the order Search, Chat, Connectors, V
 
 ## Alternatives
 
+- **Move the video search of Videos here as well.** Rejected by the owner on 2026-12-27. The list of places would be needed twice, here to find videos and in Videos to decide what plays. A free Worker may make 50 requests for one page, and a search here already makes many of them; asking each place from here adds up to eight more, or one more page request for each search.
 - **A shared code library.** Each site has to update it, so the rules drift apart.
 - **A service that only filters.** One more thing to run, for a rule that belongs in the search.
