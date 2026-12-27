@@ -10,6 +10,7 @@
 // repeated search costs no model call. The free allowance is shared with the account's other Workers (chat.flisk.si).
 import { searchWeb, cleanQuery } from './web.js';
 import { searchPlaces } from './places.js';
+import { isBlocked } from './blocked.js';
 import { placeDetails } from './details.js';
 import { SYSTEM } from './prompts.js';
 import { isQuota, sharedAI } from './share.js';
@@ -112,8 +113,8 @@ export function overviewResponse(query, env = {}, { cachedOnly = false, fetch = 
     try {
       if (!q) return send('error', { message: 'Type something to search for.' });
       const hit = await cache?.match(cacheKey(q)).catch(() => null);
-      if (hit) {
-        const saved = await hit.json();
+      const saved = await hit?.json();
+      if (saved && !saved.sources.some((s) => isBlocked(s.url))) { // written from a site that was blocked since: not shown again
         await send('sources', saved.sources);
         await send('delta', { t: saved.text });
         return send('done', { cached: true });
