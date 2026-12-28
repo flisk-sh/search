@@ -86,3 +86,18 @@ test('a counter that stays away does not stop an overview, and it is logged', as
     expect(log).toHaveBeenCalledWith('share: not counted: Network connection lost.');
   } finally { log.mockRestore(); }
 });
+
+test('a request whose answer was lost is counted once, and not refused because of itself', async () => {
+  const share = fakeShare();
+  let lose = 1; // the request arrives, its answer does not
+  const AI_SHARE = { ...share, get: () => ({ fetch: async (url, init) => {
+    const res = await share.get().fetch(url, init);
+    if (lose-- > 0) throw new Error('Network connection lost.');
+    return res;
+  } }) };
+  let calls = 0;
+  const ai = sharedAI({ AI: { run: async () => (calls++, stream()) }, AI_SHARE, AI_SHARE_NEURONS: String(about * 0.5) });
+  await ai.run(OVERVIEW_MODEL, input);
+  expect(calls).toBe(1);
+  expect(share.spent(new Date().toISOString().slice(0, 10))).toBeCloseTo(about);
+});
