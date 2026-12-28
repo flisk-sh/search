@@ -57,3 +57,18 @@ export function thingPages<T extends { id: string }>({ things, useAll, nameOf, a
   const trailOf = (t: T) => [...trail, { label: nameOf(t), to: things.path(t.id) }];
   return { screen, Choose, trailOf };
 }
+
+const kept = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
+
+/** The address the menu is about, for `things.live`. On a screen about no thing it stays about the last one opened here, else the first,
+ *  so the menu always has its answers. `slug` is the portal's. The open address still decides which row is lit. */
+export function useAbout(things: Things, all: readonly { id: string }[] | null, path: string, slug: string): string {
+  const key = [slug, 'last'].join('_');
+  const open = things.read(path);
+  const known = all?.find((t) => t.id === open?.id)?.id;
+  useEffect(() => { if (known) try { localStorage.setItem(key, known); } catch { /* storage is blocked: the first one is shown */ } }, [key, known]);
+  // A screen that asks which one (/deploy) keeps asking.
+  if (open || !all?.length || things.screens.some((s) => s.part && path === `/${s.part}`)) return path;
+  const last = kept(key);
+  return things.path((all.find((t) => t.id === last) ?? all[0]!).id);
+}

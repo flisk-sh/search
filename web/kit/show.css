@@ -114,3 +114,33 @@
 /* Second, the list of sites opens over the name of the portal and repeats it. Astryx keeps every
    layer 16px from the window's edge, but this one has to start at the edge to lie exactly over the name: without this the logo jumps 8px. */
 .astryx-side-nav-heading ~ [popover]:has([role='menu']):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#) { inset-inline-start: anchor(inside); }
+
+/* The menu (Menu.tsx), after the mock-up the owner approved (docs/adr/0010-the-menu-looks-like-the-mock-up.md). */
+.astryx-side-nav, .astryx-mobile-nav {
+  --menu-bg: light-dark(#fafaf8, #0d0e10); --menu-card: light-dark(#fff, #141518); --menu-lit: light-dark(#e9e9e6, #1c1e22); --menu-line: light-dark(#0000001a, #ffffff17);
+  --menu-accent: light-dark(#2d5a96, #97b2d8); --menu-good: light-dark(#137a45, #2fbf75); --menu-warn: light-dark(#8a5000, #f5a623); --menu-bad: light-dark(#c22b31, #ff6369);
+}
+:is(.astryx-side-nav, .astryx-mobile-nav, .astryx-mobile-nav-drawer):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#) { background: var(--menu-bg); }
+.astryx-side-nav .astryx-side-nav-item:not(#\#):not(#\#):not(#\#):not(#\#):not(#\#) { min-height: 40px; border-radius: 8px; }
+:is(.astryx-side-nav, .astryx-mobile-nav) .astryx-side-nav-item[data-selected]:not(#\#):not(#\#):not(#\#):not(#\#):not(#\#) { background: var(--menu-lit); box-shadow: inset 3px 0 0 var(--menu-accent); }
+.menu-part { display: grid; gap: 4px; min-width: 0; }
+.menu-part[data-part='head'] { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.menu-part[data-part='search'] .astryx-button:not(#\#):not(#\#):not(#\#):not(#\#):not(#\#) { justify-content: flex-start; min-height: 40px; background: var(--menu-card); box-shadow: inset 0 0 0 1px var(--menu-line); color: var(--color-text-secondary); font-weight: 400; }
+.astryx-mobile-nav .menu-part[data-part='search'] .astryx-button:not(#\#):not(#\#):not(#\#):not(#\#):not(#\#) { min-height: 44px; }
+.menu-part[data-part='search'] .astryx-button:not(#\#):not(#\#):not(#\#):not(#\#):not(#\#) > span { width: 100%; }
+.menu-part[data-part='search'] .astryx-button:not(#\#):not(#\#):not(#\#):not(#\#):not(#\#) > span > :last-child { margin-inline-start: auto; }
+.menu-part[data-part='choice'] .astryx-selector .astryx-selector-option:not(#\#):not(#\#):not(#\#):not(#\#):not(#\#) > :last-child > :first-child { font-weight: 650; }
+.menu-part[data-part='choice'] .astryx-selector:not(#\#):not(#\#):not(#\#):not(#\#):not(#\#) { min-height: 56px; border-color: var(--menu-line); background: var(--menu-card); }
+.menu-tile { display: grid; flex: none; min-width: 32px; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: var(--show-color); color: #14181f; font-weight: 800; font-size: 14px; }
+.menu-answer { font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--color-text-secondary); }
+.menu-answer[data-tone='good'] { color: var(--menu-good); }
+.menu-answer[data-tone='warn'] { color: var(--menu-warn); }
+.menu-answer[data-tone='bad'] { color: var(--menu-bad); font-weight: 700; }
+.menu-part[data-part='alert'] { margin-block: 12px; padding: 12px; border-radius: 12px; background: var(--menu-card); box-shadow: inset 3px 0 0 var(--menu-bad), 0 0 0 1px var(--menu-line); overflow-wrap: anywhere; }
+/* The rest of the portal stands at the foot of the menu while there is room, and scrolls with it when there is not. */
+.astryx-side-nav > div:has(> .menu-part[data-part='rest']):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#) { display: flex; flex-direction: column; }
+.astryx-side-nav > div > *:not(#\#):not(#\#):not(#\#):not(#\#):not(#\#) { flex-shrink: 0; }
+.menu-part[data-part='rest'] { gap: 0; margin-block-start: auto; padding-block-start: 8px; border-block-start: 1px solid var(--menu-line); }
+.astryx-side-nav .menu-part[data-part='rest'] .astryx-side-nav-item:not([data-selected]):not(#\#):not(#\#):not(#\#):not(#\#):not(#\#) { min-height: 36px; color: var(--color-text-secondary); }
+.menu-part[data-part='alert'] .astryx-button:not(#\#):not(#\#):not(#\#):not(#\#):not(#\#) { background: light-dark(#2d5a96, #4e7bbc); color: #fff; }
+.menu-part[data-part='more'] { padding-inline: 8px 4px; }

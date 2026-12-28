@@ -12,6 +12,7 @@ import { Page } from '../../kit/Page.tsx';
 import { call } from '../../kit/session.tsx';
 import { Failed, LoadingRows } from '../../kit/states.tsx';
 import { dateOf, type Key, type KeysAnswer } from '../api.ts';
+import { menuChanged } from '../menu.ts';
 import { Problem, useAsked } from '../parts.tsx';
 
 const MAX_NAME = 40;
@@ -27,7 +28,7 @@ export default function Keys() {
     if (isBusy) return;
     setIsBusy(true);
     setProblem(null);
-    try { await work(); await load(); } catch (e) { setProblem(e); }
+    try { await work(); menuChanged(); await load(); } catch (e) { setProblem(e); }
     setIsBusy(false);
   };
   const make = () => {

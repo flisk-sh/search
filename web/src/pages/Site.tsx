@@ -17,6 +17,7 @@ import { go } from '../../kit/router.ts';
 import { call, wordsOf } from '../../kit/session.tsx';
 import { Failed, LoadingRows } from '../../kit/states.tsx';
 import { dateOf, pageLine, siteName, type MapAnswer, type PagesAnswer, type PageState, type Proof, type SeenPage, type Site as SiteAnswer, type SitePage } from '../api.ts';
+import { menuChanged } from '../menu.ts';
 import { Problem, useAsked } from '../parts.tsx';
 
 const WAYS = { file: 'A file', meta: 'A tag on the page', dns: 'A DNS record' } as const;
@@ -212,13 +213,13 @@ export default function Site({ params }: { params: Params }) {
   if (!site) return <Page title="Site" trail={trail} width="mixed">{error ? <Failed message={error} onRetry={() => { void load(); }} /> : <LoadingRows label="Loading the site" />}</Page>;
   const isApp = site.proof === 'ship';
   const isProven = site.state === 'proven';
-  const remove = () => { void run('remove', async () => { await call(path, { method: 'DELETE' }); go('/console/sites'); }).then(() => setIsAsking(false)); };
+  const remove = () => { void run('remove', async () => { await call(path, { method: 'DELETE' }); menuChanged(); go('/console/sites'); }).then(() => setIsAsking(false)); };
   return (
     <Page title={siteName(site.address)} trail={trail} isThing width="mixed" mark={isProven ? undefined : <Badge variant="warning" label="Not proven" />}
       actions={<Button label="Open the site" href={site.address} target="_blank" />}>
       <VStack gap={10}>
         <Problem of={problem} />
-        {isProven ? <><Pages key={site.id} site={site} onChanged={() => { void load(); }} /><Look site={site} /><Sitemap site={site} /></> : <Prove site={site} onProven={() => { void load(); }} />}
+        {isProven ? <><Pages key={site.id} site={site} onChanged={() => { menuChanged(); void load(); }} /><Look site={site} /><Sitemap site={site} /></> : <Prove site={site} onProven={() => { menuChanged(); void load(); }} />}
         {isApp ? <Text color="secondary">This app comes from <Link href="https://ship.flisk.si" isExternalLink>Flisk Ship</Link>. To take it out of Search, turn off “Show in Flisk Search” there, under Links.</Text> : (
           <VStack gap={4}>
             <VStack gap={2}>

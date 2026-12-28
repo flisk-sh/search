@@ -5,7 +5,7 @@ import { useState, type ReactNode } from 'react';
 import { Layout, LayoutContent } from '@astryxdesign/core/Layout';
 import { Heading } from '@astryxdesign/core/Text';
 import { Theme } from '@astryxdesign/core/theme';
-import { COLORS, pictureUrl, type CoverColor } from './config.ts';
+import { COLORS, pictureUrl, type CoverColor, type Signal } from './config.ts';
 import { useHere, useTitle } from './here.ts';
 import { theme } from './theme.ts';
 
@@ -167,3 +167,12 @@ export function Cover({ title, href, label, isExternal, picture, color, mark, ch
     </div>
   );
 }
+
+/** A part of the menu (Menu.tsx) that is drawn by show.css: the card to choose from, the search field, the note about what needs the person. */
+export const MenuPart = ({ name, children }: { name: 'head' | 'search' | 'choice' | 'alert' | 'rest' | 'more'; children: ReactNode }) => <div className="menu-part" data-part={name}>{children}</div>;
+
+/** What a screen would answer, beside its row in the menu. */
+export const Answer = ({ tone = 'quiet', children }: { tone?: Signal['tone']; children: string }) => <span className="menu-answer" data-tone={tone}>{children}</span>;
+
+/** The first letter of the chosen thing, in its own colour. */
+export const ThingTile = ({ name }: { name: string }) => <span className="menu-tile" data-color={colorOf(name)} aria-hidden="true">{lettersOf(name).slice(0, 1)}</span>;
