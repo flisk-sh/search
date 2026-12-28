@@ -2,6 +2,7 @@
 
 - Status: proposed, waits for the owner's merge
 - Date: 2026-12-27
+- Changed: 2026-12-28, by the ethics gate ([ADR 0174](https://github.com/flisk-sh/connectors/blob/main/docs/adr/0174-an-ethics-gate-for-everything-that-comes-in.md) in flisk-sh/connectors, accepted by the owner): points 3 and 4
 - Changes: [0008](0008-sites-people-add-are-indexed.md): the list of blocked sites is for all web results, not only for our own index
 
 ## Context
@@ -12,7 +13,11 @@ Search is open to everybody, and other Flisk sites show its results. Results tha
 
 1. **Pictures and videos come only from sources that we chose.** Pictures are the lead pictures of Wikipedia articles whose title or description fits the search. Videos come from videos.flisk.si, which has [a list of places](https://github.com/flisk-sh/videos/blob/main/docs/adr/0026-the-wider-search-asks-only-places-we-trust.md). Look at what a source publishes before you add it.
 2. **Web engines are asked for their moderate setting.** Strict also hides ordinary pages about health and news.
-3. **The list of blocked sites** (`src/blocked.js`) is for all web results, the API and the MCP server included, and for answers that we kept before. **Report** under a result is the way to tell us.
+3. **One list for all of Flisk says which places are trusted and which are blocked.** It is `ethics/rules.json` in flisk-sh/connectors, and only the owner approves a change to it. Search reads it at most every five minutes (`src/gate.js`) and keeps a copy for when it cannot. The API and the MCP server follow it too, and so do answers that we kept before.
+   - **Blocked** places are never shown, and never in our index.
+   - **Trusted** places go first in web results and everything else stays below them, in the order it had. That needs a page that fits the question, and one site gets at most two of the first places. Our own sites get no better place ([0008](0008-sites-people-add-are-indexed.md)). A product that is named in the question stays above, as before.
+   - **AI answers** are written from trusted places when there are any.
+   - **Report** under a result is the way to tell us.
 4. **No list of words.** It misses items that are badly described, and it hides good pages.
 5. **The rules run in Search**, before results are shown or sent, so nobody who asks Search can skip them.
 6. **The page allows pictures only from the sites of the videos on it**, in place of a fixed list that is wrong as soon as Videos has a new place.
@@ -28,6 +33,8 @@ Search is open to everybody, and other Flisk sites show its results. Results tha
 
 - Fewer pictures, and none for many searches. English words find the most.
 - The blocked list is empty today. It grows with reports.
+- A new entry blocks within a few minutes. The order of an answer that we kept changes when that answer runs out, after an hour at most.
+- Measured on 2026-12-28 with the 50 questions of `scripts/bench.js`, on the answers that the live site gave: the right site was first in 14 before and in 18 after, and in the first five in 31 before and in 32 after. In no question did the right site lose the first place. In one it went from the third place to the fourth, below an article of Wikipedia.
 
 ## Alternatives
 

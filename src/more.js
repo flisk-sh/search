@@ -2,6 +2,7 @@
 // and the games catalog (games.flisk.si). Every source is free, needs no key, and fails soft: a slow or broken one just
 // leaves its section out, and the page never waits for it longer than MORE_WAIT_MS.
 
+import { isBlocked, readRules } from './gate.js';
 import { covers } from './web.js';
 
 export const MORE_WAIT_MS = 2500;
@@ -88,7 +89,10 @@ export async function searchMore(q, { fetch = globalThis.fetch, waitMs = MORE_WA
   const timer = setTimeout(() => ctl.abort(), waitMs);
   const timed = (url, init) => fetch(url, { ...init, signal: ctl.signal });
   try {
+    const ruled = readRules(fetch);
     await Promise.all(names.map(async (n) => { out[n] = await SOURCES[n](q, timed).catch(() => []); }));
+    await ruled;
+    for (const n of names) out[n] = out[n].filter((x) => !isBlocked(x.url ?? x.href));
   } finally {
     clearTimeout(timer);
   }

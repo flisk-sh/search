@@ -10,7 +10,7 @@
 // repeated search costs no model call. The free allowance is shared with the account's other Workers (chat.flisk.si).
 import { searchWeb, cleanQuery } from './web.js';
 import { searchPlaces } from './places.js';
-import { isBlocked } from './blocked.js';
+import { bestSources, isBlocked, readRules } from './gate.js';
 import { placeDetails } from './details.js';
 import { SYSTEM } from './prompts.js';
 import { isQuota, sharedAI } from './share.js';
@@ -98,7 +98,7 @@ export function pieceOf(line) {
 }
 
 const event = (name, data) => `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
-const cacheKey = (q) => new Request(`https://search.flisk.si/cache/overview/v4?q=${encodeURIComponent(q.toLowerCase())}`);
+const cacheKey = (q) => new Request(`https://search.flisk.si/cache/overview/v5?q=${encodeURIComponent(q.toLowerCase())}`);
 
 export { isQuota };
 
@@ -114,6 +114,7 @@ export function overviewResponse(query, env = {}, { cachedOnly = false, fetch = 
       if (!q) return send('error', { message: 'Type something to search for.' });
       const hit = await cache?.match(cacheKey(q)).catch(() => null);
       const saved = await hit?.json();
+      if (saved) await readRules(fetch);
       if (saved && !saved.sources.some((s) => isBlocked(s.url))) { // written from a site that was blocked since: not shown again
         await send('sources', saved.sources);
         await send('delta', { t: saved.text });
@@ -124,7 +125,7 @@ export function overviewResponse(query, env = {}, { cachedOnly = false, fetch = 
       if (!env.AI?.run) return send('error', { message: 'The AI overview is not available here.' });
       await send('step', { text: 'Searching the web' });
       const [webR, places] = await Promise.all([searchWeb(q, { fetch, cache, searx, db: env.DB }).catch(() => ({})), searchPlaces(q, { fetch, cache }).catch(() => [])]);
-      const web = (webR.results || []).filter((r) => !r.matchesOnly); // pages about another town would make a wrong overview
+      const web = bestSources((webR.results || []).filter((r) => !r.matchesOnly)); // pages about another town would make a wrong overview
       if (!web.length && !places.length) {
         if (webR.error === 'upstream_unavailable') return send('error', { message: 'Search sources are unavailable right now. Try again.', retryable: true });
         return send('error', { message: 'Nothing to base an overview on.' });

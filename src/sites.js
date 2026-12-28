@@ -2,7 +2,7 @@
 // not, reading again and taking out. One list of calls, ROUTES, for the API (v1.js) and for the cabinet (cabinet.js).
 import { publicUrl, txtOf } from './address.js';
 import { ApiError } from './api-error.js';
-import { isBlocked } from './blocked.js';
+import { isBlocked } from './gate.js';
 import { MAX_PAGES, pageOf, tagsOf } from './index-page.js';
 import { randomLetters } from './keys.js';
 import { askAgain, isAsleep, NEVER, removePage, removeSite, sitesInside, soon, takeInside } from './pages.js';

@@ -1,6 +1,7 @@
 // The Durable Object that fills the index (docs/adr/0008). It wakes, does one piece of work, and sets the next alarm: one page a second for all
 // sites together, so never more for one site, and a limit for the day. It stores three rows: the day with the pages read on it,
 // the day with the pages that got numbers for search by meaning, and when to ask Ship for its list of apps.
+import { readRules } from './gate.js';
 import { setOwnSites, step } from './pages.js';
 import { checkOneProof } from './sites.js';
 import { matchApps } from './ship-apps.js';
@@ -23,6 +24,7 @@ export class Reader {
 
   /** Any call makes it look at once if there is work. */
   async fetch() {
+    await readRules(this.deps.fetch);
     await setOwnSites(this.env.DB, this.now());
     const soon = this.now() + BETWEEN;
     const next = await this.storage.getAlarm();

@@ -6,6 +6,7 @@ import { CALLS_FOR_ALL, CALLS_PER_PERSON, charge, findKey, giveBack, nextDay, to
 import { highlightsOf, MAX_TEXT, ReadError, readPage } from './read-page.js';
 import { startReader } from './reader.js';
 import { ROUTES as SITES, routeOf } from './sites.js';
+import { bestSources, readRules } from './gate.js';
 import { MAX_QUERY, searchWeb } from './web.js';
 import { topicWords } from './words.js';
 import { failed as traceError } from '../web/kit/server/trace.js';
@@ -85,12 +86,12 @@ const withLimits = (deps) => ({ ...deps, memo: new Map(), fetch: sparing(deps.fe
 const requestId = () => crypto.randomUUID();
 const failed = (e) => (e instanceof ReadError ? { code: e.code, message: e.message } : { code: 'unreachable', message: 'The page could not be read.' });
 
-export async function search(input, given) {
+export async function search(input, given, { best = false } = {}) {
   const { query, numResults, sites, notSites, maxText, highlights } = input;
   const deps = withLimits(given);
   const found = await searchWeb(query, { ...deps, only: API_SOURCES, searx: null, strict: true, limit: MAX_FOUND, sites, notSites });
   if (found.error === 'upstream_unavailable') throw new ApiError(503, 'sources_down', 'None of the places we search answered. Try again in a minute.', { headers: { 'retry-after': '60' } });
-  const pages = (found.results ?? []).slice(0, numResults);
+  const pages = (best ? bestSources(found.results ?? []) : found.results ?? []).slice(0, numResults);
   const read = maxText || highlights ? await Promise.all(pages.map((r) => readPage(r.url, deps).catch(() => null))) : [];
   const words = topicWords(query);
   return {
@@ -119,7 +120,7 @@ export function answerInput(body) {
 }
 /** An answer with its sources. Without a page nothing is asked of the model, and `answer` is null. */
 export async function answer(input, given, who) {
-  const { results, requestId: id, shownFor, degraded } = await search(input, given);
+  const { results, requestId: id, shownFor, degraded } = await search(input, given, { best: true });
   const written = results.length ? await writeAnswer(input.query, results, { ...who, fetch: given.fetch ?? ((...args) => globalThis.fetch(...args)) }) : { answer: null, citations: [] };
   return { requestId: id, ...written, ...(shownFor ? { shownFor } : {}), ...(degraded ? { degraded } : {}) };
 }
@@ -166,6 +167,7 @@ const paid = (check, run) => async ({ request, env, key, deps, now }) => {
 };
 /** A call about sites (sites.js), from the API or from the cabinet: { status, body }. One that changes something is counted. */
 export async function siteCall({ call, id, request, env, userId, keyId, deps = {}, now, wake }) {
+  await readRules(deps.fetch);
   const query = Object.fromEntries(new URL(request.url).searchParams);
   onlyFields(query, call.query ?? []);
   const body = call.body ? await bodyOf(request) : {};
