@@ -16,6 +16,7 @@ import { call, signInUrl, useSession } from '../../kit/session.tsx';
 import { OpeningPage, Part } from '../../kit/Show.tsx';
 import { LoadingRows } from '../../kit/states.tsx';
 import { curlOf, dateOf, jsOf, type Question, type SearchAnswer } from '../api.ts';
+import { menuChanged } from '../menu.ts';
 import picture from '../opening.svg';
 import { Problem } from '../parts.tsx';
 
@@ -87,7 +88,7 @@ function Ask() {
     if (!query.trim() || isBusy) return;
     setIsBusy(true);
     setProblem(null);
-    try { setAnswer(await call<SearchAnswer>('/api/console/try', { method: 'POST', body: question })); } catch (x) { setProblem(x); setAnswer(null); }
+    try { setAnswer(await call<SearchAnswer>('/api/console/try', { method: 'POST', body: question })); menuChanged(); } catch (x) { setProblem(x); setAnswer(null); }
     setIsBusy(false);
   };
   return (

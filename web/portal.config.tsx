@@ -2,7 +2,15 @@
 import { lazy } from 'react';
 import { ChartBarIcon, CodeBracketIcon, DocumentTextIcon, GlobeAltIcon, KeyIcon, MagnifyingGlassIcon, ShieldCheckIcon } from '@heroicons/react/24/outline';
 import { ChartBarIcon as ChartSolid, GlobeAltIcon as GlobeSolid, KeyIcon as KeySolid, MagnifyingGlassIcon as SearchSolid } from '@heroicons/react/24/solid';
-import { definePortal } from './kit/config.ts';
+import { definePortal, type MenuItem } from './kit/config.ts';
+import { useMenu } from './src/menu.ts';
+
+export const ROWS: MenuItem[] = [
+  { label: 'Try it', to: '/console', icon: MagnifyingGlassIcon, selectedIcon: SearchSolid, picture: 'search' },
+  { label: 'Sites', to: '/console/sites', icon: GlobeAltIcon, selectedIcon: GlobeSolid, picture: 'host' },
+  { label: 'Keys', to: '/console/keys', icon: KeyIcon, selectedIcon: KeySolid, picture: 'login' },
+  { label: 'Use', to: '/console/use', icon: ChartBarIcon, selectedIcon: ChartSolid, picture: 'flisk-analytics' },
+];
 
 export default definePortal({
   name: 'Flisk Search',
@@ -10,14 +18,8 @@ export default definePortal({
   icon: MagnifyingGlassIcon,
   picture: 'search',
   color: 'cyan',
-  menu: [
-    { title: 'Cabinet', isTitleHidden: true, items: [
-      { label: 'Try it', to: '/console', icon: MagnifyingGlassIcon, selectedIcon: SearchSolid, picture: 'search' },
-      { label: 'Sites', to: '/console/sites', icon: GlobeAltIcon, selectedIcon: GlobeSolid, picture: 'host' },
-      { label: 'Keys', to: '/console/keys', icon: KeyIcon, selectedIcon: KeySolid, picture: 'login' },
-      { label: 'Use', to: '/console/use', icon: ChartBarIcon, selectedIcon: ChartSolid, picture: 'flisk-analytics' },
-    ] },
-  ],
+  // The rows come from useLive, so that each can say its answer.
+  menu: [],
   // A new address also goes into ../src/cabinet.js, or the Worker answers it with "not found".
   screens: [
     { path: '/console', title: 'Try it', page: lazy(() => import('./src/pages/Try.tsx')), words: ['search', 'api', 'question', 'пошук', 'спробувати'] },
@@ -32,4 +34,5 @@ export default definePortal({
     { label: 'Privacy', href: 'https://flisk.si/privacy/', icon: ShieldCheckIcon },
     { label: 'Terms', href: 'https://flisk.si/terms/', icon: DocumentTextIcon },
   ],
+  useLive: () => useMenu(ROWS),
 });

@@ -51,7 +51,7 @@ export interface MenuSection {
 export interface Findable { id: string; label: string; group: string; to: string; icon: IconType; words?: string[]; about?: string }
 
 /** A choice of one thing. `now` is the address of the chosen one, left out when none is. */
-export interface Scope { label: string; placeholder: string; now?: string; options: { label: string; to: string; /** One short line under the name: its website. */ about?: string; status?: { variant: StatusDotVariant; label: string } }[] }
+export interface Scope { label: string; placeholder: string; now?: string; options: { label: string; to: string; /** One short line under the name: its website. */ about?: string; status?: { variant: StatusDotVariant; label: string } }[]; /** The page with all of them, at the end of the list. */ all?: { label: string; to: string } }
 
 /** What a portal only knows while it runs: a person's own projects, for example. */
 export interface Live {

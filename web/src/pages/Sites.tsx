@@ -12,6 +12,7 @@ import { go } from '../../kit/router.ts';
 import { call } from '../../kit/session.tsx';
 import { Failed, LoadingRows } from '../../kit/states.tsx';
 import { siteName, type Site, type SitesAnswer } from '../api.ts';
+import { menuChanged } from '../menu.ts';
 import { Problem, useAsked } from '../parts.tsx';
 
 const lineOf = ({ state, proof, pages }: Site) => {
@@ -31,6 +32,7 @@ export default function Sites() {
     setProblem(null);
     try {
       const site = await call<Site>('/api/console/sites', { method: 'POST', body: { url: url.trim() } });
+      menuChanged();
       go(`/console/sites/${site.id}`);
     } catch (e) { setProblem(e); }
     setIsBusy(false);
