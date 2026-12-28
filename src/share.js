@@ -52,15 +52,22 @@ export class AiShare {
   constructor(state) {
     this.sql = state.storage.sql;
     this.sql.exec('CREATE TABLE IF NOT EXISTS spent (day TEXT PRIMARY KEY, neurons REAL NOT NULL)');
+    this.answered = new Map(); // id of a request -> what it was told, for one that is sent again because the answer was lost
   }
 
-  // POST { day, neurons, budget? }: adds `neurons` to the day (negative gives some back). With a budget, a day that has reached
+  // POST { id, day, neurons, budget? }: adds `neurons` to the day (negative gives some back). With a budget, a day that has reached
   // it is refused, so a day can end over its budget by about one call. An object handles one request at a time.
   async fetch(request) {
-    const { day, neurons, budget } = await request.json();
+    const { id, day, neurons, budget } = await request.json();
+    if (this.answered.has(id)) return Response.json({ ok: this.answered.get(id) });
     const [row] = this.sql.exec('SELECT neurons FROM spent WHERE day = ?', day);
     const used = row?.neurons ?? 0;
-    if (budget !== undefined && used >= budget) return Response.json({ ok: false });
+    const ok = !(budget !== undefined && used >= budget);
+    if (id) {
+      this.answered.set(id, ok);
+      if (this.answered.size > 100) this.answered.delete(this.answered.keys().next().value);
+    }
+    if (!ok) return Response.json({ ok });
     this.sql.exec('INSERT INTO spent (day, neurons) VALUES (?, ?) ON CONFLICT(day) DO UPDATE SET neurons = excluded.neurons', day, Math.max(0, used + neurons));
     this.sql.exec('DELETE FROM spent WHERE day < ?', day);
     return Response.json({ ok: true });
@@ -75,10 +82,17 @@ export function sharedAI(env, { waitUntil = () => {}, now = Date.now } = {}) {
   const { AI: ai, AI_SHARE: namespace } = env;
   const budget = Number(env.AI_SHARE_NEURONS);
   if (!ai?.run || !namespace || !(budget > 0)) return ai;
-  const ask = async (body) => {
+  const post = async (body) => {
+    // A new stub each time: the one whose connection dropped stays broken.
+    const res = await namespace.get(namespace.idFromName('share')).fetch('https://share/', { method: 'POST', body: JSON.stringify(body) });
+    return (await res.json()).ok !== false;
+  };
+  const ask = async (request) => {
+    const body = { id: crypto.randomUUID(), ...request }; // the same id both times, so it is counted once
     try {
-      const res = await namespace.get(namespace.idFromName('share')).fetch('https://share/', { method: 'POST', body: JSON.stringify(body) });
-      return (await res.json()).ok !== false;
+      // The connection to the counter can drop, so it is asked once more. Not when the call gives neurons back: a counter
+      // that restarted has forgotten the id, and the day must rather be counted high than low.
+      return await post(body).catch((e) => (body.neurons < 0 ? Promise.reject(e) : post(body)));
     } catch (e) {
       console.error(`share: not counted: ${e?.message || e}`);
       return true; // a counter that is down must not stop overviews: Cloudflare's own limit still holds
