@@ -16,7 +16,7 @@ Search is open to everybody, and other Flisk sites show its results. Results tha
 3. **One list for all of Flisk says which places are trusted and which are blocked.** It is `ethics/rules.json` in flisk-sh/connectors, and only the owner approves a change to it. Search reads it at most every five minutes (`src/gate.js`) and keeps a copy for when it cannot. The API and the MCP server follow it too, and so do answers that we kept before.
    - **Blocked** places are never shown, and never in our index.
    - **Trusted** places go first in web results and everything else stays below them, in the order it had. That needs a page that fits the question, and one site gets at most two of the first places. Our own sites get no better place ([0008](0008-sites-people-add-are-indexed.md)). A product that is named in the question stays above, as before.
-   - **AI answers** are written from trusted places when there are any.
+   - **AI answers** are written from trusted pages that fit the question when there are any, and from the site of a product that the question names.
    - **Report** under a result is the way to tell us.
 4. **No list of words.** It misses items that are badly described, and it hides good pages.
 5. **The rules run in Search**, before results are shown or sent, so nobody who asks Search can skip them.

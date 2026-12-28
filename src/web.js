@@ -320,7 +320,7 @@ const CACHE_SECONDS = 3600;
 const NEAR_MS = 1500;
 // Other sources, sites or another number of results is another answer. They are a part of the key of their own, so no question can be
 // written that is kept as an answer of the API.
-const cacheKey = (q, { only, sites, notSites, limit = MAX_RESULTS, extracts } = {}) => new Request(`https://search.flisk.si/cache/web/v10?q=${encodeURIComponent(q.toLowerCase())}${only || sites?.length || notSites?.length || limit !== MAX_RESULTS || extracts ? `&for=${encodeURIComponent(JSON.stringify([only, limit, sites, notSites, ...(extracts ? ['extracts'] : [])]))}` : ''}`);
+const cacheKey = (q, { only, sites, notSites, limit = MAX_RESULTS, extracts } = {}) => new Request(`https://search.flisk.si/cache/web/v11?q=${encodeURIComponent(q.toLowerCase())}${only || sites?.length || notSites?.length || limit !== MAX_RESULTS || extracts ? `&for=${encodeURIComponent(JSON.stringify([only, limit, sites, notSites, ...(extracts ? ['extracts'] : [])]))}` : ''}`);
 
 // The API can ask for pages of some sites only, or for none of some (docs/adr/0007). "example.com" is also its subdomains.
 export const onSites = (url, sites) => { try { const h = new URL(url).hostname.toLowerCase(); return sites.some((s) => h === s || h.endsWith(`.${s}`)); } catch { return false; } };
@@ -498,7 +498,9 @@ async function searchExact(query, { fetch = globalThis.fetch, only = null, cache
   });
   // Trusted places first, the rest below (docs/adr/0010). A page of a trusted place that is about something else gets no better place for it.
   // A product that is named in the question stays first, as before.
-  const scored = trustedFirst(bm25Rank(q, merged).map((r) => (r.recommended || isTrusted(r.url) ? { ...r, trusted: true } : r)), (r) => r.source === 'ranker' || (r.trusted && !r.matchesOnly && !isOurs(r.url) && relevant(q, r)));
+  // `trusted` is for a page that fits: an AI answer is written from those alone (bestSources), so a weak page must not count there either.
+  const fits = (r) => r.recommended || (isTrusted(r.url) && !isOurs(r.url) && !r.matchesOnly && relevant(q, r));
+  const scored = trustedFirst(bm25Rank(q, merged).map((r) => (fits(r) ? { ...r, trusted: true } : r)), (r) => r.trusted || r.source === 'ranker');
   const byScore = hasWeb ? scored : inTurns(q, scored);
   const ranked = [...byScore.filter((r) => !r.matchesOnly), ...byScore.filter((r) => r.matchesOnly)].slice(0, limit);
   const anyError = Object.values(report).some((r) => r.error);

@@ -24,8 +24,8 @@ export async function readRules(fetch = globalThis.fetch, cache = globalThis.cac
 export const isBlocked = (address) => judge(address, rules) === 'blocked';
 /** A person put the place on the list. */
 export const isTrusted = (address) => judge(address, rules) === 'trusted';
-/** The trusted ones when there are any, otherwise all: what an AI answer is written from. */
-export const bestSources = (results) => { const good = results.filter((r) => r.trusted); return good.length ? good : results; };
+/** What an AI answer is written from: the trusted pages when there are any, with a product that the question names, and otherwise all. */
+export const bestSources = (results) => (results.some((r) => r.trusted) ? results.filter((r) => r.trusted || r.source === 'ranker') : results);
 export const hasBlocked = () => rules.blocked.domains.length + rules.blocked.github.length > 0;
 
 const FIRST_PLACES = 2;
