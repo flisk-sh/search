@@ -1,6 +1,6 @@
 // The site's share of the account's free Workers AI allowance (src/share.js).
 import { Database } from 'bun:sqlite';
-import { expect, test } from 'bun:test';
+import { expect, spyOn, test } from 'bun:test';
 import { OVERVIEW_MODEL, overviewResponse } from '../src/overview.js';
 import { AiShare, isQuota, aboutNeurons, sharedAI } from '../src/share.js';
 
@@ -57,4 +57,32 @@ test('a stream reaches the page unchanged and is counted by its last line', asyn
   const ai = sharedAI({ AI: { run: async () => new Response(text).body }, AI_SHARE, AI_SHARE_NEURONS: '500' });
   expect(await new Response(await ai.run(OVERVIEW_MODEL, input)).text()).toBe(text);
   expect(AI_SHARE.spent(new Date().toISOString().slice(0, 10))).toBeCloseTo(9.14);
+});
+
+// A counter whose next `drops` connections are lost before the request arrives.
+const dropping = (share, drops) => ({
+  ...share,
+  get: () => ({ fetch: (url, init) => (drops-- > 0 ? Promise.reject(new Error('Network connection lost.')) : share.get().fetch(url, init)) }),
+});
+
+test('a call is still counted when the connection to the counter drops once', async () => {
+  const log = spyOn(console, 'error').mockImplementation(() => {});
+  try {
+    const share = fakeShare();
+    const ai = sharedAI({ AI: { run: async () => stream() }, AI_SHARE: dropping(share, 1), AI_SHARE_NEURONS: '500' });
+    await ai.run(OVERVIEW_MODEL, input);
+    expect(share.spent(new Date().toISOString().slice(0, 10))).toBeCloseTo(about);
+    expect(log).not.toHaveBeenCalled();
+  } finally { log.mockRestore(); }
+});
+
+test('a counter that stays away does not stop an overview, and it is logged', async () => {
+  const log = spyOn(console, 'error').mockImplementation(() => {});
+  try {
+    let calls = 0;
+    const ai = sharedAI({ AI: { run: async () => (calls++, stream()) }, AI_SHARE: dropping(fakeShare(), Infinity), AI_SHARE_NEURONS: '500' });
+    await ai.run(OVERVIEW_MODEL, input);
+    expect(calls).toBe(1);
+    expect(log).toHaveBeenCalledWith('share: not counted: Network connection lost.');
+  } finally { log.mockRestore(); }
 });

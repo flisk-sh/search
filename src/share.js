@@ -75,10 +75,16 @@ export function sharedAI(env, { waitUntil = () => {}, now = Date.now } = {}) {
   const { AI: ai, AI_SHARE: namespace } = env;
   const budget = Number(env.AI_SHARE_NEURONS);
   if (!ai?.run || !namespace || !(budget > 0)) return ai;
+  const post = async (body) => {
+    // A new stub each time: the one whose connection dropped stays broken.
+    const res = await namespace.get(namespace.idFromName('share')).fetch('https://share/', { method: 'POST', body: JSON.stringify(body) });
+    return (await res.json()).ok !== false;
+  };
   const ask = async (body) => {
     try {
-      const res = await namespace.get(namespace.idFromName('share')).fetch('https://share/', { method: 'POST', body: JSON.stringify(body) });
-      return (await res.json()).ok !== false;
+      // The connection to the counter can drop, so it is asked once more. Not when the call gives neurons back: had the
+      // first one arrived, they would be given back twice, and the day must rather be counted high than low.
+      return await post(body).catch((e) => (body.neurons < 0 ? Promise.reject(e) : post(body)));
     } catch (e) {
       console.error(`share: not counted: ${e?.message || e}`);
       return true; // a counter that is down must not stop overviews: Cloudflare's own limit still holds
