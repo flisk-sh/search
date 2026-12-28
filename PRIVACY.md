@@ -26,6 +26,10 @@ The page turns your search into one word from a fixed list, such as "space" or "
 
 Nothing is sent when your browser sends Do Not Track or Global Privacy Control. A search with a word about health, religion, politics, sex, violence, drugs or money trouble gives nothing. The list is in [src/topics.js](src/topics.js).
 
+## When something breaks
+
+If Search answers with an error, is very slow or refuses a request because of a limit, or if a script of one of its pages fails in your browser, it writes a row to traces.flisk.si: the first part of the path, what kind of error it was, the place in our code, the version of Search and, for an error on our server, the status, the time it took and a short message with quoted text, addresses, emails and keys taken out. It holds no name and no IP address, Search does not read what you typed into the page, and the row is deleted after 14 days.
+
 ## Cookies
 
 - `flisk_lang`: the language you chose, for a year.
@@ -62,4 +66,4 @@ Not found in the code.
 
 Questions or a request to remove your data: open an issue at https://github.com/flisk-sh/search/issues.
 
-Last changed: 2026-12-27
+Last changed: 2026-12-28

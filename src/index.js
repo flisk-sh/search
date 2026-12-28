@@ -44,6 +44,7 @@ import { BOT } from './robots.js';
 import { indexSize } from './pages.js';
 import { Reader, startReader } from './reader.js';
 import { handleService, isService } from './services.js';
+import { traced } from '../web/kit/server/trace.js';
 
 export { AiShare, CallCounter, Reader };
 
@@ -61,7 +62,7 @@ export const csp = ({ framedBy = 'https://analytics.flisk.si', images = [] } = {
     "style-src 'unsafe-inline' https://flisk.si",
     // Flisk Sans: its stylesheet comes from flisk.si, its font files from GitHub. flisk.si also serves the bar's fonts.
     'font-src https://raw.githubusercontent.com https://flisk.si',
-    "script-src 'unsafe-inline' https://flisk.si https://flisk.sh",
+    "script-src 'self' 'unsafe-inline' https://flisk.si https://flisk.sh",
     `img-src 'self' data: https://flisk.si https://icons.duckduckgo.com https://tile.openstreetmap.org https://upload.wikimedia.org https://thumb.wikimedia.org https://games.flisk.si https://videos.flisk.si https://library.flisk.si${images.map((x) => ` ${x}`).join('')}`,
     "connect-src 'self' https://analytics.flisk.si https://flisk.sh",
     "form-action 'self'",
@@ -257,4 +258,5 @@ function icoImage(base64, size) {
   throw new Error(`no ${size} px image in the icon`);
 }
 
-export default { fetch: (request, env, ctx) => handle(request, env, { waitUntil: (p) => ctx?.waitUntil?.(p) }) };
+// Errors, slow answers and refusals go to Flisk Traces, and so do errors of our pages in a browser (flisk-sh/gel ADR 0098).
+export default { fetch: traced((request, env, ctx) => handle(request, env, { waitUntil: (p) => ctx?.waitUntil?.(p) }), { browser: true }) };

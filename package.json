@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "bun run --cwd web build",
+    "build": "bun scripts/trace-script.js && bun run --cwd web build",
     "test": "bun test test",
     "dev": "bun scripts/dev.js",
     "check": "bun run --cwd web check && bun test test && bunx wrangler@4 deploy --dry-run --outdir dist-worker"
