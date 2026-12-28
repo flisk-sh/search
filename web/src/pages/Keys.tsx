@@ -4,18 +4,26 @@ import { AlertDialog } from '@astryxdesign/core/AlertDialog';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { CodeBlock } from '@astryxdesign/core/CodeBlock';
+import { Link } from '@astryxdesign/core/Link';
 import { List, ListItem } from '@astryxdesign/core/List';
 import { HStack, StackItem, VStack } from '@astryxdesign/core/Stack';
 import { Heading, Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { Page } from '../../kit/Page.tsx';
 import { call } from '../../kit/session.tsx';
+import { Cover, Covers, Part } from '../../kit/Show.tsx';
 import { Failed, LoadingRows } from '../../kit/states.tsx';
-import { dateOf, type Key, type KeysAnswer } from '../api.ts';
+import { curlOf, dateOf, type Key, type KeysAnswer } from '../api.ts';
 import { menuChanged } from '../menu.ts';
 import { Problem, useAsked } from '../parts.tsx';
 
 const MAX_NAME = 40;
+const SAMPLE = { query: 'how to deploy a react app', numResults: 5, contents: { highlights: true } };
+const STEPS = [
+  { title: '1. Make a key', picture: 'login', color: 'yellow', about: 'Press Create. Copy the key then, because it is not shown again.' },
+  { title: '2. Keep it on your server', picture: 'host', color: 'green', about: 'Put it in an environment variable named SEARCH_KEY. Never in the code of a page.' },
+  { title: '3. Ask your first question', picture: 'search', color: 'blue', about: 'Run the call below. You get pages back, with the passages that fit.' },
+] as const;
 
 export default function Keys() {
   const { data, error, load } = useAsked<KeysAnswer>('/api/console/keys');
@@ -24,6 +32,8 @@ export default function Keys() {
   const [going, setGoing] = useState<Key | null>(null);
   const [isBusy, setIsBusy] = useState(false);
   const [problem, setProblem] = useState<unknown>(null);
+  // An account that just made its first key still needs steps 2 and 3.
+  const [isNew, setIsNew] = useState(false);
   const run = async (work: () => Promise<void>) => {
     if (isBusy) return;
     setIsBusy(true);
@@ -32,6 +42,7 @@ export default function Keys() {
     setIsBusy(false);
   };
   const make = () => {
+    if (data && !data.keys.length) setIsNew(true);
     void run(async () => { setFresh(await call('/api/console/keys', { method: 'POST', body: { name: name.trim() || 'My key' } })); setName(''); });
   };
   const remove = () => {
@@ -63,7 +74,13 @@ export default function Keys() {
               ))}
             </List>
           )}
-          {!data.keys.length && <Text color="secondary">You have no keys yet. The first one takes one press.</Text>}
+          {(isNew || !data.keys.length) && (
+            <Part title="Your first answer in three steps">
+              <Covers>{STEPS.map((s) => <Cover key={s.title} title={s.title} picture={s.picture} color={s.color}><Text color="secondary">{s.about}</Text></Cover>)}</Covers>
+              <CodeBlock width="100%" isWrapped language="bash" code={curlOf(SAMPLE)} />
+              <Text color="secondary">No code at hand? <Link href="/console">Try a question here</Link> first.</Text>
+            </Part>
+          )}
           {data.keys.length >= data.max && <Text color="secondary">You have {data.max} keys, which is the most. Remove one to make another.</Text>}
           <AlertDialog isOpen={Boolean(going)} onOpenChange={(isOpen) => { if (!isOpen && !isBusy) setGoing(null); }} isActionLoading={isBusy} onAction={remove}
             title="Remove this key?" cancelLabel="Keep it" actionLabel="Remove" description={`Apps that use ${going?.name ?? ''} stop getting answers at once. It cannot be undone.`} />
