@@ -116,11 +116,13 @@ describe('mcp 2026-07-28 (no handshake)', () => {
 });
 
 describe('mcp tools', () => {
-  test('search_web with open sources asks no general web index, and gives the first paragraph of a Wikipedia page', async () => {
+  test('search_web with open sources asks no general web index, and either way a Wikipedia page comes with its first paragraph', async () => {
     const asked = [];
+    let isFoundTwice = false;
     const fetch = async (url) => {
       asked.push(new URL(url).host);
       if (String(url).endsWith('/page/summary/Ljubljana_coffee')) return Response.json({ extract: 'Coffee has been served in Ljubljana for a long time.' });
+      if (isFoundTwice && new URL(url).host === 'searx.example') return Response.json({ results: [{ title: 'Ljubljana coffee', url: 'https://en.wikipedia.org/wiki/Ljubljana_coffee', content: 'a piece of the page', engines: ['bing'] }] });
       return fakeFetch(url);
     };
     const ask = async (args) => (await (await handle(new Request('https://search.flisk.si/mcp', { method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'search_web', arguments: args } }) }), { ...env, SEARXNG_URL: 'https://searx.example', SEARXNG_TOKEN: SECRET }, { ...deps, fetch })).json()).result;
@@ -128,8 +130,12 @@ describe('mcp tools', () => {
     expect(open.structuredContent.results[0]).toMatchObject({ source: 'wikipedia', snippet: 'Coffee has been served in Ljubljana for a long time.' });
     expect(asked.filter((h) => /searx|duckduckgo/.test(h))).toEqual([]);
     expect((await ask({ q: 'ljubljana coffee', sources: 'other' })).isError).toBe(true);
-    await ask({ q: 'ljubljana coffee' });
+    const all = await ask({ q: 'ljubljana coffee' });
+    expect(all.structuredContent.results.find((r) => r.source === 'wikipedia').snippet).toBe('Coffee has been served in Ljubljana for a long time.');
     expect(asked.filter((h) => /searx|duckduckgo/.test(h)).length).toBeGreaterThan(1);
+    isFoundTwice = true;
+    const twice = await ask({ q: 'ljubljana coffee' });
+    expect(twice.structuredContent.results.find((r) => r.url.endsWith('/Ljubljana_coffee'))).toMatchObject({ source: 'searxng', snippet: 'Coffee has been served in Ljubljana for a long time.' });
   });
   test('search_web returns results as text and structuredContent', async () => {
     const r = await call('search_web', { q: 'ljubljana coffee' });
