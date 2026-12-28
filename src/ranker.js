@@ -36,8 +36,9 @@ const toResults = (q, body) => {
     const tagline = text(m.tagline, 300);
     const stars = Number.isFinite(m.stars) ? Math.max(0, Math.floor(m.stars)) : 0;
     const home = httpsUrl(m.homepage);
-    if (home) out.push({ title: tagline ? `${name}: ${tagline}` : name, url: home, snippet: tagline });
-    if (REPO.test(m.repo)) out.push({ title: m.repo, url: `https://github.com/${m.repo}`, snippet: `${stars} stars. ${tagline}` });
+    const checked = m.gate === 'recommended' ? { recommended: true } : {}; // it passed Ranker's own rules (its docs/adr/0007)
+    if (home) out.push({ title: tagline ? `${name}: ${tagline}` : name, url: home, snippet: tagline, ...checked });
+    if (REPO.test(m.repo)) out.push({ title: m.repo, url: `https://github.com/${m.repo}`, snippet: `${stars} stars. ${tagline}`, ...checked });
   }
   return out;
 };

@@ -15,7 +15,7 @@ search.flisk.si: a Cloudflare Worker (`src/index.js`) with one dependency (`jose
 - `/embed` may be framed only by `MAPS_ORIGIN` and posts messages only to it. Keep both.
 - Places come from Photon (photon.komoot.io), with Nominatim as the fallback. Both are free, fair-use services: keep the Cache API in front of them, never send Nominatim more than one request a second, and do not hammer Photon from tests or scripts (it blocked a dev machine on 2026-11-28 after a burst of ~25 requests).
 - Why search works as it does: [docs/adr](docs/adr). Read 0001 before a change to web results and 0002 before a change to places.
-- What is left out ([ADR 0010](docs/adr/0010-what-search-leaves-out.md)): pictures and videos come only from sources we chose, engines are asked for their moderate setting, and `src/blocked.js` is for all web results. Other Flisk sites get their outside results here ([ADR 0009](docs/adr/0009-flisk-sites-get-outside-results-from-search.md)), so a new source belongs in this repository, not in theirs.
+- What is left out ([ADR 0010](docs/adr/0010-what-search-leaves-out.md)): pictures and videos come only from sources we chose, engines are asked for their moderate setting, and `src/gate.js` asks the list of all Flisk sites (flisk-sh/connectors, `ethics/rules.json`) which places go first and which are never shown. `src/ethics.js` is a copy from flisk-sh/gel: never edit it here. Other Flisk sites get their outside results here ([ADR 0009](docs/adr/0009-flisk-sites-get-outside-results-from-search.md)), so a new source belongs in this repository, not in theirs.
 - Web results (`src/web.js`) come from chat.flisk.si's search engine; fixes there may apply here too.
 
 <!-- gel:principles:start -->

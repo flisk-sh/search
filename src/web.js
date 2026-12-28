@@ -9,7 +9,7 @@ import { topicWords } from './words.js';
 import { lookupProducts } from './ranker.js';
 import { nearPages, withNear } from './meaning.js';
 import { findPages } from './pages.js';
-import { isBlocked } from './blocked.js';
+import { isBlocked, isOurs, isTrusted, readRules, trustedFirst } from './gate.js';
 
 export const MAX_RESULTS = 8;
 export const MAX_QUERY = 200;
@@ -320,7 +320,7 @@ const CACHE_SECONDS = 3600;
 const NEAR_MS = 1500;
 // Other sources, sites or another number of results is another answer. They are a part of the key of their own, so no question can be
 // written that is kept as an answer of the API.
-const cacheKey = (q, { only, sites, notSites, limit = MAX_RESULTS, extracts } = {}) => new Request(`https://search.flisk.si/cache/web/v9?q=${encodeURIComponent(q.toLowerCase())}${only || sites?.length || notSites?.length || limit !== MAX_RESULTS || extracts ? `&for=${encodeURIComponent(JSON.stringify([only, limit, sites, notSites, ...(extracts ? ['extracts'] : [])]))}` : ''}`);
+const cacheKey = (q, { only, sites, notSites, limit = MAX_RESULTS, extracts } = {}) => new Request(`https://search.flisk.si/cache/web/v10?q=${encodeURIComponent(q.toLowerCase())}${only || sites?.length || notSites?.length || limit !== MAX_RESULTS || extracts ? `&for=${encodeURIComponent(JSON.stringify([only, limit, sites, notSites, ...(extracts ? ['extracts'] : [])]))}` : ''}`);
 
 // The API can ask for pages of some sites only, or for none of some (docs/adr/0007). "example.com" is also its subdomains.
 export const onSites = (url, sites) => { try { const h = new URL(url).hostname.toLowerCase(); return sites.some((s) => h === s || h.endsWith(`.${s}`)); } catch { return false; } };
@@ -385,9 +385,11 @@ const RETRY_SOURCES = ['searxng', 'duckduckgo', 'hackernews'];
 
 // Returns { results: [{ title, url, snippet, source }], shownFor? } or { error }. `shownFor` is set when the question found
 // nothing and the results are for other words. `cache` defaults to the data centre's Cache API.
-export async function searchWeb(query, options = {}) {
+export async function searchWeb(query, given = {}) {
+  const options = { ...given, ruled: readRules(given.fetch) }; // read while the sources are asked
   // Asked at the same time, and added last: whether a code was mistyped is decided by what the other sources found.
   const [answer, near] = await Promise.all([withRetries(query, options), nearTo(query, options)]);
+  await options.ruled;
   const more = near.filter((r) => !isBlocked(r.url));
   if (!more.length || answer.error === 'upstream_unavailable') return answer;
   const { error, ...rest } = answer;
@@ -437,11 +439,12 @@ async function withRetries(query, options) {
   return { ...answer, sources: first.sources };
 }
 
-async function searchExact(query, { fetch = globalThis.fetch, only = null, cache = globalThis.caches?.default, searx = null, soft = SOFT_GRACE_MS, limit = MAX_RESULTS, sites = [], notSites = [], strict = false, db = null, extracts = false } = {}) {
+async function searchExact(query, { fetch = globalThis.fetch, only = null, cache = globalThis.caches?.default, searx = null, soft = SOFT_GRACE_MS, limit = MAX_RESULTS, sites = [], notSites = [], strict = false, db = null, extracts = false, ruled = null } = {}) {
   const q = cleanQuery(query);
   if (!q) return { error: 'the search needs words to look for' };
   const asked = { only, sites, notSites, limit, extracts };
   const saved = await cacheGet(cache, q, asked);
+  if (saved) await ruled;
   const kept = saved?.results?.filter((r) => !isBlocked(r.url)); // a site can be blocked after the answer was kept
   if (kept?.length) return { ...saved, results: kept, cached: true };
   // searx sleeps on E2B when idle and its first answer after that takes about 1 s longer, so it gets more time.
@@ -468,7 +471,7 @@ async function searchExact(query, { fetch = globalThis.fetch, only = null, cache
   const run = (n, text, tag) => SOURCES[n](text, heard(tag, timed(n === 'searxng' ? SEARX_TIMEOUT_MS : TIMEOUT_MS)), searx, cache, { db, isWanted: isLimited ? isWanted : undefined }).then((rs) => {
     // Full search engines (our SearXNG, DuckDuckGo) already rank by relevance: a good result for "pizza in Maribor" need not name both words
     // in its title and snippet. Sources that answer with their closest page (Wikipedia, GitHub...) still must.
-    const good = rs.filter((x) => x.url && x.title && isWanted(x.url) && !isBlocked(x.url) && (TRUSTED.has(n) || relevant(q, x))).map((x) => ({ ...x, source: n }));
+    const good = rs.filter((x) => x.url && x.title && isWanted(x.url) && (TRUSTED.has(n) || relevant(q, x))).map((x) => ({ ...x, source: n }));
     report[tag] = strict && !rs.length && refused.has(tag) && !answered.has(tag) ? { error: `answered ${refused.get(tag)}` } : { returned: rs.length, kept: good.length };
     return good;
   }).catch((e) => { report[tag] = { error: String(e?.name || e).slice(0, 60) }; return []; });
@@ -476,6 +479,7 @@ async function searchExact(query, { fetch = globalThis.fetch, only = null, cache
   // The brand question ("kiro official site") finds nothing new for the ranker: it matches by the brand word, which is already in q.
   for (const n of bq ? names.filter((x) => TRUSTED.has(x) && x !== 'ranker' && x !== 'flisk') : []) jobs.push(run(n, bq, `${n}:brand`));
   const live = await gather(jobs, soft, gateIdx, SEARX_GATE_MS, names.indexOf('flisk'));
+  await ruled;
   const seen = new Set();
   // Unlike chat.flisk.si, every source must be on topic here: from Cloudflare, DuckDuckGo often answers nothing, and
   // then arXiv papers matching one word ("roller coaster permutations" for "alpine coaster landgraaf") were all that was left.
@@ -486,13 +490,15 @@ async function searchExact(query, { fetch = globalThis.fetch, only = null, cache
   const hasWeb = names.includes('searxng') || names.includes('duckduckgo');
   // The same page from two sources keeps the copy of the more trusted one: SearXNG's kiro.dev used to hide the ranker's.
   // A copy that matches the whole question goes before one marked matchesOnly.
-  const merged = live.flat().sort((x, y) => Boolean(x.matchesOnly) - Boolean(y.matchesOnly) || (PRIOR[y.source] || 0) - (PRIOR[x.source] || 0)).filter((r) => (TRUSTED.has(r.source) ? !many || r.words || covers(q, r) > 0 : relevant(q, r) && titled(q, r) && (!CLOSEST_PAGE.has(r.source) || covers(q, r) >= (many ? (hasWeb ? 0.8 : 0.6) : 1)))).filter((r) => {
+  const merged = live.flat().filter((r) => !isBlocked(r.url)).sort((x, y) => Boolean(x.matchesOnly) - Boolean(y.matchesOnly) || (PRIOR[y.source] || 0) - (PRIOR[x.source] || 0)).filter((r) => (TRUSTED.has(r.source) ? !many || r.words || covers(q, r) > 0 : relevant(q, r) && titled(q, r) && (!CLOSEST_PAGE.has(r.source) || covers(q, r) >= (many ? (hasWeb ? 0.8 : 0.6) : 1)))).filter((r) => {
     const k = sameUrl(r.url);
     if (seen.has(k)) return false;
     seen.add(k);
     return true;
   });
-  const scored = bm25Rank(q, merged);
+  // Trusted places first, the rest below (docs/adr/0010). A page of a trusted place that is about something else gets no better place for it.
+  // A product that is named in the question stays first, as before.
+  const scored = trustedFirst(bm25Rank(q, merged).map((r) => (r.recommended || isTrusted(r.url) ? { ...r, trusted: true } : r)), (r) => r.source === 'ranker' || (r.trusted && !r.matchesOnly && !isOurs(r.url) && relevant(q, r)));
   const byScore = hasWeb ? scored : inTurns(q, scored);
   const ranked = [...byScore.filter((r) => !r.matchesOnly), ...byScore.filter((r) => r.matchesOnly)].slice(0, limit);
   const anyError = Object.values(report).some((r) => r.error);
@@ -500,7 +506,7 @@ async function searchExact(query, { fetch = globalThis.fetch, only = null, cache
   if (!ranked.length) {
     return { error: anyError && !answered.size ? 'upstream_unavailable' : `no web results for "${q}"`, sources: report, ...(anyError ? { degraded: true } : {}) };
   }
-  const plainResults = ranked.map(({ title, url, snippet, source, matchesOnly }) => ({ title, url, snippet, source, ...(matchesOnly ? { matchesOnly } : {}) }));
+  const plainResults = ranked.map(({ title, url, snippet, source, matchesOnly, trusted }) => ({ title, url, snippet, source, ...(trusted ? { trusted } : {}), ...(matchesOnly ? { matchesOnly } : {}) }));
   const results = extracts ? await withExtracts(plainResults, timed(EXTRACT_MS)) : plainResults;
   // An answer without a source (slow, or it failed) is kept 5 minutes, not an hour, so the next ask can have the full set.
   const answer = { results, ...(anyError || live.partial ? { degraded: true } : {}) };

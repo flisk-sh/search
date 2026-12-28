@@ -1,7 +1,7 @@
 // Once a day Search asks Ship which apps their people included (flisk-sh/ship ADR 0057, flisk-sh/connectors ADR 0171), and makes its list the
 // same. So a call from Ship that was lost is found again. Search asks as itself, for no person, and is told no name of one.
 // An app that comes in this way has no owner here until Ship's next call. Ship takes it out itself when its person deletes their account.
-import { isBlocked } from './blocked.js';
+import { isBlocked, readRules } from './gate.js';
 import { addApp, AWAKE, removeApp } from './pages.js';
 import { newestKey, signServiceJwt } from './service-jwt.js';
 import { appAddress, GONE } from './services.js';
@@ -16,6 +16,7 @@ export const RETRY = 3_600_000;
 
 /** Every app of Ship's list, or an error: with half a list, the other half would look as if it were gone. */
 async function readList(key, fetchImpl) {
+  await readRules(fetchImpl);
   const apps = [];
   let after = '';
   for (let part = 0; part < MOST_PARTS; part++) {

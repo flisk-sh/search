@@ -9,7 +9,7 @@ function world(answer) {
     match: async (req) => kept.get(at(req))?.clone(),
     put: async (req, res) => { kept.set(at(req), res); },
   };
-  const fetch = async (u) => { asked.push(String(u)); return answer(); };
+  const fetch = async (u) => { if (String(u).startsWith('https://api.stackexchange.com/')) asked.push(String(u)); return answer(); };
   const ask = (q) => searchWeb(q, { fetch, cache, only: ['stackoverflow'] });
   const rest = () => [...kept].find(([k]) => k.includes('/rest/'))?.[1].headers.get('cache-control');
   return { ask, asked, rest };

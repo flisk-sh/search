@@ -12,6 +12,7 @@
 // The public keys are Worker secrets that flisk-sh/secrets sets (FS1_PUB_<CALLER>_<time>). A caller without one is refused.
 import { ApiError } from './api-error.js';
 import { createKey, history, listKeys, MAX_KEYS, MAX_NAME, nameOf, removeKey, today, CONSOLE } from './keys.js';
+import { readRules } from './gate.js';
 import { addApp, removeApp, removeSite } from './pages.js';
 import { CALLERS as PERSON_CALLERS, PATH as PERSON_PATH, personData } from './person-data.js';
 import { startReader } from './reader.js';
@@ -72,9 +73,10 @@ async function firstUse(db, { jti, exp }, now) {
 }
 
 const RUN = {
-  async app_live({ env, id, body, userId, now }) {
+  async app_live({ env, id, body, userId, now, deps }) {
     const prefix = appAddress(body.url);
     if (!prefix) return refuse(400, 'bad_address', 'This is not the address of an app on Ship.');
+    await readRules(deps.fetch);
     if (!(await addApp(env.DB, { appId: id, prefix, sleeps: Boolean(body.sleeps), userId }, now))) return refuse(409, 'taken', 'This address is a site of our own.');
     if (env.READER) await startReader(env.READER);
     return answer({ ok: true });

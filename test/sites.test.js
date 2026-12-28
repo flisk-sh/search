@@ -1,12 +1,13 @@
 // Sites that people add to our own index (docs/adr/0008): proof, pages, removal, and that nobody touches the site of another person.
 import { expect, test } from 'bun:test';
-import { isBlocked } from '../src/blocked.js';
+import { isBlocked } from '../src/gate.js';
 import { handle } from '../src/index.js';
 import { createKey } from '../src/keys.js';
 import { openapi } from '../src/openapi.js';
 import { addApp, addSites, findPages, removeBlocked, step } from '../src/pages.js';
 import { checkOneProof, lookForProof, MAX_MISSES, MAX_SITES, ROUTES, sitePrefix } from '../src/sites.js';
 import { fakeD1 } from './d1.js';
+import { blocking } from './rules.js';
 
 const DAY = 86_400_000;
 const page = (title, more = '') => `<html><head><title>${title}</title>${more}</head><body><p>${title} text</p></body></html>`;
@@ -52,13 +53,16 @@ async function owned(w, me, address = 'https://kites.example/') {
   return body.id;
 }
 
-test('what a person types becomes one address of the site', () => {
+test('what a person types becomes one address of the site', async () => {
   expect(['kites.example', 'https://KITES.example', ' https://kites.example/?a=1#b ', 'https://kites.example/index.html'].map(sitePrefix)).toEqual(Array(4).fill('https://kites.example/'));
   expect(['http://a.github.io/shop', 'http://a.github.io/shop/', 'http://a.github.io/shop/index.html'].map(sitePrefix)).toEqual(Array(3).fill('http://a.github.io/shop/'));
   expect(['https://e.com/@first.last', 'https://e.com/v1.2'].map(sitePrefix)).toEqual(['https://e.com/@first.last/', 'https://e.com/v1.2/']);
   for (const bad of ['', null, 'kites', 'localhost', 'https://10.0.0.1', 'https://a.example:8080', 'ftp://a.example', 'https://me:pw@a.example']) expect(() => sitePrefix(bad)).toThrow('not the address');
   for (const app of ['https://shop.flisk.sh', 'shop-octo.app.flisk.si', 'https://shop.flisk.sh.']) expect(() => sitePrefix(app)).toThrow('no proof');
-  expect([isBlocked('https://a.spam.example/', ['spam.example']), isBlocked('https://notspam.example/', ['spam.example'])]).toEqual([true, false]);
+  await blocking('spam.example');
+  expect([isBlocked('https://a.spam.example/'), isBlocked('https://notspam.example/')]).toEqual([true, false]);
+  expect(() => sitePrefix('https://a.spam.example')).toThrow();
+  await blocking();
 });
 
 test('nothing is read before the proof, and then the pages are found', async () => {
@@ -297,10 +301,13 @@ test('a site that is blocked later leaves the index', async () => {
   const w = await start(web({ 'https://kites.example/': page('Kites') }));
   await owned(w, await w.as(7));
   await w.work();
-  await removeBlocked(w.DB, ['other.example']);
+  await blocking('other.example');
+  await removeBlocked(w.DB);
   expect(await w.found('kites')).toHaveLength(1);
-  await removeBlocked(w.DB, ['kites.example']);
+  await blocking('kites.example');
+  await removeBlocked(w.DB);
   expect(await w.found('kites')).toEqual([]);
+  await blocking();
 });
 
 test('a page that is asked for sees new rules in robots.txt at once, and a full site stays at its limit', async () => {

@@ -1,7 +1,7 @@
 // The index of our own, in D1 (docs/adr/0008): sites, their pages and the words in them. `step` does one piece of work, one site's list or one
 // page, and src/reader.js calls it once a second while there is work.
 import { lookAt, mapOf, MAX_PAGES, reasonOf } from './index-page.js';
-import { BLOCKED, isBlocked } from './blocked.js';
+import { hasBlocked, isBlocked } from './gate.js';
 import { OWN_SITES } from './own-sites.js';
 import { ReadError } from './read-page.js';
 import { topicWords } from './words.js';
@@ -52,10 +52,10 @@ export async function removeSite(db, id) {
 }
 
 /** A site that somebody reported and that we blocked since then leaves the index. */
-export async function removeBlocked(db, list = BLOCKED) {
-  if (!list.length) return;
+export async function removeBlocked(db) {
+  if (!hasBlocked()) return;
   const { results } = await db.prepare('SELECT id, prefix FROM search_sites').all();
-  for (const s of results) if (isBlocked(s.prefix, list)) await removeSite(db, s.id);
+  for (const s of results) if (isBlocked(s.prefix)) await removeSite(db, s.id);
 }
 
 /** Makes our own sites those of the list: new ones go in, and one that left the list goes out. */
