@@ -35,7 +35,7 @@ const tools = [
       if (!q) return problem('q is required: say what to search for.');
       // A value we do not know is refused: ignoring it would hand on results that the caller asked us to leave out.
       if (has(a.sources) && a.sources !== 'all' && a.sources !== 'open') return problem('sources is "all" or "open".');
-      const r = await searchWeb(q, a.sources === 'open' ? { ...deps, searx: null, only: API_SOURCES, extracts: true } : deps);
+      const r = await searchWeb(q, { ...deps, extracts: true, ...(a.sources === 'open' ? { searx: null, only: API_SOURCES } : {}) });
       if (r.error === 'upstream_unavailable') {
         return reply({ q, results: [], note: 'upstream_unavailable: search sources are not answering right now, try again', degraded: true });
       }

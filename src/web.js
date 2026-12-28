@@ -137,7 +137,8 @@ const asksRelease = (q) => !/\b(press release|versions? (control|history))/i.tes
 // the page (an AI that writes an answer) gets that for the best three.
 const EXTRACT_MS = 1500;
 async function withExtracts(results, fetch) {
-  const pages = results.filter((r) => r.source === 'wikipedia').slice(0, 3);
+  // By address: the general web index finds these pages too, and its copy is the one we keep.
+  const pages = results.filter((r) => /^https:\/\/[a-z-]+\.wikipedia\.org\/wiki\/[^?#]+$/.test(r.url)).slice(0, 3);
   const got = new Map(await Promise.all(pages.map(async (r) => {
     const j = await json(fetch, r.url.replace('/wiki/', '/api/rest_v1/page/summary/')).catch(() => null);
     return [r.url, text(j?.extract, 600)];
