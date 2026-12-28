@@ -99,6 +99,6 @@ export function createWorker<E extends PortalEnv>({ slug, api, open, routes = []
         failed(req, e);
         return fail(500, 'Something broke on our side. Try again.');
       }
-    }, { routes: ['/api/me', '/auth/start', '/auth/done', '/auth/logout', ...routes] }) as (req: Request, env: E, ctx?: Ctx) => Promise<Response>,
+    }, { routes: ['/api/me', '/auth/start', '/auth/done', '/auth/logout', ...routes], browser: true }) as (req: Request, env: E, ctx?: Ctx) => Promise<Response>,
   };
 }
