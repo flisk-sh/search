@@ -85,6 +85,17 @@ SEARXNG_URL = "https://8080-i7lt8r367fctm9yg08v2m.e2b-foxtrot.dev"
 
 # Local: bunx wrangler@4 dev --port 8788 --var MAPS_ORIGIN:http://localhost:8787 --var PUBLIC_ORIGIN:http://localhost:8788
 
+# Errors, slow answers and refusals go to traces.flisk.si (flisk-sh/gel ADR 0098). Cloudflare passes the name on, so there is no key.
+[[services]]
+binding = "TRACES"
+service = "flisk-traces"
+entrypoint = "Intake"
+props = { app = "search" }
+
+# The commit of this version: the shared deploy tags it.
+[version_metadata]
+binding = "CF_VERSION_METADATA"
+
 # Stored logs: errors and console lines, not a record of every request (invocation_logs).
 [observability.logs]
 enabled = true

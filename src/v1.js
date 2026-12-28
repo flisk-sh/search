@@ -8,6 +8,7 @@ import { startReader } from './reader.js';
 import { ROUTES as SITES, routeOf } from './sites.js';
 import { MAX_QUERY, searchWeb } from './web.js';
 import { topicWords } from './words.js';
+import { failed as traceError } from '../web/kit/server/trace.js';
 
 export const MAX_FOUND = 10;
 export const MAX_READ = 5; // pages opened for one call: each takes several of the 50 requests a free Worker may make
@@ -213,6 +214,7 @@ export async function handleApi(request, env, deps = {}, now = Date.now()) {
     if (e instanceof ApiError) return e.answer();
     // Never the question: only what kind of thing broke.
     console.error('api', e instanceof Error ? e.stack : e);
+    traceError(request, e);
     return new ApiError(500, 'broken', 'Something broke on our side. Try again.').answer();
   }
 }

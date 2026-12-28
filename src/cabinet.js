@@ -1,6 +1,7 @@
 // The cabinet at /console (docs/adr/0007): sign-in, and what its pages read and change. The pages are static files built from web/. The
 // sign-in and the checks before a call are those of every Flisk portal (web/kit/server/portal.ts, copied from flisk-sh/portal-template).
 import { createWorker, fail, json } from '../web/kit/server/portal.ts';
+import { failed } from '../web/kit/server/trace.js';
 import { CONSOLE, createKey, history, listKeys, MAX_KEYS, MAX_NAME, nameOf, removeKey, today } from './keys.js';
 import { startReader } from './reader.js';
 import { ROUTES as SITES, routeOf } from './sites.js';
@@ -60,6 +61,7 @@ export const hasSession = (request) => /(?:^|;\s*)(?:__Host-)?flisk_search=[^;\s
 /** The search pages have no cabinet of their own, so a sign-in that has no other place to go ends in the cabinet. */
 export async function cabinetCall(request, env, deps) {
   const url = new URL(request.url);
+  const asked = request;
   if (url.pathname === '/auth/start' && ['', '/'].includes(url.searchParams.get('next') ?? '')) {
     url.searchParams.set('next', '/console');
     request = new Request(url, request);
@@ -69,6 +71,7 @@ export async function cabinetCall(request, env, deps) {
     res = await portal.handle(request, { ...env, LOGIN_ORIGIN: env.LOGIN_ORIGIN || 'https://login.flisk.si' }, { waitUntil: deps.waitUntil ?? (() => {}) }, deps);
   } catch (e) {
     console.error('cabinet', e instanceof Error ? e.stack : e);
+    failed(asked, e);
     return fail(500, 'Something broke on our side. Try again.');
   }
   if (res.headers.get('location') === '/?signin=failed') res.headers.set('location', '/console?signin=failed');
