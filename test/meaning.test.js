@@ -140,3 +140,20 @@ test('the reader gives numbers when nothing waits to be read, up to a limit for 
 test('the cost of the model is counted from the length of the texts', () => {
   expect(aboutNeurons(MODEL, { text: ['x'.repeat(3000), 'y'.repeat(3000)] })).toBeCloseTo(2.15);
 });
+
+test('a slow lookup does not hold up the answer, is not an error, and is kept for the next ask', async () => {
+  const { DB } = pages('Ship a package');
+  await addVectors(DB, model());
+  const cache = new Map();
+  const store = { match: async (k) => cache.get(k.url)?.clone(), put: async (k, r) => void cache.set(k.url, r) };
+  const slowly = { run: (_, { text }) => new Promise((done) => setTimeout(done, 1700, { data: text.map(() => vectorOf('ship a package')) })) };
+  const later = [], errors = [], wrote = console.error;
+  console.error = (...a) => errors.push(a);
+  try {
+    const got = await searchWeb('3fa parcel', { fetch: async () => new Response('{}'), cache: store, db: DB, near: slowly, waitUntil: (p) => later.push(p), only: ['flisk'] });
+    expect(got.results ?? []).toEqual([]);
+    await Promise.all(later);
+    expect([...cache.keys()].some((k) => k.includes('/cache/near/'))).toBe(true);
+    expect(errors).toEqual([]);
+  } finally { console.error = wrote; }
+});

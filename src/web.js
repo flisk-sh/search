@@ -395,24 +395,30 @@ export async function searchWeb(query, options = {}) {
 }
 
 /** Pages of our own index that say the same in other words (meaning.js), when `near` is the model. Slow or used up, the answer goes without. */
-async function nearTo(query, { near = null, db = null, only, cache = globalThis.caches?.default, sites = [], notSites = [] }) {
+async function nearTo(query, { near = null, db = null, only, cache = globalThis.caches?.default, sites = [], notSites = [], waitUntil = null }) {
   const q = cleanQuery(query);
   if (!near || !db || !q || (only && !only.includes('flisk'))) return [];
   const key = new Request(`https://search.flisk.si/cache/near/v1?q=${encodeURIComponent(q.toLowerCase())}&in=${encodeURIComponent(sites)}&out=${encodeURIComponent(notSites)}`);
   const hit = await cache?.match(key).then((r) => r?.json()).catch(() => null);
   if (hit) return hit;
   const isWanted = (url) => (!sites.length || onSites(url, sites)) && !onSites(url, notSites);
-  let timer;
-  try {
-    const slow = new Promise((_, no) => { timer = setTimeout(() => no(new Error('slow')), NEAR_MS); });
-    const pages = (await Promise.race([nearPages(db, near, q, { isWanted }), slow])).map(({ title, url, snippet }) => ({ title, url, snippet, source: 'flisk' }));
+  const looked = (async () => {
+    const pages = (await nearPages(db, near, q, { isWanted })).map(({ title, url, snippet }) => ({ title, url, snippet, source: 'flisk' }));
     // Not longer than five minutes: a page can leave at any time.
     await cache?.put(key, Response.json(pages, { headers: { 'cache-control': 'public, max-age=300' } })).catch(() => {});
     return pages;
-  } catch (e) {
-    console.error('near', e instanceof Error ? e.message : e);
+  })().catch((e) => {
+    console.error(`near ${String(e)}`);
     return [];
-  } finally { clearTimeout(timer); }
+  });
+  // The answer does not wait longer than this. The lookup goes on and is kept, so the same question has it next time.
+  waitUntil?.(looked);
+  let timer;
+  const late = new Promise((done) => { timer = setTimeout(done, NEAR_MS, null); });
+  const pages = await Promise.race([looked, late]);
+  clearTimeout(timer);
+  if (!pages) console.warn('near slow'); // the designed way out, not a fault: Traces reads only errors
+  return pages ?? [];
 }
 
 async function withRetries(query, options) {
