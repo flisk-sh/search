@@ -98,7 +98,7 @@ export function pieceOf(line) {
 }
 
 const event = (name, data) => `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
-const cacheKey = (q) => new Request(`https://search.flisk.si/cache/overview/v5?q=${encodeURIComponent(q.toLowerCase())}`);
+const cacheKey = (q) => new Request(`https://search.flisk.si/cache/overview/v6?q=${encodeURIComponent(q.toLowerCase())}`);
 
 export { isQuota };
 

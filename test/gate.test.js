@@ -29,7 +29,9 @@ test('a trusted place goes first, says so, and the rest stay below it', async ()
 test('a page of a trusted place that is about something else gets no better place, and neither do our own sites', async () => {
   await useRules({ trusted: ['good.example', 'flisk.si'] });
   const weak = page('good.example', 'Garden chairs', 'chairs');
-  expect(hosts(await found('tulip garden holland', page('one.example', 'Tulip garden Holland'), weak))[0]).toBe('one.example');
+  const holland = await found('tulip garden holland', page('one.example', 'Tulip garden Holland'), weak);
+  expect(hosts(holland)[0]).toBe('one.example');
+  expect(bestSources(holland)).toEqual(holland); // an AI answer is not written from the weak page alone
   expect(hosts(await found('tulip garden', page('one.example', 'Tulip garden tulip garden'), page('learn.flisk.si', 'A garden', 'long words around one tulip in a garden far away')))[0]).toBe('one.example');
 });
 
@@ -42,6 +44,9 @@ test('one trusted site gets at most two of the first places', () => {
 test('an AI answer is written from trusted places when there are any', async () => {
   expect(bestSources([{ url: 'a' }, { url: 'b', trusted: true }])).toEqual([{ url: 'b', trusted: true }]);
   expect(bestSources([{ url: 'a' }])).toEqual([{ url: 'a' }]);
+  const product = { url: 'https://kiro.dev/', source: 'ranker' };
+  expect(bestSources([product, { url: 'a' }, { url: 'b', trusted: true }])).toEqual([product, { url: 'b', trusted: true }]);
+  expect(bestSources([product, { url: 'a' }])).toEqual([product, { url: 'a' }]);
   await useRules({ trusted: ['good.example'] });
   let asked = '';
   const AI = { run: async (_model, { messages }) => { asked = messages[1].content; return new Response('data: {"response":"Tulips [1]."}\n\n').body; } };
