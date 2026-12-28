@@ -46,7 +46,8 @@
     "model-deprecation": "report",
     "llm-surface": "report",
     "shared-files": "block",
-    "endowment": "report"
+    "endowment": "report",
+    "mcp-server": "block"
   },
   "status": "active",
   "owner": "@odykyi",
@@ -56,5 +57,8 @@
   "endowment": {
     "unit": "MCP tool calls",
     "count": "https://search.flisk.si/api/count"
-  }
+  },
+  "enforce": [
+    "mcp-server"
+  ]
 }
