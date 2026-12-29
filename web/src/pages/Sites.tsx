@@ -45,7 +45,7 @@ export default function Sites() {
           <Problem of={problem} />
           {isFull ? <Text color="secondary">You have {data.max} sites, which is the most. Remove one to add another.</Text> : (
             <HStack gap={2} vAlign="end">
-              <StackItem size="fill"><TextInput label="Address of your site" value={url} width="100%" type="url" autoComplete="url" onChange={setUrl} onEnter={() => { void add(); }} placeholder="https://example.com" /></StackItem>
+              <StackItem size="fill"><TextInput label="Address of your site" value={url} width="100%" type="url" autoComplete="url" onChange={setUrl} onEnter={() => { void add(); }} placeholder="https://example.com" hasAutoFocus={!data.sites.length} /></StackItem>
               <Button variant="primary" label="Add" isLoading={isBusy} onClick={() => { void add(); }} />
             </HStack>
           )}
