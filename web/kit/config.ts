@@ -2,6 +2,7 @@
 import type { ComponentType, ReactNode } from 'react';
 import type { IconType } from '@astryxdesign/core/Icon';
 import type { StatusDotVariant } from '@astryxdesign/core/StatusDot';
+import type { DefinedTheme } from '@astryxdesign/core/theme';
 
 export const COLORS = ['blue', 'cyan', 'green', 'orange', 'pink', 'purple', 'teal', 'yellow'] as const;
 export type CoverColor = (typeof COLORS)[number];
@@ -82,6 +83,8 @@ export interface PortalConfig {
   picture?: string;
   /** The colour on top of every page. Each portal has its own, so a person sees at once where they are. Blue when left out. */
   color?: CoverColor;
+  /** An Astryx theme of the portal's own, in place of Flisk's (docs/adr/0011). Import its theme.css in portal.config.tsx too. */
+  theme?: DefinedTheme;
   menu: MenuSection[];
   screens: Screen[];
   /** The one thing people come here to make. It gets the button on top of the menu. */

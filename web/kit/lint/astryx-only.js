@@ -67,7 +67,7 @@ const noOwnStyle = {
     schema: [],
     messages: {
       prop: '"{{name}}" is a style of our own. Use the component\'s own props (variant, size, gap, padding, color) or another component.',
-      sheet: 'No stylesheet of our own. The four Astryx sheets and the two sheets of the kit are loaded once, in kit/theme.ts.',
+      sheet: 'No stylesheet of our own. The Astryx sheets and the three sheets of the kit are loaded once, in kit/theme.ts. A theme of the portal\'s own is loaded in portal.config.tsx.',
     },
   },
   create(context) {
@@ -75,7 +75,10 @@ const noOwnStyle = {
     const sheet = (node) => {
       const from = node.source?.value;
       if (typeof from !== 'string') return;
-      const ours = /\.(css|scss|sass|less|styl)(\?|$)/.test(from) && !((from.startsWith('@astryxdesign/') || ['./flisk-sans.css', './show.css'].includes(from)) && /kit[\\/]theme\.ts$/.test(context.filename));
+      const inKit = (from.startsWith('@astryxdesign/') || ['./flisk.css', './flisk-sans.css', './show.css'].includes(from)) && /kit[\\/]theme\.ts$/.test(context.filename);
+      // A portal with a theme of its own loads that theme's sheet next to the config that names it (docs/adr/0011).
+      const ownTheme = /^@astryxdesign\/theme-[a-z0-9]+\/theme\.css$/.test(from) && /(^|[\\/])portal\.config\.tsx$/.test(context.filename);
+      const ours = /\.(css|scss|sass|less|styl)(\?|$)/.test(from) && !(inKit || ownTheme);
       if (ours) context.report({ node, messageId: 'sheet' });
     };
     return {
@@ -86,7 +89,7 @@ const noOwnStyle = {
   },
 };
 
-const ALLOWED = [/^\.{1,2}\//, /^react(\/jsx-runtime)?$/, /^react-dom\/client$/, /^@astryxdesign\/core(\/|$)/, /^@astryxdesign\/theme-neutral(\/|$)/, /^@heroicons\/react\/24\/(outline|solid)$/];
+const ALLOWED = [/^\.{1,2}\//, /^react(\/jsx-runtime)?$/, /^react-dom\/client$/, /^@astryxdesign\/core(\/|$)/, /^@astryxdesign\/theme-[a-z0-9]+(\/|$)/, /^@heroicons\/react\/24\/(outline|solid)$/];
 const onlyAstryx = {
   meta: { type: 'problem', schema: [], messages: { other: '"{{from}}" is not part of the kit. Screens are made of Astryx and Heroicons only; charts come from kit/Chart.' } },
   create(context) {
