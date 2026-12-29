@@ -7,7 +7,7 @@ import { Heading } from '@astryxdesign/core/Text';
 import { Theme } from '@astryxdesign/core/theme';
 import { COLORS, pictureUrl, type CoverColor, type Signal } from './config.ts';
 import { useHere, useTitle } from './here.ts';
-import { theme } from './theme.ts';
+import { useBrand } from './look.tsx';
 
 /** The same name always gets the same colour. */
 export function colorOf(name: string): CoverColor {
@@ -39,6 +39,7 @@ export interface OpeningPageProps {
 /** The first page for a visitor. The opening is bright in dark mode too, so what stands on it is drawn in the light theme. Every other page uses `Page`. */
 export function OpeningPage({ title, lead, picture, action, notice, children }: OpeningPageProps) {
   const { color } = useHere();
+  const theme = useBrand();
   useTitle(title);
   return (
     <Layout height="fill" content={(
@@ -78,6 +79,7 @@ export interface TopProps {
 /** The coloured top of a page. As the opening, it is drawn in the light theme. */
 export function Top({ trail, title, picture, mark, about, from, actions }: TopProps) {
   const { color } = useHere();
+  const theme = useBrand();
   return (
     <Theme theme={theme} mode="light"><div className="show-top" data-color={color}>
       <div className="show-top-in">
@@ -99,6 +101,7 @@ export function Top({ trail, title, picture, mark, about, from, actions }: TopPr
 /** Under the top, and in view while the page scrolls: tabs, search, filters. */
 export function Bar({ children }: { children: ReactNode }) {
   const { color } = useHere();
+  const theme = useBrand();
   return <Theme theme={theme} mode="light"><div className="show-bar" data-color={color}><div className="show-bar-in">{children}</div></div></Theme>;
 }
 
@@ -113,6 +116,7 @@ export const Sheet = ({ isTop, children }: { isTop?: boolean; children: ReactNod
 /** A full page of colour with one card in the middle: a sign-in, an address that does not exist. */
 export function Stage({ children }: { children: ReactNode }) {
   const { color } = useHere();
+  const theme = useBrand();
   return <Theme theme={theme} mode="light"><div className="show-stage" data-color={color}><div className="show-stage-card">{children}</div></div></Theme>;
 }
 

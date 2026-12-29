@@ -64,7 +64,7 @@ export function openPortal(config: PortalConfig) {
   reloadOnMissingFile();
   createRoot(root).render(
     <StrictMode>
-      <LookProvider slug={config.slug}><LayerProvider><LastGuard><SessionProvider hasSignIn={!config.hasNoSignIn} whoCookieOf={config.whoFromCookie ? config.slug : undefined}><Around><Shell config={config} /></Around></SessionProvider></LastGuard></LayerProvider></LookProvider>
+      <LookProvider slug={config.slug} brand={config.theme}><LayerProvider><LastGuard><SessionProvider hasSignIn={!config.hasNoSignIn} whoCookieOf={config.whoFromCookie ? config.slug : undefined}><Around><Shell config={config} /></Around></SessionProvider></LastGuard></LayerProvider></LookProvider>
     </StrictMode>,
   );
 }
