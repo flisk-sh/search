@@ -54,6 +54,8 @@ Pictures on a results page load from the sites that host them, and each receives
 
 Fonts: the typeface, Flisk Sans, loads from GitHub (raw.githubusercontent.com, with its stylesheet from flisk.si), so GitHub receives your IP address. The Flisk bar loads its fonts from flisk.si.
 
+**The microphone.** When you press it in a search box, a small page of [inference.flisk.si](https://inference.flisk.si) listens. It loads once into your browser (30 to 40 MB). From then on your browser turns your voice into words, and the sound stays on your device. Until it has loaded, or if your browser cannot run it, the sound goes to Inference and to Cloudflare Workers AI or Groq, and is not kept ([its privacy page](https://inference.flisk.si/privacy)). Search gets only the words, and only searches when you send them. Nothing of this loads if you do not press the microphone.
+
 ## Signing in
 
 Only for the cabinet of the API. login.flisk.si signs you in with GitHub and tells us your GitHub name and number, never your password or email.

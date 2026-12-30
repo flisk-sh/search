@@ -18,6 +18,7 @@ export const jsonScript = (v) => JSON.stringify(v).replace(/</g, '\\u003c').repl
 
 const svg = (d, size = 20, extra = '') => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
 export const ICON = {
+  mic: (s) => svg('<rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/>', s),
   search: (s) => svg('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>', s),
   // Advanced search: a sparkle, it opens chat.flisk.si in search mode.
   sparkle: (s) => svg('<path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>', s),
@@ -57,7 +58,7 @@ a{color:#1a4fd6;text-decoration:none}a:hover{text-decoration:underline}
 .box:focus-within{box-shadow:0 1px 8px rgba(32,33,36,.2);border-color:transparent}
 .box input{flex:1;min-width:0;border:0;outline:0;font:inherit;font-size:16px;background:transparent;color:inherit}
 .ib{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;border:0;background:transparent;color:#5f6368;cursor:pointer;flex:none}
-.ib:hover{background:#f1f3f4;text-decoration:none}.ib.adv{color:#7c3aed}.ib.go{color:#2563eb}
+.ib:hover{background:#f1f3f4;text-decoration:none}.ib.adv{color:#7c3aed}.ib.go{color:#2563eb}.ib[hidden]{display:none}.ib.mic[aria-pressed=true]{background:#2563eb;color:#fff}
 .logo{font-weight:700;font-size:22px;letter-spacing:-.02em;color:#1f2328;display:inline-flex;align-items:center;gap:6px}.logo b{font-weight:inherit}.logo span{color:#2563eb}.logo:hover{text-decoration:none}
 .home{min-height:calc(100vh - 110px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px}
 .home .logo{font-size:44px;margin-bottom:28px}.home form{width:min(620px,100%)}
@@ -111,9 +112,26 @@ const ANALYTICS = '<script defer data-domain="search.flisk.si" src="https://flis
 // The results page holds the query in its URL. Send only the origin as the referrer from here, so a click or a link to another page never carries the query to that site or to analytics.
 const REFERRER_ORIGIN = '<meta name="referrer" content="origin">';
 // `topic`: one word of the list in topics.js. The tracker sends it when the page closes, and never with Do Not Track.
-const shell = (lang, title, body, { bar = true, extraHead = '', topic = '', count = true } = {}) => `<!doctype html><html lang="${lang}"${topic ? ` data-flisk-topic="${topic}"` : ''}><head><meta charset="utf-8"><script src="/trace.js"></script><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="description" content="${esc(t('search.flisk.si: search the web and the map in one box. Free, no sign-in, no tracking ads.'))}"><link rel="icon" type="image/svg+xml" href="/icon.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="icon" type="image/png" sizes="16x16" href="/icon-16.png">${bar ? SEARCH_LINK : ''}${FONTS}<style>${CSS}${bar ? OV_CSS : ''}</style>${count ? ANALYTICS : ''}${extraHead}</head><body>${bar ? BAR : ''}${body}</body></html>`;
+const shell = (lang, title, body, { bar = true, extraHead = '', topic = '', count = true } = {}) => `<!doctype html><html lang="${lang}"${topic ? ` data-flisk-topic="${topic}"` : ''}><head><meta charset="utf-8"><script src="/trace.js"></script><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="description" content="${esc(t('search.flisk.si: search the web and the map in one box. Free, no sign-in, no tracking ads.'))}"><link rel="icon" type="image/svg+xml" href="/icon.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="icon" type="image/png" sizes="16x16" href="/icon-16.png">${bar ? SEARCH_LINK : ''}${FONTS}<style>${CSS}${bar ? OV_CSS : ''}</style>${count ? ANALYTICS : ''}${MIC_SCRIPT}${extraHead}</head><body>${bar ? BAR : ''}${body}</body></html>`;
 
-const searchBox = (q, chat, autofocus = false) => `<form class="box" action="/" method="get" role="search">${explicitLang ? `<input type="hidden" name="lang" value="${explicitLang}">` : ''}<input name="q" value="${esc(q)}" aria-label="${esc(t('Search'))}" placeholder="${esc(t('Search the web and the map'))}" autocomplete="off"${autofocus ? ' autofocus' : ''}><a class="ib adv" href="${esc(chatLink(chat, q))}" title="${esc(t('Advanced search with chat.flisk.si'))}" aria-label="${esc(t('Advanced search with chat.flisk.si'))}" data-adv>${ICON.sparkle(20)}</a><button class="ib go" type="submit" aria-label="${esc(t('Search'))}">${ICON.search(20)}</button></form>`;
+// The microphone (public/voice-mic.js, a copy of flisk-sh/gel's): it writes what a person says in the box. The script shows the button.
+const VOICE_WORDS = ['Talk',
+  'Stop',
+  'Opening the microphone…',
+  'Listening. Your voice stays on this device.',
+  'Listening. Flisk writes it down and does not keep the sound.',
+  'Your browser wants one more tap:',
+  'Writing…',
+  'I heard nothing. Press and try again.',
+  'The last part is missing.',
+  'The microphone is blocked. Allow it for this site in your browser.',
+  'No microphone was found.',
+  'Voice is busy now. Try again in a minute.',
+  'That did not work. Press again.'];
+const mic = (say = '') => `<button class="ib mic" type="button" data-voice-mic${say ? ` data-voice-say="${say}"` : ''} aria-label="${esc(t('Talk'))}" data-voice-words="${esc(JSON.stringify(Object.fromEntries(VOICE_WORDS.map((k) => [k, t(k)]))))}" hidden>${ICON.mic(20)}</button>`;
+const MIC_SCRIPT = '<script src="/voice-mic.js" defer></script>';
+
+const searchBox = (q, chat, autofocus = false) => `<form class="box" action="/" method="get" role="search">${explicitLang ? `<input type="hidden" name="lang" value="${explicitLang}">` : ''}<input name="q" value="${esc(q)}" aria-label="${esc(t('Search'))}" placeholder="${esc(t('Search the web and the map'))}" autocomplete="off"${autofocus ? ' autofocus' : ''}>${mic()}<a class="ib adv" href="${esc(chatLink(chat, q))}" title="${esc(t('Advanced search with chat.flisk.si'))}" aria-label="${esc(t('Advanced search with chat.flisk.si'))}" data-adv>${ICON.sparkle(20)}</a><button class="ib go" type="submit" aria-label="${esc(t('Search'))}">${ICON.search(20)}</button></form>`;
 // The advanced-search link follows what is typed, so it always asks chat the current words.
 const ADV_SCRIPT = (chat) => `<script>document.querySelectorAll('form.box').forEach(f=>{const i=f.querySelector('input'),a=f.querySelector('[data-adv]');i.addEventListener('input',()=>{a.href=${jsonScript(chat)}+'/?mode=search'+(i.value.trim()?'&q='+encodeURIComponent(i.value.trim()):'')})})</script>`;
 
@@ -334,6 +352,7 @@ html,body{background:transparent}body{padding:0;font-size:14px}
 .hd{font-size:12px;color:#5f6368;padding:8px 16px 2px;text-transform:uppercase;letter-spacing:.04em}
 .ft{display:flex;border-top:1px solid #f1f3f4}.ft a{flex:1;display:flex;gap:6px;align-items:center;justify-content:center;padding:10px;font-size:13px;font-weight:500}.ft a+a{border-left:1px solid #f1f3f4}.ft a.adv{color:#7c3aed}
 .msg{padding:12px 16px;color:#5f6368}
+.say{margin-top:6px;padding:10px 16px;background:#fff;border-radius:16px;box-shadow:0 2px 8px rgba(60,64,67,.3);color:#3c4043}
 `;
 
 export function embedPage({ q = '', chat, maps, self, lang = '' }) {
@@ -380,7 +399,7 @@ sync();if(C.q){inp.value=C.q;sync();full(true)}height();})();</script>`;
   return shell(
     t.lang,
     'search.flisk.si',
-    `<div class="wrap"><form class="box" action="${esc(self)}/" target="_blank" role="search"><span class="ib" aria-hidden="true">${ICON.search(20)}</span><input name="q" aria-label="${esc(t('Search Maps'))}" placeholder="${esc(t('Search maps.flisk.si'))}" autocomplete="off" enterkeyhint="search"><button type="button" class="ib" data-clear aria-label="${esc(t('Clear'))}" style="display:none">${ICON.x(18)}</button><a class="ib adv" target="_blank" rel="noopener" href="${esc(chatLink(chat, q))}" title="${esc(t('Advanced search with chat.flisk.si'))}" aria-label="${esc(t('Advanced search with chat.flisk.si'))}" data-adv>${ICON.sparkle(20)}</a></form><div class="drop" role="listbox"></div></div>${script}`,
+    `<div class="wrap"><form class="box" action="${esc(self)}/" target="_blank" role="search"><span class="ib" aria-hidden="true">${ICON.search(20)}</span><input name="q" aria-label="${esc(t('Search Maps'))}" placeholder="${esc(t('Search maps.flisk.si'))}" autocomplete="off" enterkeyhint="search"><button type="button" class="ib" data-clear aria-label="${esc(t('Clear'))}" style="display:none">${ICON.x(18)}</button>${mic('#say')}<a class="ib adv" target="_blank" rel="noopener" href="${esc(chatLink(chat, q))}" title="${esc(t('Advanced search with chat.flisk.si'))}" aria-label="${esc(t('Advanced search with chat.flisk.si'))}" data-adv>${ICON.sparkle(20)}</a></form><div class="say" id="say" hidden></div><div class="drop" role="listbox"></div></div>${script}`,
     // Not counted: somebody who opens Maps did not come to Search (docs/adr/0006).
     { bar: false, count: false, extraHead: `<style>${EMBED_CSS}</style>` },
   );
