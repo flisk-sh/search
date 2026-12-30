@@ -54,6 +54,9 @@ const origins = (env) => ({
   chat: String(env.CHAT_ORIGIN || 'https://chat.flisk.si').replace(/\/+$/, ''),
 });
 
+// The page of Inference that listens when somebody presses the microphone (flisk-sh/flisk-inference ADR 0010).
+const VOICE = 'https://inference.flisk.si';
+
 // Pages may be framed only by the Flisk analytics dashboard; /embed overrides this with maps.flisk.si.
 // `images`: more sites that the pictures of this page come from.
 export const csp = ({ framedBy = 'https://analytics.flisk.si', images = [] } = {}) =>
@@ -65,6 +68,7 @@ export const csp = ({ framedBy = 'https://analytics.flisk.si', images = [] } = {
     "script-src 'self' 'unsafe-inline' https://flisk.si https://flisk.sh",
     `img-src 'self' data: https://flisk.si https://icons.duckduckgo.com https://tile.openstreetmap.org https://upload.wikimedia.org https://thumb.wikimedia.org https://games.flisk.si https://videos.flisk.si https://library.flisk.si${images.map((x) => ` ${x}`).join('')}`,
     "connect-src 'self' https://analytics.flisk.si https://flisk.sh",
+    `frame-src ${VOICE}`, // the microphone (public/voice-mic.js)
     "form-action 'self'",
     `frame-ancestors ${framedBy}`,
     "base-uri 'none'",
@@ -76,7 +80,7 @@ const BASE_HEADERS = { 'x-content-type-options': 'nosniff', 'referrer-policy': '
 export const html = (body, { status = 200, framedBy, images, cacheSeconds = 0 } = {}) =>
   new Response(body, {
     status,
-    headers: { ...BASE_HEADERS, 'content-type': 'text/html; charset=utf-8', 'content-security-policy': csp({ framedBy, images }), 'cache-control': cacheSeconds ? `private, max-age=${cacheSeconds}` : 'no-store', vary: 'Accept-Language, Cookie' },
+    headers: { ...BASE_HEADERS, 'content-type': 'text/html; charset=utf-8', 'content-security-policy': csp({ framedBy, images }), 'permissions-policy': `microphone=(self "${VOICE}")`, 'cache-control': cacheSeconds ? `private, max-age=${cacheSeconds}` : 'no-store', vary: 'Accept-Language, Cookie' },
   });
 
 // Public data and no cookies, so any page may read it.
