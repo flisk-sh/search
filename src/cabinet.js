@@ -44,7 +44,7 @@ async function api({ req, env, url, user, now, deps }) {
   // The same search as the API, counted the same. It runs without a key, so nobody has to paste one into a page.
   if (path === '/api/console/try' && method === 'POST') return change(async () => {
     const input = searchInput(await bodyOf(req));
-    return json(await counted(env.DB, user.id, CONSOLE, () => search(input, deps), now));
+    return json(await counted(env, user.id, CONSOLE, () => search(input, deps), now, deps.waitUntil));
   });
   return null;
 }
