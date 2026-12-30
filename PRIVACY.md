@@ -11,6 +11,7 @@ For everybody, two numbers: a count of MCP tool calls, and how much of its free 
 - GitHub's number for your account, next to each of your keys. Your name is only in the cookie of your own browser.
 - For each key: the name you gave it, its last four characters, a hash (the key itself is not kept), when you made it and when it was last used.
 - How many calls you made on each day, for each key, for 31 days.
+- For each counted call, GitHub's number for your account and the time also go to [Flisk Usage](https://usage.flisk.si), another Flisk service. It keeps totals for each day for 13 months, and you see them on [platform.flisk.si](https://platform.flisk.si/usage). It does not get what you asked or which key you used. You can download or delete them on [account.flisk.si](https://account.flisk.si).
 
 The database is shared with [Ranker](https://ranker.flisk.si), another Flisk product, in tables of its own. What you ask and which pages you read are never stored or logged. Removing a key deletes its row at once.
 
@@ -46,6 +47,7 @@ The code calls or loads these hosts:
 - raw.githubusercontent.com (the typeface Flisk Sans; its stylesheet comes from flisk.si)
 - html.duckduckgo.com
 - login.flisk.si (sign-in to the cabinet)
+- usage.flisk.si (how many counted calls you made)
 - cloudflare-dns.com (the name of a site whose page the API reads)
 - the sites whose pages you ask the API to read. They see our robot, not you.
 - inference.flisk.si, only when you ask the API for a written answer (`/v1/answer`). It gets your question, passages of the pages found and your GitHub number, to count your free answers. Flisk keeps neither the question nor the passages. On a busy day it sends the question and the passages, not your number, to a free model on openrouter.ai.

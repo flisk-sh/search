@@ -92,6 +92,13 @@ service = "flisk-traces"
 entrypoint = "Intake"
 props = { app = "search" }
 
+# Counted calls of a person, numbers only, for their page in Flisk Platform (src/usage.js).
+[[services]]
+binding = "USAGE"
+service = "flisk-usage"
+entrypoint = "Intake"
+props = { app = "search" }
+
 # The commit of this version: the shared deploy tags it.
 [version_metadata]
 binding = "CF_VERSION_METADATA"

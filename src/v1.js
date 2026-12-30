@@ -8,6 +8,7 @@ import { startReader } from './reader.js';
 import { ROUTES as SITES, routeOf } from './sites.js';
 import { bestSources, readRules } from './gate.js';
 import { MAX_QUERY, searchWeb } from './web.js';
+import { tellCall } from './usage.js';
 import { topicWords } from './words.js';
 import { failed as traceError } from '../web/kit/server/trace.js';
 
@@ -137,17 +138,21 @@ export async function contents({ urls, maxText }, given) {
   return { requestId: requestId(), results, statuses };
 }
 
-/** Counts a call, makes it, and gives it back when it failed on our side. The cabinet's "Try it" uses it too. */
-export async function counted(db, userId, keyId, work, now = Date.now()) {
+/** Counts a call, makes it, and gives it back when it failed on our side. The cabinet's "Try it" uses it too. A call that stays counted is also told to Flisk Usage. */
+export async function counted(env, userId, keyId, work, now = Date.now(), waitUntil = undefined) {
+  const db = env.DB;
   const counts = await charge(db, userId, keyId, now);
   if (counts !== 'ok') {
     const wait = String(Math.max(1, Math.ceil((nextDay(now) - now) / 1000)));
     throw new ApiError(429, counts === 'person' ? 'day_limit' : 'day_limit_all', counts === 'person' ? `You made your ${CALLS_PER_PERSON} calls of today.` : `Everybody together made the ${CALLS_FOR_ALL} calls of today.`, { hint: 'Counting starts again at 00:00 UTC.', headers: { 'retry-after': wait } });
   }
   try {
-    return await work();
+    const done = await work();
+    tellCall(env, userId, now, waitUntil);
+    return done;
   } catch (e) {
     if (!(e instanceof ApiError) || e.status >= 500) await giveBack(db, userId, keyId, now);
+    else tellCall(env, userId, now, waitUntil);
     throw e;
   }
 }
@@ -163,7 +168,7 @@ export async function bodyOf(request) {
 
 const paid = (check, run) => async ({ request, env, key, deps, now }) => {
   const input = check(await bodyOf(request));
-  return counted(env.DB, key.userId, key.id, () => run(input, deps, { env, userId: key.userId, now }), now);
+  return counted(env, key.userId, key.id, () => run(input, deps, { env, userId: key.userId, now }), now, deps.waitUntil);
 };
 /** A call about sites (sites.js), from the API or from the cabinet: { status, body }. One that changes something is counted. */
 export async function siteCall({ call, id, request, env, userId, keyId, deps = {}, now, wake }) {
@@ -173,7 +178,7 @@ export async function siteCall({ call, id, request, env, userId, keyId, deps = {
   const body = call.body ? await bodyOf(request) : {};
   onlyFields(body, call.body ?? []);
   const work = () => call.run({ db: env.DB, userId, id, body, query, now, wake, deps: withLimits(deps) });
-  return call.free ? work() : counted(env.DB, userId, keyId, work, now);
+  return call.free ? work() : counted(env, userId, keyId, work, now, deps.waitUntil);
 }
 const siteRoutes = Object.fromEntries(Object.entries(SITES).map(([path, methods]) => [`/v1${path}`, Object.fromEntries(Object.entries(methods).map(([method, call]) => [method, async (given) => {
   const { status = 200, body } = await siteCall({ ...given, call, userId: given.key.userId, keyId: given.key.id });
