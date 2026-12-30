@@ -106,3 +106,8 @@ test('the search pages lead to the cabinet, and offer "Sign in" only without a s
     expect(await page.text()).toContain('/auth/start');
   }
 });
+
+test('/usage leads to the usage page', async () => {
+  const res = await handle(new Request(`${ORIGIN}/usage`), {}, {});
+  expect([res.status, res.headers.get('location')]).toEqual([302, '/console/use']);
+});
