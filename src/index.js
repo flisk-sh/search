@@ -136,6 +136,8 @@ export async function handle(request, env = {}, deps = {}) {
   if (isCabinetCall(url.pathname)) return cabinetCall(request, env, deps);
   if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405, headers: { allow: 'GET, HEAD' } });
   if (isCabinetPage(url.pathname)) return cabinetPage(request, env);
+  // The one address of usage on every Flisk site (flisk-sh/.github ADR-0022).
+  if (url.pathname === '/usage') return new Response(null, { status: 302, headers: { ...BASE_HEADERS, location: '/console/use' } });
   const q = cleanQuery(url.searchParams.get('q'));
   switch (url.pathname) {
     case '/zh': // a relative Location, so it stays on this host in local runs too
