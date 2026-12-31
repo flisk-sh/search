@@ -57,7 +57,8 @@ export function createWorker<E extends PortalEnv>({ slug, api, open, routes = []
 
     // Everything that changes something must come from a page of this site.
     if (!reading && !auth.fromOurPages(req, env)) return fail(403, 'This request did not come from this site.');
-    if (path === '/auth/logout' && req.method === 'POST') return signedOut(env);
+    // /auth/logout is the old address: a page opened before the move still calls it.
+    if ((path === '/auth/signout' || path === '/auth/logout') && req.method === 'POST') return signedOut(env);
     if (!path.startsWith('/api/')) return fail(404, 'Not found.');
 
     const call = { req, env, ctx, url, now, deps };
@@ -99,6 +100,6 @@ export function createWorker<E extends PortalEnv>({ slug, api, open, routes = []
         failed(req, e);
         return fail(500, 'Something broke on our side. Try again.');
       }
-    }, { routes: ['/api/me', '/auth/start', '/auth/done', '/auth/logout', ...routes], browser: true }) as (req: Request, env: E, ctx?: Ctx) => Promise<Response>,
+    }, { routes: ['/api/me', '/auth/start', '/auth/done', '/auth/signout', '/auth/logout', ...routes], browser: true }) as (req: Request, env: E, ctx?: Ctx) => Promise<Response>,
   };
 }
