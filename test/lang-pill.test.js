@@ -62,10 +62,10 @@ describe('language pill', () => {
   });
 
   test('each results row goes to the same page in that language, with the tab kept', async () => {
-    const h = await (await get('/?q=coffee%20shop&tab=web&lang=fr')).text();
+    const h = await (await get('/web?q=coffee%20shop&lang=fr')).text();
     const rows = pillRows(h);
-    expect(rows.find((r) => r.lang === 'ja').href).toBe('/?q=coffee%20shop&tab=web&lang=ja');
-    expect(rows.find((r) => r.lang === 'en').href).toBe('/?q=coffee%20shop&tab=web&lang=en');
+    expect(rows.find((r) => r.lang === 'ja').href).toBe('/web?q=coffee%20shop&lang=ja');
+    expect(rows.find((r) => r.lang === 'en').href).toBe('/web?q=coffee%20shop&lang=en');
   });
 
   test('the pill sits inside the results header bar, after the search box, and is the only pill', async () => {

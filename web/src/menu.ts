@@ -18,8 +18,8 @@ export function signalsOf({ sites, keys, left }: Known): Record<string, Signal |
   const open = sites?.filter(isOut).length ?? 0;
   return {
     [SITES]: open ? { text: `${open} to prove`, tone: 'bad' } : sites?.length ? { text: `${pages} in Search`, tone: pages ? 'good' : 'quiet' } : undefined,
-    '/console/keys': keys ? { text: String(keys), tone: 'quiet' } : undefined,
-    '/console/use': left === undefined ? undefined : { text: left ? `${left} left today` : 'None left today', tone: left ? 'quiet' : 'bad' },
+    '/keys': keys ? { text: String(keys), tone: 'quiet' } : undefined,
+    '/usage': left === undefined ? undefined : { text: left ? `${left} left today` : 'None left today', tone: left ? 'quiet' : 'bad' },
   };
 }
 

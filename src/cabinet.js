@@ -52,7 +52,7 @@ async function api({ req, env, url, user, now, deps }) {
 const portal = createWorker({ slug: 'search', api });
 
 export const isCabinetCall = (path) => path.startsWith('/auth/') || path === '/api/me' || path.startsWith('/api/console/');
-const PAGE = /^\/console(?:\/(?:keys|use|sites(?:\/[A-Za-z0-9_-]{1,64})?))?\/?$/;
+const PAGE = /^\/(?:keys|usage|console(?:\/sites(?:\/[A-Za-z0-9_-]{1,64})?)?)\/?$/;
 export const isCabinetPage = (path) => PAGE.test(path);
 
 /** If the browser has a session here, by name only: enough to choose a link, never to let somebody in. */

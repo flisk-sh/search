@@ -8,8 +8,8 @@ import { useMenu } from './src/menu.ts';
 export const ROWS: MenuItem[] = [
   { label: 'Try it', to: '/console', icon: MagnifyingGlassIcon, selectedIcon: SearchSolid, picture: 'search' },
   { label: 'Sites', to: '/console/sites', icon: GlobeAltIcon, selectedIcon: GlobeSolid, picture: 'host' },
-  { label: 'Keys', to: '/console/keys', icon: KeyIcon, selectedIcon: KeySolid, picture: 'login' },
-  { label: 'Usage', to: '/console/use', icon: ChartBarIcon, selectedIcon: ChartSolid, picture: 'flisk-analytics' },
+  { label: 'Keys', to: '/keys', icon: KeyIcon, selectedIcon: KeySolid, picture: 'login' },
+  { label: 'Usage', to: '/usage', icon: ChartBarIcon, selectedIcon: ChartSolid, picture: 'flisk-analytics' },
 ];
 
 export default definePortal({
@@ -25,8 +25,8 @@ export default definePortal({
     { path: '/console', title: 'Try it', page: lazy(() => import('./src/pages/Try.tsx')), words: ['search', 'api', 'question', 'пошук', 'спробувати'] },
     { path: '/console/sites', title: 'Sites', page: lazy(() => import('./src/pages/Sites.tsx')), words: ['index', 'console', 'webmaster', 'sitemap', 'pages', 'сайти', 'індексація'], needsSignIn: true },
     { path: '/console/sites/:id', title: 'Site', page: lazy(() => import('./src/pages/Site.tsx')), isHidden: true, needsSignIn: true },
-    { path: '/console/keys', title: 'Keys', page: lazy(() => import('./src/pages/Keys.tsx')), words: ['token', 'secret', 'api', 'ключі'], needsSignIn: true },
-    { path: '/console/use', title: 'Usage', page: lazy(() => import('./src/pages/Use.tsx')), words: ['usage', 'limit', 'calls', 'використання', 'ліміт'], needsSignIn: true },
+    { path: '/keys', title: 'Keys', page: lazy(() => import('./src/pages/Keys.tsx')), words: ['token', 'secret', 'api', 'ключі'], needsSignIn: true },
+    { path: '/usage', title: 'Usage', page: lazy(() => import('./src/pages/Use.tsx')), words: ['usage', 'limit', 'calls', 'використання', 'ліміт'], needsSignIn: true },
   ],
   links: [
     { label: 'API description', href: '/openapi.json', icon: DocumentTextIcon },

@@ -18,7 +18,7 @@ test.each([undefined, 'places', 'web', 'images', 'library', 'videos', 'games'])(
     expect(nav).toBeDefined();
     const active = [...nav.matchAll(/<a href="([^"]+)"[^>]* aria-current="page">/g)];
     expect(active.map((match) => match[1])).toEqual([
-      `/?q=%3Ccoffee%3E${tab ? `&amp;tab=${tab}` : ''}`,
+      `/${tab || ''}?q=%3Ccoffee%3E`,
     ]);
     expect(html.match(/<h1\b/g)).toHaveLength(1);
     expect(html).toContain('<h1 class="sr-only">Results for “&lt;coffee&gt;”</h1>');

@@ -182,6 +182,9 @@ const TABS = [
   ['games', 'Games', ICON.game(16)],
 ];
 const MORE_TABS = ['images', 'library', 'videos', 'games'];
+export const TAB_KEYS = TABS.map(([k]) => k).filter((k) => k !== 'all');
+/** Each kind of result is a page with its own path (flisk-sh/.github ADR-0024). */
+const resultsPath = (q, tab) => `${tab === 'all' ? '/' : `/${tab}`}?q=${encodeURIComponent(q)}`;
 
 // One OpenStreetMap tile around the first place, with the pin placed on its exact pixel.
 const preview = (p, tile, maps) => {
@@ -298,12 +301,12 @@ export function resultsPage({ q, tab, web, webError = '', places, more = {}, slo
   setLang(lang, explicit);
   const tabKey = TABS.some(([k]) => k === tab) ? tab : 'all';
   const tabs = `<nav class="tabs" aria-label="${esc(t('Result types'))}">${TABS.map(([k, label, icon]) => {
-    const href = `/?q=${encodeURIComponent(q)}${k === 'all' ? '' : `&tab=${k}`}${langQ()}`;
+    const href = `${resultsPath(q, k)}${langQ()}`;
     return `<a href="${esc(href)}"${k === tabKey ? ' class="on" aria-current="page"' : ''}>${icon}${t(label)}</a>`;
   }).join('')}<a href="${esc(mapsSearchLink(maps, q))}">${ICON.map(16)}${t('Maps')}</a><a class="adv" href="${esc(chatLink(chat, q))}">${ICON.sparkle(16)}${t('Advanced')}</a></nav>`;
   const heading = `<h1 class="sr-only">${esc(t('Results for “{q}”', { q }))}</h1>`;
   // Places ran out of time: say so, with a retry, so a cold lookup is not read as "nothing found".
-  const retry = slow ? `<p class="empty">${t('Places are slow to load. {link}, it is usually quick the second time.', { link: `<a href="/?q=${encodeURIComponent(q)}${tabKey === 'all' ? '' : `&tab=${tabKey}`}${langQ()}">${esc(t('Try again'))}</a>` })}</p>` : '';
+  const retry = slow ? `<p class="empty">${t('Places are slow to load. {link}, it is usually quick the second time.', { link: `<a href="${resultsPath(q, tabKey)}${langQ()}">${esc(t('Try again'))}</a>` })}</p>` : '';
   const note = shownFor ? `<p class="empty">${esc(t('No web results for “{q}”.', { q }))} <b>${esc(t('Showing results for “{q}”.', { q: shownFor }))}</b></p>` : '';
   // Pages that answer only the first word (markFirstWordOnly in web.js): left out where the map already answers, with a link to
   // see them; where nothing else fills the page they stay, under a line that says what they are.
@@ -312,12 +315,12 @@ export function resultsPage({ q, tab, web, webError = '', places, more = {}, slo
   const full = web.filter((r) => !r.matchesOnly);
   const shown = hide ? full : web;
   const line = !word ? '' : hide
-    ? `<p class="empty">${t('Pages that match only “{w}” are left out. {link}', { w: esc(word), link: `<a href="/?q=${encodeURIComponent(q)}&tab=web${langQ()}">${esc(t('Show them'))}</a>` })}</p>`
+    ? `<p class="empty">${t('Pages that match only “{w}” are left out. {link}', { w: esc(word), link: `<a href="${resultsPath(q, 'web')}${langQ()}">${esc(t('Show them'))}</a>` })}</p>`
     : `<p class="empty">${esc(t('These pages match only “{w}”, not the whole search.', { w: word }))}</p>`;
   const webList = web.length
     ? note + full.map(webResult).join('') + line + (hide ? '' : web.filter((r) => r.matchesOnly).map(webResult).join(''))
     : webError === 'upstream_unavailable'
-      ? `<p class="empty">${t('<b>Search sources are not answering right now.</b> {link} — the query itself is fine.', { link: `<a href="/?q=${encodeURIComponent(q)}${tabKey === 'all' ? '' : `&tab=${tabKey}`}${langQ()}">${esc(t('Try again'))}</a>` })}</p>`
+      ? `<p class="empty">${t('<b>Search sources are not answering right now.</b> {link} — the query itself is fine.', { link: `<a href="${resultsPath(q, tabKey)}${langQ()}">${esc(t('Try again'))}</a>` })}</p>`
       : `<p class="empty"><b>${esc(t('No web results for “{q}”.', { q }))}</b> ${t('Try other words, or ask {link}.', { link: `<a href="${esc(chatLink(chat, q))}">${esc(t('Advanced search'))}</a>` })}</p>`;
   let main;
   if (tabKey === 'places') {
@@ -334,7 +337,7 @@ export function resultsPage({ q, tab, web, webError = '', places, more = {}, slo
     main = `<main class="res${places.length ? '' : ' one'}"><div>${full.length || places.length ? overviewBox(q, chat, maps) : ''}<p class="meta">${t.count('web', shown.length)}${places.length ? `, ${t.count('place', places.length)}` : ''}</p>${retry}${moreSections({ images: more.images }, q)}${webList}${moreSections({ videos: more.videos, library: more.library, games: more.games }, q)}</div>${places.length ? `<aside>${placesCard({ q, places, maps, tile })}${askCard(chat, q)}</aside>` : ''}</main>`;
     if (!places.length) main = main.replace('</div></main>', `${askCard(chat, q)}</div></main>`);
   }
-  return shell(t.lang, `${q} - search.flisk.si`, `<header class="top"><a class="logo" href="/" aria-label="search.flisk">${ICON.search(24)}<b>search<span>.</span>flisk</b></a>${searchBox(q, chat)}${cabinetLinks(isIn)}${langPill((l) => `/?q=${encodeURIComponent(q)}${tabKey === 'all' ? '' : `&tab=${tabKey}`}&lang=${l}`)}</header>${tabs}${heading}${main}${ADV_SCRIPT(chat)}`, { extraHead: REFERRER_ORIGIN, topic: topicOf(q) });
+  return shell(t.lang, `${q} - search.flisk.si`, `<header class="top"><a class="logo" href="/" aria-label="search.flisk">${ICON.search(24)}<b>search<span>.</span>flisk</b></a>${searchBox(q, chat)}${cabinetLinks(isIn)}${langPill((l) => `${resultsPath(q, tabKey)}&lang=${l}`)}</header>${tabs}${heading}${main}${ADV_SCRIPT(chat)}`, { extraHead: REFERRER_ORIGIN, topic: topicOf(q) });
 }
 
 // ---- /embed: the mini search bar inside maps.flisk.si ----

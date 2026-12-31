@@ -1,5 +1,5 @@
 // search.flisk.si: search the web and the map in one box.
-//   GET /                 home, or results with ?q= (&tab=all|places|web|images|library|videos|games)
+//   GET /                 home, or all results with ?q=; /places, /web, /images, /library, /videos, /games?q= for one kind
 //   GET /zh/              the same page in Chinese; /?lang=zh still works and names /zh/ as its address
 //   GET /embed            the mini search bar that maps.flisk.si puts on its map (framed only by MAPS_ORIGIN)
 //   GET /api/search       { q, web, places }       web + places
@@ -23,7 +23,7 @@
 import { searchWeb, cleanQuery, searxFrom } from './web.js';
 import { searchMore, videoImageHosts } from './more.js';
 import { searchPlaces, reversePlace, coord, tileFor } from './places.js';
-import { homePage, resultsPage, embedPage, botPage } from './page.js';
+import { homePage, resultsPage, embedPage, botPage, TAB_KEYS } from './page.js';
 import { pickLang, homePath, LANGS } from './i18n.js';
 import { MAIN_CITY } from './main-city.js';
 import { placeDetails } from './details.js';
@@ -118,6 +118,20 @@ async function both(q, url, deps) {
   return { web, webError, degraded, places, placesFailed, more, slow: timedOut && !places.length, sources, shownFor };
 }
 
+/** Addresses these pages had before. A redirect keeps the rest of the query. */
+function movedTo(url) {
+  const { pathname } = url;
+  const page = { '/console/keys': '/keys', '/console/use': '/usage' }[pathname.replace(/\/$/, '')];
+  if (page) return `${page}${url.search}`;
+  if ((pathname !== '/' && pathname !== '/zh/') || !url.searchParams.has('tab')) return null;
+  const params = new URLSearchParams(url.search);
+  const tab = params.get('tab');
+  params.delete('tab');
+  if (pathname === '/zh/') params.set('lang', 'zh');
+  const rest = params.toString();
+  return `${TAB_KEYS.includes(tab) && cleanQuery(params.get('q')) ? `/${tab}` : '/'}${rest ? `?${rest}` : ''}`;
+}
+
 export async function handle(request, env = {}, deps = {}) {
   // Other Flisk services: a signed token decides, and they share one address, so no limit for each address.
   if (isService(new URL(request.url).pathname)) return handleService(request, env, deps);
@@ -136,10 +150,12 @@ export async function handle(request, env = {}, deps = {}) {
   if (isCabinetCall(url.pathname)) return cabinetCall(request, env, deps);
   if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405, headers: { allow: 'GET, HEAD' } });
   if (isCabinetPage(url.pathname)) return cabinetPage(request, env);
-  // The one address of usage on every Flisk site (flisk-sh/.github ADR-0022).
-  if (url.pathname === '/usage') return new Response(null, { status: 302, headers: { ...BASE_HEADERS, location: '/console/use' } });
+  const moved = movedTo(url);
+  if (moved) return new Response(null, { status: 301, headers: { ...BASE_HEADERS, location: moved } });
   const q = cleanQuery(url.searchParams.get('q'));
-  switch (url.pathname) {
+  const tab = url.pathname.slice(1);
+  if (TAB_KEYS.includes(tab) && !q) return new Response(null, { status: 302, headers: { ...BASE_HEADERS, location: '/' } });
+  switch (TAB_KEYS.includes(tab) ? '/' : url.pathname) {
     case '/zh': // a relative Location, so it stays on this host in local runs too
       return new Response(null, { status: 301, headers: { ...BASE_HEADERS, location: `/zh/${url.search}` } });
     case '/':
@@ -151,7 +167,7 @@ export async function handle(request, env = {}, deps = {}) {
       if (!q) return html(homePage({ ...o, lang, explicit, isIn, city: MAIN_CITY[request.cf?.country] || '' }), { cacheSeconds: 300 });
       const { web, webError, places, more, slow, shownFor } = await both(q, url, deps);
       const tile = places[0] ? tileFor(places[0].lat, places[0].lon, 15) : null;
-      return html(resultsPage({ q, tab: url.searchParams.get('tab') || 'all', web, webError, places, more, slow, shownFor, tile, lang, explicit, isIn, ...o }), { images: videoImageHosts(more.videos) });
+      return html(resultsPage({ q, tab: tab || 'all', web, webError, places, more, slow, shownFor, tile, lang, explicit, isIn, ...o }), { images: videoImageHosts(more.videos) });
     }
     case '/embed':
       return html(embedPage({ q, ...o, lang: url.searchParams.get('lang') ? pickLang('', url.searchParams.get('lang')) : '' }), { framedBy: o.maps, cacheSeconds: q ? 0 : 300 });

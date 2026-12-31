@@ -76,7 +76,7 @@ test('the built file has the same protection as the page', () => {
 test('the pages, and where a sign-in ends', async () => {
   const env = newEnv();
   const go = await as(env, null);
-  const page = await go('/console/keys');
+  const page = await go('/keys');
   expect([page.status, page.headers.get('content-security-policy')?.includes("frame-ancestors 'none'"), await page.text()]).toEqual([200, true, '<title>Flisk Search</title>']);
   expect((await go('/console/nope')).status).toBe(404);
   expect((await handle(new Request(`${ORIGIN}/console`), {}, {})).status).toBe(503);
@@ -107,7 +107,9 @@ test('the search pages lead to the cabinet, and offer "Sign in" only without a s
   }
 });
 
-test('/usage leads to the usage page', async () => {
-  const res = await handle(new Request(`${ORIGIN}/usage`), {}, {});
-  expect([res.status, res.headers.get('location')]).toEqual([302, '/console/use']);
+test('old addresses lead to the new ones', async () => {
+  for (const [old, now] of [['/console/use', '/usage'], ['/console/keys?lang=uk', '/keys?lang=uk'], ['/?q=a&tab=images&lang=fr', '/images?q=a&lang=fr'], ['/zh/?q=a&tab=web', '/web?q=a&lang=zh'], ['/?q=a&tab=all', '/?q=a'], ['/?tab=web', '/']]) {
+    const res = await handle(new Request(`${ORIGIN}${old}`), {}, {});
+    expect([res.status, res.headers.get('location')]).toEqual([301, now]);
+  }
 });

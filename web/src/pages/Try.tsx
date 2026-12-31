@@ -45,7 +45,7 @@ function Start() {
   return (
     <OpeningPage title="Search and read the web from your code" lead="One call finds pages, another reads the text of any public page. For your app, your script or your AI agent." picture={picture}
       notice={isFailed ? <Banner status="error" title="The sign-in did not finish. Try again." /> : undefined}
-      action={<Button label="Get a free key" variant="primary" size="lg" href={signInUrl('/console/keys')} />}>
+      action={<Button label="Get a free key" variant="primary" size="lg" href={signInUrl('/keys')} />}>
       <Part title="Ask a question, get pages back" about="You sign in with GitHub to get a key. Then this works."><Code question={SAMPLE} /></Part>
       <Part title="Good to know">
         <Grid columns={{ minWidth: 280, max: 2 }} gap={8}>
@@ -106,7 +106,7 @@ function Ask() {
         <VStack gap={3}>
           <Heading level={2}>The same call as code</Heading>
           <Code question={question} />
-          <Text color="secondary">You need a <Link href="/console/keys">key</Link>. Every field is in the <Link href="/openapi.json" isExternalLink>API description</Link>.</Text>
+          <Text color="secondary">You need a <Link href="/keys">key</Link>. Every field is in the <Link href="/openapi.json" isExternalLink>API description</Link>.</Text>
         </VStack>
       </VStack>
     </Page>

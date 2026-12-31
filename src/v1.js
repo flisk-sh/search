@@ -213,7 +213,7 @@ export async function handleApi(request, env, deps = {}, now = Date.now()) {
     if (!env.DB) throw new ApiError(503, 'not_ready', 'The API is not ready yet.');
     const given = /^Bearer (\S+)$/i.exec(request.headers.get('authorization') ?? '')?.[1];
     const key = given ? await findKey(env.DB, given) : null;
-    if (!key) throw new ApiError(401, 'bad_key', given ? 'This key does not work. It may have been removed.' : 'The call has no key.', { hint: 'Make a key at https://search.flisk.si/console/keys and send it as Authorization: Bearer <key>.', headers: { 'www-authenticate': 'Bearer' } });
+    if (!key) throw new ApiError(401, 'bad_key', given ? 'This key does not work. It may have been removed.' : 'The call has no key.', { hint: 'Make a key at https://search.flisk.si/keys and send it as Authorization: Bearer <key>.', headers: { 'www-authenticate': 'Bearer' } });
     const wake = async () => { if (env.READER) await startReader(env.READER); };
     const answer = await run({ request, env, key, deps, now, wake, id: site?.id });
     return answer instanceof Response ? answer : json(answer);
