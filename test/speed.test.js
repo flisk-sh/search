@@ -78,10 +78,10 @@ describe('a cold lookup that runs out of time', () => {
       if (u.includes('photon.komoot.io')) { await later(500); return Response.json({ features: [] }); }
       return new Response('no', { status: 503 });
     };
-    const r = await handle(new Request('https://search.flisk.si/?q=coffee+ljubljana&tab=places'), {}, { fetch, cache: null, soft: 20, placesWaitMs: 50 });
+    const r = await handle(new Request('https://search.flisk.si/places?q=coffee+ljubljana'), {}, { fetch, cache: null, soft: 20, placesWaitMs: 50 });
     const h = await r.text();
     expect(h).toContain('Places are slow to load');
-    expect(h).toContain('<a href="/?q=coffee%20ljubljana&tab=places">Try again</a>');
+    expect(h).toContain('<a href="/places?q=coffee%20ljubljana">Try again</a>');
     expect(h).not.toContain('No places found');
   });
 

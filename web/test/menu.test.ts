@@ -10,8 +10,8 @@ const open: Site = { id: 'b', address: 'https://shop.example/', state: 'unproven
 
 test('a row has an answer, and none before the API said it', () => {
   expect(Object.values(signalsOf({})).filter(Boolean)).toEqual([]);
-  expect(signalsOf({ sites: [], keys: 0, left: 0 })).toEqual({ '/console/sites': undefined, '/console/keys': undefined, '/console/use': { text: 'None left today', tone: 'bad' } });
-  expect(signalsOf({ sites: [proven], keys: 2, left: 88 })).toEqual({ '/console/sites': { text: '12 in Search', tone: 'good' }, '/console/keys': { text: '2', tone: 'quiet' }, '/console/use': { text: '88 left today', tone: 'quiet' } });
+  expect(signalsOf({ sites: [], keys: 0, left: 0 })).toEqual({ '/console/sites': undefined, '/keys': undefined, '/usage': { text: 'None left today', tone: 'bad' } });
+  expect(signalsOf({ sites: [proven], keys: 2, left: 88 })).toEqual({ '/console/sites': { text: '12 in Search', tone: 'good' }, '/keys': { text: '2', tone: 'quiet' }, '/usage': { text: '88 left today', tone: 'quiet' } });
 });
 
 test('a site that is not proven is the one alert, but not on its own page', () => {

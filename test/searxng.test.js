@@ -120,7 +120,7 @@ describe('an engine that read only the first word of the question', () => {
     const page = show();
     expect(page).not.toContain('https://texas.test/');
     expect(page).toContain('Pages that match only “dentist” are left out.');
-    expect(page).toContain('/?q=dentist%20Amsterdam&tab=web');
+    expect(page).toContain('/web?q=dentist%20Amsterdam');
     expect(page).not.toContain('No web results for');
     expect(page).not.toContain('<aside>'); // the map takes the main column
     const mixed = show({ web: [{ title: 'Tandarts Amsterdam', url: 'https://good.test/', snippet: '', source: 'searxng' }, ...web] });

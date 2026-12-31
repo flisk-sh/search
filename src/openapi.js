@@ -96,7 +96,7 @@ export const openapi = (origin) => ({
     title: 'Flisk Search API',
     version: '1.0.0',
     summary: 'Find pages and read their text.',
-    description: `Make a key at ${origin}/console/keys. It is free: ${CALLS_PER_PERSON} calls a day for one person, ${CALLS_FOR_ALL} for everybody together. No question is stored. It finds pages on Wikipedia, GitHub, Stack Overflow, Hacker News and arXiv, and it reads any public page.`,
+    description: `Make a key at ${origin}/keys. It is free: ${CALLS_PER_PERSON} calls a day for one person, ${CALLS_FOR_ALL} for everybody together. No question is stored. It finds pages on Wikipedia, GitHub, Stack Overflow, Hacker News and arXiv, and it reads any public page.`,
     license: { name: 'MIT', identifier: 'MIT' },
   },
   servers: [{ url: origin }],
@@ -246,7 +246,7 @@ export const llmsText = (origin) => `# Flisk Search
 ## API
 
 - [OpenAPI description](${origin}/openapi.json): every call, what it takes and what it answers
-- [Make a key](${origin}/console/keys): free, ${CALLS_PER_PERSON} calls a day
+- [Make a key](${origin}/keys): free, ${CALLS_PER_PERSON} calls a day
 - \`POST ${origin}/v1/search\`: pages for a question from Wikipedia, GitHub, Stack Overflow, Hacker News and arXiv, with passages or text if you ask
 - \`POST ${origin}/v1/contents\`: the text of up to ${MAX_READ} pages you name
 - \`POST ${origin}/v1/answer\`: a short written answer with its sources
