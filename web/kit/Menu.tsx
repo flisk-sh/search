@@ -77,13 +77,15 @@ const MODES: [Mode, string, typeof SunIcon][] = [['system', 'Same as my computer
 export function Account({ live, links = [], isInBar = false }: { live: Live; links?: PortalConfig['links']; isInBar?: boolean }) {
   const { mode, setMode } = useLook();
   const { who, signOut, hasSignIn } = useSession();
+  // A folded sidebar has no room for a row with arrows: the picture alone is the button, in the middle like the others.
+  const { isCollapsed } = useSideNavCollapse();
   if (who === undefined) return null;
   const label = who?.login ?? (hasSignIn ? 'Appearance and sign in' : 'Appearance');
   const picture = who ? <PersonPicture login={who.login} /> : <Icon icon={hasSignIn ? UserCircleIcon : SunIcon} size="sm" />;
-  return (
+  const menu = (
     <DropdownMenu menuWidth={240} placement={isInBar ? 'below' : 'above'} alignment={isInBar ? 'end' : 'start'}
       hasChevron={false} button={{ label, variant: 'ghost', icon: picture, isIconOnly: true }}
-      renderTrigger={isInBar ? undefined : (trigger) => <SideNavItem {...trigger} size="lg" label={label} icon={<Slot>{picture}</Slot>} endContent={<Icon icon={ChevronUpDownIcon} size="sm" color="secondary" />} onClick={(e) => trigger.onClick(e as MouseEvent<HTMLElement>)} />}
+      renderTrigger={isInBar || isCollapsed ? undefined : (trigger) => <SideNavItem {...trigger} size="lg" label={label} icon={<Slot>{picture}</Slot>} endContent={<Icon icon={ChevronUpDownIcon} size="sm" color="secondary" />} onClick={(e) => trigger.onClick(e as MouseEvent<HTMLElement>)} />}
       items={[
         { type: 'section', title: 'Appearance', items: MODES.map(([id, label, icon]) => ({ label: mode === id ? `${label} (now)` : label, icon, onClick: () => setMode(id) })) },
         ...(!hasSignIn ? [] : [{ type: 'section' as const, title: 'Account', items: who
@@ -98,6 +100,7 @@ export function Account({ live, links = [], isInBar = false }: { live: Live; lin
         ...(links.length ? [{ type: 'section' as const, title: 'About', items: links.map((l) => ({ label: l.label, icon: l.icon, onClick: () => { window.open(l.href, '_blank', 'noopener'); } })) }] : []),
       ]} />
   );
+  return isCollapsed && !isInBar ? <HStack hAlign="center">{menu}</HStack> : menu;
 }
 
 function Switcher({ name }: { name: string }) {
@@ -185,6 +188,16 @@ function Alert({ alert: { title, detail, action, to } }: { alert: NonNullable<Li
 
 /** One row of pictures: the first sites of the family, and the last one, which leads to all of them. */
 const ROW = 6;
+/** A folded sidebar has room for the picture alone, as for the account. */
+function UsageRow() {
+  const { isCollapsed } = useSideNavCollapse();
+  const href = 'https://platform.flisk.si/usage';
+  const picture = <Picture name="usage" label="Usage" />;
+  return isCollapsed
+    ? <Center><IconButton label="Usage" tooltip="Usage" variant="ghost" href={href} icon={picture} /></Center>
+    : <SideNavItem size="lg" label="Usage" href={href} icon={picture} />;
+}
+
 /** The portal itself is not "more". The family may call it by a shorter name ("Ship"), so its picture tells too. */
 const others = (sites: readonly Site[], { name, picture }: PortalConfig) => sites.filter((f) => f.name !== name && f.picture !== picture);
 const oneRow = <T,>(sites: readonly T[]) => (sites.length > ROW ? [...sites.slice(0, ROW - 1), ...sites.slice(-1)] : sites);
@@ -229,6 +242,11 @@ export function Sidebar({ config, live, path, onSearch, hasHeading = true }: { c
     i > 0 && section.isTitleHidden && <Divider key={`${section.title}-line`} />,
     <SideNavSection key={section.title} title={section.title} isHeaderHidden={section.isTitleHidden}><MenuItems items={section.items} path={path} /></SideNavSection>,
   ]);
+  // Usage counts the whole account, so every signed-in portal has the row and no portal writes it (flisk-sh/.github ADR-0025).
+  // A portal with its own screen called Usage keeps that one.
+  const { who } = useSession();
+  const labels = [...config.menu, ...(live.menu ?? []), ...(live.first ?? [])].flatMap((s) => s.items.map((i) => i.label));
+  const usage = who && !labels.includes('Usage') && <UsageRow />;
   // With something chosen, its screens are the menu, and the rest of the portal stands quietly at the foot.
   const rest = [...config.menu, ...(live.menu ?? [])];
   const make = create && (live.scope || live.isLoading) && <SideNavSection key="create" title={create.label} isHeaderHidden><SideNavItem size="lg" label={create.label} icon={<Slot><Icon icon={PlusIcon} size="sm" /></Slot>} href={create.to} /></SideNavSection>;
@@ -236,7 +254,7 @@ export function Sidebar({ config, live, path, onSearch, hasHeading = true }: { c
     <SideNav collapsible={{ hasButton: !hasHeading }} resizable={{ defaultWidth: 272, minWidth: 220, maxWidth: 400, autoSaveId: `${config.slug}_sidebar` }}
       header={hasHeading ? <Head config={config} isMobile={isMobile} /> : undefined}
       topContent={<Top config={config} live={live} onSearch={search} />}
-      footer={<>{!isMobile && <More config={config} />}<Account live={live} links={config.links} /></>}
+      footer={<>{usage}{!isMobile && <More config={config} />}<Account live={live} links={config.links} /></>}
       footerIcons={isMobile ? <BarSearch onSearch={onSearch} /> : undefined}>
       {live.first?.length
         ? <>{draw(live.first)}{live.alert && <Alert alert={live.alert} />}<MenuPart name="rest">{make}{draw(rest)}</MenuPart></>

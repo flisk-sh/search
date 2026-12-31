@@ -74,7 +74,7 @@ export function SessionProvider({ hasSignIn = true, whoCookieOf, children }: { h
       () => setWho(null),
     );
   }, [hasSignIn, whoCookieOf]);
-  const signOut = useCallback(async () => { await call('/auth/logout', { method: 'POST' }); location.assign('/'); }, []);
+  const signOut = useCallback(async () => { await call('/auth/signout', { method: 'POST' }); location.assign('/'); }, []);
   const value = useMemo(() => ({ who, signOut, switched, hasSignIn }), [who, signOut, switched, hasSignIn]);
   return <Session value={value}>{children}</Session>;
 }
