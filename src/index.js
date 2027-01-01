@@ -201,7 +201,9 @@ export async function handle(request, env = {}, deps = {}) {
           return json({ probes });
         } catch (e) { console.error('probe', e instanceof Error ? e.message : e); return json({ error: 'The model did not answer' }, 503); }
       }
-      if (env.READER) await startReader(env.READER); // the deploy asks for this address, and that starts the reader the first time
+      // The deploy asks for this address, and that starts the reader the first time. A reader that does not answer, as past the day's
+      // limit of Durable Objects, must not take the size of the index with it: the next question asks it again.
+      if (env.READER) await startReader(env.READER).catch((e) => console.error('reader start', e instanceof Error ? e.message : e));
       const size = await indexSize(env.DB);
       await cache?.put(kept, Response.json(size, { headers: { 'cache-control': 'public, max-age=300' } })).catch(() => {});
       return json(size);
