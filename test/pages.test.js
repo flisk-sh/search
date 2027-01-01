@@ -234,6 +234,18 @@ test('the index is one more source, and its size is public', async () => {
   expect((await handle(new Request('https://search.flisk.si/api/index'), {})).status).toBe(503);
 });
 
+test('the size of the index is told also when the reader cannot be started', async () => {
+  const s = await site({ [A]: page('Home', 'x') });
+  await s.run();
+  const READER = { idFromName: (n) => n, get: () => ({ fetch: async () => { throw new Error('Exceeded allowed volume of requests in Durable Objects free tier.'); } }) };
+  const log = spyOn(console, 'error').mockImplementation(() => {});
+  try {
+    const res = await handle(new Request('https://search.flisk.si/api/index'), { DB: s.db, READER }, { cache: null });
+    expect([res.status, (await res.json()).sites]).toEqual([200, 1]);
+    expect(log).toHaveBeenCalled();
+  } finally { log.mockRestore(); }
+});
+
 test('a result of our own index can be reported, without what was searched for', async () => {
   const { db: DB, run } = await site({ [A]: page('Box kite', 'How to build a box kite.') });
   await run();
