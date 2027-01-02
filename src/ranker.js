@@ -1,6 +1,8 @@
 // Products for a question, from ranker.flisk.si (our own index of tools, GitHub repos and their homepages). One more web source
 // for search.flisk.si: "kiro amazon install" finds Kiro's own site and its repo. Any failure, timeout or odd answer gives [].
-import { topicWords } from './words.js';
+import { isOurs } from './gate.js';
+import { isPeoples, isSiteOf } from './site-of.js';
+import { subjectWords, topicWords } from './words.js';
 
 export const RANKER_BASE = 'https://ranker.flisk.si';
 const MAX_MATCHES = 3;
@@ -9,10 +11,11 @@ const REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 
 const text = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 
-// Only an https homepage becomes a link (the same rule as web.js: no javascript: links on the page).
+// Only a web address becomes a link (the same rule as web.js: no javascript: links on the page). Some repos still say http://vite.dev.
 const httpsUrl = (u) => {
   try {
     const x = new URL(String(u ?? ''));
+    if (x.protocol === 'http:') x.protocol = 'https:';
     return x.protocol === 'https:' ? x.href : '';
   } catch {
     return '';
@@ -25,7 +28,23 @@ const named = (q, m) => {
   return topicWords(q).some((w) => names.has(w));
 };
 
-// Parses the ranker's JSON into web results { title, url, snippet }: the homepage (https only), then the GitHub repo.
+// "python asyncio gather" names Python, and TheAlgorithms/Python only happens to have that name; "css container queries" is not about
+// Apple's container. A product is the one that was named when its site or its owner says so:
+function isNamed(q, m, home) {
+  const name = m.name.toLowerCase();
+  const owner = m.repo.toLowerCase().split('/')[0];
+  if (isSiteOf(name, home) || (owner.length >= 4 && name.startsWith(owner))) return true; // kiro.dev, elastic/elasticsearch
+  if (!home || isPeoples(home) || isOurs(home)) return false;
+  const { hostname, pathname } = new URL(home);
+  const labels = hostname.split('.');
+  const words = topicWords(q);
+  if (labels.includes(name)) return true; // flask.palletsprojects.com
+  if (words.includes(owner) && labels.includes(owner)) return true; // "docker compose" and docs.docker.com/compose
+  return subjectWords(q)[0] === name && pathname.toLowerCase().split('/').includes(name); // developer.hashicorp.com/terraform
+}
+
+// Parses the ranker's JSON into web results { title, url, snippet }: the homepage, then the GitHub repo. Of a product that only has a word of
+// the question for a name there is the repo alone, marked `byChance`: web.js gives it no better place than any other repo.
 const toResults = (q, body) => {
   const list = Array.isArray(body?.matches) ? body.matches : [];
   const out = [];
@@ -36,8 +55,9 @@ const toResults = (q, body) => {
     const tagline = text(m.tagline, 300);
     const stars = Number.isFinite(m.stars) ? Math.max(0, Math.floor(m.stars)) : 0;
     const home = httpsUrl(m.homepage);
-    const checked = m.gate === 'recommended' ? { recommended: true } : {}; // it passed Ranker's own rules (its docs/adr/0007)
-    if (home) out.push({ title: tagline ? `${name}: ${tagline}` : name, url: home, snippet: tagline, ...checked });
+    const byChance = !isNamed(q, m, home);
+    const checked = byChance ? { byChance } : m.gate === 'recommended' ? { recommended: true } : {}; // it passed Ranker's own rules (its docs/adr/0007)
+    if (home && !byChance) out.push({ title: tagline ? `${name}: ${tagline}` : name, url: home, snippet: tagline, ...checked });
     if (REPO.test(m.repo)) out.push({ title: m.repo, url: `https://github.com/${m.repo}`, snippet: `${stars} stars. ${tagline}`, ...checked });
   }
   return out;

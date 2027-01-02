@@ -25,11 +25,29 @@ describe('ranker client (lookupProducts)', () => {
     ]);
   });
 
-  test('a non-https homepage is dropped, the repo result stays', async () => {
+  test('an http homepage becomes https; one that is no web address is dropped, the repo result stays', async () => {
     const r = await lookupProducts('kiro', { fetch: rankerFetch([], () => body([{ ...KIRO, homepage: 'http://kiro.dev' }])) });
-    expect(r.map((x) => x.url)).toEqual(['https://github.com/kirodotdev/Kiro']);
+    expect(r.map((x) => x.url)).toEqual(['https://kiro.dev/', 'https://github.com/kirodotdev/Kiro']);
     const js = await lookupProducts('kiro', { fetch: rankerFetch([], () => body([{ ...KIRO, homepage: 'javascript:alert(1)' }])) });
     expect(js.map((x) => x.url)).toEqual(['https://github.com/kirodotdev/Kiro']);
+  });
+
+  test('a product is the one that the question names, not one that only has a word of it for a name', async () => {
+    const ask = async (q, name, repo, homepage) => (await lookupProducts(q, { fetch: rankerFetch([], () => body([{ ...KIRO, name, slug: repo.replace('/', '-').toLowerCase(), repo, homepage }])) })).map((x) => [x.url, Boolean(x.byChance)]);
+    for (const [q, name, repo, home] of [
+      ['postgres row level security', 'postgres', 'postgres/postgres', 'https://www.postgresql.org/'],
+      ['flask blueprints', 'flask', 'pallets/flask', 'https://flask.palletsprojects.com/'],
+      ['terraform for_each', 'terraform', 'hashicorp/terraform', 'https://developer.hashicorp.com/terraform'],
+      ['install terraform', 'terraform', 'hashicorp/terraform', 'https://developer.hashicorp.com/terraform'],
+      ['docker compose healthcheck', 'compose', 'docker/compose', 'https://docs.docker.com/compose/'],
+      ['elasticsearch nested query', 'elasticsearch', 'elastic/elasticsearch', 'https://www.elastic.co/products/elasticsearch'],
+    ]) expect(await ask(q, name, repo, home)).toEqual([[home, false], [`https://github.com/${repo}`, false]]);
+    for (const [q, name, repo, home] of [
+      ['python asyncio gather', 'Python', 'TheAlgorithms/Python', 'https://thealgorithms.github.io/Python/'],
+      ['css container queries', 'container', 'apple/container', 'https://apple.github.io/container/documentation/'],
+      ['next.js app router caching', 'router', 'weave-os/router', 'https://weaveos.com/products/router'],
+      ['bun sqlite api', 'api', 'ksjhk/api', ''],
+    ]) expect(await ask(q, name, repo, home)).toEqual([[`https://github.com/${repo}`, true]]);
   });
 
   test('a timeout, a 500 or a garbage body gives []', async () => {
