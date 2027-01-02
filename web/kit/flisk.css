@@ -179,39 +179,39 @@
     --font-family-code: "JetBrains Mono", "SF Mono", Monaco, Consolas, monospace;
     --color-syntax-keyword: light-dark(#52237b, #ddb9f6);
     --color-syntax-string: light-dark(#004a05, #a8d4a6);
-    --color-syntax-comment: light-dark(#605f52, #adac9e);
+    --color-syntax-comment: light-dark(#4b6058, #a4a6ab);
     --color-syntax-number: light-dark(#622e00, #f2bd81);
     --color-syntax-function: light-dark(#203a6c, #bdc5eb);
     --color-syntax-type: light-dark(#52237b, #ddb9f6);
-    --color-syntax-variable: light-dark(#605f52, #adac9e);
-    --color-syntax-operator: light-dark(#605f52, #adac9e);
+    --color-syntax-variable: light-dark(#4b6058, #a4a6ab);
+    --color-syntax-operator: light-dark(#4b6058, #a4a6ab);
     --color-syntax-constant: light-dark(#622e00, #f2bd81);
     --color-syntax-tag: light-dark(#6f1400, #ffb09b);
     --color-syntax-attribute: light-dark(#443c00, #bcae4e);
     --color-syntax-property: light-dark(#00482d, #94d3bb);
-    --color-syntax-punctuation: light-dark(#605f52, #adac9e);
+    --color-syntax-punctuation: light-dark(#4b6058, #a4a6ab);
     --color-syntax-background: light-dark(#fdfbe4, #131107);
     --color-syntax-added: color-mix(in srgb, var(--color-success-muted) 25%, transparent);
     --color-syntax-removed: color-mix(in srgb, var(--color-error-muted) 25%, transparent);
     --color-syntax-diff-header: transparent;
     --color-syntax-added-marker: var(--color-syntax-punctuation);
     --color-syntax-removed-marker: var(--color-syntax-punctuation);
-    --color-accent: light-dark(#1f57ff, #8fb0ff);
-    --color-accent-muted: light-dark(#1f57ff26, #8fb0ff33);
-    --color-neutral: light-dark(#1b1b170f, #ffffff17);
-    --color-background-surface: light-dark(#ffffff, #111113);
-    --color-background-body: light-dark(#f8f8f4, #090a0b);
-    --color-overlay: light-dark(#1d1c1180, #261a13cc);
-    --color-overlay-hover: light-dark(#1b1b170d, #ffffff0d);
-    --color-overlay-pressed: light-dark(#1b1b171a, #ffffff1a);
-    --color-background-muted: light-dark(#f2f1ea, #222327);
-    --color-text-primary: light-dark(#1b1b17, #ecedee);
-    --color-text-secondary: light-dark(#5f5e55, #a4a6ab);
-    --color-text-disabled: light-dark(#adac9e, #605f52);
-    --color-text-accent: light-dark(#1f57ff, #8fb0ff);
+    --color-accent: light-dark(#137a52, #97b2d8);
+    --color-accent-muted: light-dark(#137a521f, #97b2d833);
+    --color-neutral: light-dark(#10251f0f, #ffffff17);
+    --color-background-surface: light-dark(#f4faf6, #111113);
+    --color-background-body: light-dark(#f4faf6, #090a0b);
+    --color-overlay: light-dark(#10251f80, #261a13cc);
+    --color-overlay-hover: light-dark(#10251f0d, #ffffff0d);
+    --color-overlay-pressed: light-dark(#10251f1a, #ffffff1a);
+    --color-background-muted: light-dark(#e6f3eb, #222327);
+    --color-text-primary: light-dark(#10251f, #ecedee);
+    --color-text-secondary: light-dark(#4b6058, #a4a6ab);
+    --color-text-disabled: light-dark(#a4a6ab, #4b6058);
+    --color-text-accent: light-dark(#137a52, #97b2d8);
     --color-on-dark: #ffffff;
-    --color-on-light: #1d1c11;
-    --color-on-accent: light-dark(#ffffff, #08102a);
+    --color-on-light: #10251f;
+    --color-on-accent: light-dark(#ffffff, #04120a);
     --color-on-success: light-dark(#b6e3b4, #013004);
     --color-on-error: light-dark(#ffece7, #4c0700);
     --color-on-warning: light-dark(#fff7c0, #2c2600);
@@ -225,24 +225,24 @@
     --color-on-success-muted: light-dark(#004a05, #a8d4a6);
     --color-on-warning-muted: light-dark(#443c00, #eedf75);
     --color-on-error-muted: light-dark(#6f1400, #ffd9cf);
-    --color-icon-accent: light-dark(#1f57ff, #8fb0ff);
-    --color-icon-primary: light-dark(#1b1b17, #ecedee);
-    --color-icon-secondary: light-dark(#5f5e55, #a4a6ab);
-    --color-icon-disabled: light-dark(#adac9e, #605f52);
+    --color-icon-accent: light-dark(#137a52, #97b2d8);
+    --color-icon-primary: light-dark(#10251f, #ecedee);
+    --color-icon-secondary: light-dark(#4b6058, #a4a6ab);
+    --color-icon-disabled: light-dark(#a4a6ab, #4b6058);
     --color-background-card: light-dark(#ffffff, #17181b);
     --color-background-popover: light-dark(#ffffff, #1d1e22);
-    --color-background-inverted: light-dark(#1b1b17, #ecedee);
+    --color-background-inverted: light-dark(#10251f, #ecedee);
     --color-error: light-dark(#821b00, #ffc5b5);
     --color-error-muted: light-dark(#821b0033, #ffc5b540);
     --color-warning: light-dark(#514700, #cdbe59);
     --color-warning-muted: light-dark(#51470033, #cdbe5940);
     --color-success: light-dark(#004a05, #83bc82);
     --color-success-muted: light-dark(#004a0533, #83bc8240);
-    --color-border: light-dark(#e4e2d8, #ffffff17);
-    --color-border-emphasized: light-dark(#cbc8bb, #ffffff3d);
-    --color-border-control: light-dark(#87857a, #ffffff66);
+    --color-border: light-dark(#d8e7de, #ffffff17);
+    --color-border-emphasized: light-dark(#bdd4c6, #ffffff3d);
+    --color-border-control: light-dark(#6b8379, #ffffff8c);
     --color-skeleton: light-dark(#e5e3d4, #49473b);
-    --color-shadow: light-dark(#1d1c111a, #0000004d);
+    --color-shadow: light-dark(#10251f1a, #0000004d);
     --color-tint-hover: light-dark(#000000, #ffffff);
     --size-element-sm: 32px;
     --size-element-md: 40px;
@@ -255,7 +255,7 @@
     --color-border-cyan: light-dark(#8dd2d3, #8dd2d3);
     --color-icon-cyan: light-dark(#004649, #004649);
     --color-text-cyan: light-dark(#004649, #004649);
-    --color-background-gray: light-dark(#f0edd4, #3a3b40);
+    --color-background-gray: light-dark(#d8e7de, #3a3b40);
     --color-border-gray: light-dark(#d6d3b8, #d6d3b8);
     --color-icon-gray: light-dark(#4a4732, #dcdde0);
     --color-text-gray: light-dark(#4a4732, #dcdde0);
@@ -290,19 +290,19 @@
     --radius-none: 0px;
     --radius-inner: 0.375rem;
     --radius-element: 0.75rem;
-    --radius-container: 1.25rem;
+    --radius-container: 1.75rem;
     --radius-page: 1.5rem;
     --radius-chat: 28px;
     --radius-full: 9999px;
-    --shadow-low: 0 2px 4px #1d1c110d, 0 4px 8px #1d1c111a;
-    --shadow-med: 0 2px 4px #1d1c110d, 0 4px 12px #1d1c111a;
-    --shadow-high: 0 4px 6px #1d1c111a, 0 12px 24px #1d1c1126;
+    --shadow-low: 0 2px 4px #10251f0d, 0 4px 8px #10251f1a;
+    --shadow-med: 0 2px 4px #10251f0d, 0 4px 12px #10251f1a;
+    --shadow-high: 0 4px 6px #10251f1a, 0 12px 24px #10251f26;
     --shadow-inset-hover: inset 0px 0px 0px 2px #79786a30;
     --shadow-inset-selected: inset 0px 0px 0px 2px #79786a50;
     --shadow-inset-success: inset 0px 0px 0px 2px #004a0530;
     --shadow-inset-warning: inset 0px 0px 0px 2px #51470030;
     --shadow-inset-error: inset 0px 0px 0px 2px #821b0030;
-    --color-on-info: light-dark(#FFFFFF, #1D1C11);
+    --color-on-info: light-dark(#FFFFFF, #10251f);
     --color-icon-info: var(--color-text-info);
     --color-icon-success: var(--color-text-success);
     --color-icon-warning: var(--color-text-warning);
@@ -435,11 +435,11 @@
   }
 
   .astryx-item[data-selected="selected"]:where(:is(.astryx-card[data-variant="blue"], .astryx-card[data-variant="cyan"], .astryx-card[data-variant="gray"], .astryx-card[data-variant="green"], .astryx-card[data-variant="orange"], .astryx-card[data-variant="pink"], .astryx-card[data-variant="purple"], .astryx-card[data-variant="red"], .astryx-card[data-variant="teal"], .astryx-card[data-variant="yellow"]) *):not(:where(:is(.astryx-card[data-variant="blue"], .astryx-card[data-variant="cyan"], .astryx-card[data-variant="gray"], .astryx-card[data-variant="green"], .astryx-card[data-variant="orange"], .astryx-card[data-variant="pink"], .astryx-card[data-variant="purple"], .astryx-card[data-variant="red"], .astryx-card[data-variant="teal"], .astryx-card[data-variant="yellow"]) :is(.astryx-card[data-variant="default"], .astryx-card[data-variant="muted"], .astryx-clickable-card[data-variant="default"], .astryx-clickable-card[data-variant="muted"], .astryx-selectable-card[data-variant="default"], .astryx-selectable-card[data-variant="muted"], .astryx-section[data-variant="section"], .astryx-section[data-variant="muted"], .astryx-app-shell[data-variant="surface"], .astryx-app-shell[data-variant="section"], .astryx-app-shell-header[data-variant="surface"], .astryx-app-shell-sidenav[data-variant="surface"], .astryx-layout-panel, .astryx-layout-content, .astryx-code, .astryx-avatar, .astryx-avatar-group-overflow, .astryx-segmented-control-item[data-selected="selected"], .astryx-step-indicator[data-progress="not-started"], .astryx-banner-content, .astryx-input-group-text, .astryx-text-input, .astryx-text-area, .astryx-number-input, .astryx-date-input, .astryx-date-range-input, .astryx-date-time-input-date-segment, .astryx-date-time-input-time-segment, .astryx-time-input, .astryx-file-input, .astryx-typeahead, .astryx-tokenizer, .astryx-selector[data-variant="input"], .astryx-multi-selector[data-variant="input"], .astryx-selector-popup, .astryx-multi-selector-popup, .astryx-dropdown-menu, .astryx-dropdown-menu-radio, .astryx-context-menu, .astryx-popover, .astryx-hover-card, .astryx-dialog, .astryx-drawer, .astryx-bottom-sheet, .astryx-chat-composer-drawer) *)) {
-    --color-text-secondary: light-dark(#4a4732, #605f52);
+    --color-text-secondary: light-dark(#4a4732, #4b6058);
   }
 
   .astryx-item[data-selected="selected"]:where(:is(.astryx-card[data-variant="blue"], .astryx-card[data-variant="cyan"], .astryx-card[data-variant="gray"], .astryx-card[data-variant="green"], .astryx-card[data-variant="orange"], .astryx-card[data-variant="pink"], .astryx-card[data-variant="purple"], .astryx-card[data-variant="red"], .astryx-card[data-variant="teal"], .astryx-card[data-variant="yellow"]) :is(.astryx-card[data-variant="default"], .astryx-card[data-variant="muted"], .astryx-clickable-card[data-variant="default"], .astryx-clickable-card[data-variant="muted"], .astryx-selectable-card[data-variant="default"], .astryx-selectable-card[data-variant="muted"], .astryx-section[data-variant="section"], .astryx-section[data-variant="muted"], .astryx-app-shell[data-variant="surface"], .astryx-app-shell[data-variant="section"], .astryx-app-shell-header[data-variant="surface"], .astryx-app-shell-sidenav[data-variant="surface"], .astryx-layout-panel, .astryx-layout-content, .astryx-code, .astryx-avatar, .astryx-avatar-group-overflow, .astryx-segmented-control-item[data-selected="selected"], .astryx-step-indicator[data-progress="not-started"], .astryx-banner-content, .astryx-input-group-text, .astryx-text-input, .astryx-text-area, .astryx-number-input, .astryx-date-input, .astryx-date-range-input, .astryx-date-time-input-date-segment, .astryx-date-time-input-time-segment, .astryx-time-input, .astryx-file-input, .astryx-typeahead, .astryx-tokenizer, .astryx-selector[data-variant="input"], .astryx-multi-selector[data-variant="input"], .astryx-selector-popup, .astryx-multi-selector-popup, .astryx-dropdown-menu, .astryx-dropdown-menu-radio, .astryx-context-menu, .astryx-popover, .astryx-hover-card, .astryx-dialog, .astryx-drawer, .astryx-bottom-sheet, .astryx-chat-composer-drawer) :is(.astryx-card[data-variant="blue"], .astryx-card[data-variant="cyan"], .astryx-card[data-variant="gray"], .astryx-card[data-variant="green"], .astryx-card[data-variant="orange"], .astryx-card[data-variant="pink"], .astryx-card[data-variant="purple"], .astryx-card[data-variant="red"], .astryx-card[data-variant="teal"], .astryx-card[data-variant="yellow"]) *):not(:where(:is(.astryx-card[data-variant="blue"], .astryx-card[data-variant="cyan"], .astryx-card[data-variant="gray"], .astryx-card[data-variant="green"], .astryx-card[data-variant="orange"], .astryx-card[data-variant="pink"], .astryx-card[data-variant="purple"], .astryx-card[data-variant="red"], .astryx-card[data-variant="teal"], .astryx-card[data-variant="yellow"]) :is(.astryx-card[data-variant="default"], .astryx-card[data-variant="muted"], .astryx-clickable-card[data-variant="default"], .astryx-clickable-card[data-variant="muted"], .astryx-selectable-card[data-variant="default"], .astryx-selectable-card[data-variant="muted"], .astryx-section[data-variant="section"], .astryx-section[data-variant="muted"], .astryx-app-shell[data-variant="surface"], .astryx-app-shell[data-variant="section"], .astryx-app-shell-header[data-variant="surface"], .astryx-app-shell-sidenav[data-variant="surface"], .astryx-layout-panel, .astryx-layout-content, .astryx-code, .astryx-avatar, .astryx-avatar-group-overflow, .astryx-segmented-control-item[data-selected="selected"], .astryx-step-indicator[data-progress="not-started"], .astryx-banner-content, .astryx-input-group-text, .astryx-text-input, .astryx-text-area, .astryx-number-input, .astryx-date-input, .astryx-date-range-input, .astryx-date-time-input-date-segment, .astryx-date-time-input-time-segment, .astryx-time-input, .astryx-file-input, .astryx-typeahead, .astryx-tokenizer, .astryx-selector[data-variant="input"], .astryx-multi-selector[data-variant="input"], .astryx-selector-popup, .astryx-multi-selector-popup, .astryx-dropdown-menu, .astryx-dropdown-menu-radio, .astryx-context-menu, .astryx-popover, .astryx-hover-card, .astryx-dialog, .astryx-drawer, .astryx-bottom-sheet, .astryx-chat-composer-drawer) :is(.astryx-card[data-variant="blue"], .astryx-card[data-variant="cyan"], .astryx-card[data-variant="gray"], .astryx-card[data-variant="green"], .astryx-card[data-variant="orange"], .astryx-card[data-variant="pink"], .astryx-card[data-variant="purple"], .astryx-card[data-variant="red"], .astryx-card[data-variant="teal"], .astryx-card[data-variant="yellow"]) :is(.astryx-card[data-variant="default"], .astryx-card[data-variant="muted"], .astryx-clickable-card[data-variant="default"], .astryx-clickable-card[data-variant="muted"], .astryx-selectable-card[data-variant="default"], .astryx-selectable-card[data-variant="muted"], .astryx-section[data-variant="section"], .astryx-section[data-variant="muted"], .astryx-app-shell[data-variant="surface"], .astryx-app-shell[data-variant="section"], .astryx-app-shell-header[data-variant="surface"], .astryx-app-shell-sidenav[data-variant="surface"], .astryx-layout-panel, .astryx-layout-content, .astryx-code, .astryx-avatar, .astryx-avatar-group-overflow, .astryx-segmented-control-item[data-selected="selected"], .astryx-step-indicator[data-progress="not-started"], .astryx-banner-content, .astryx-input-group-text, .astryx-text-input, .astryx-text-area, .astryx-number-input, .astryx-date-input, .astryx-date-range-input, .astryx-date-time-input-date-segment, .astryx-date-time-input-time-segment, .astryx-time-input, .astryx-file-input, .astryx-typeahead, .astryx-tokenizer, .astryx-selector[data-variant="input"], .astryx-multi-selector[data-variant="input"], .astryx-selector-popup, .astryx-multi-selector-popup, .astryx-dropdown-menu, .astryx-dropdown-menu-radio, .astryx-context-menu, .astryx-popover, .astryx-hover-card, .astryx-dialog, .astryx-drawer, .astryx-bottom-sheet, .astryx-chat-composer-drawer) *)) {
-    --color-text-secondary: light-dark(#4a4732, #605f52);
+    --color-text-secondary: light-dark(#4a4732, #4b6058);
   }
 
   .astryx-tree-list-item[data-selected="selected"] {
@@ -447,11 +447,11 @@
   }
 
   .astryx-tree-list-item[data-selected="selected"]:where(:is(.astryx-card[data-variant="blue"], .astryx-card[data-variant="cyan"], .astryx-card[data-variant="gray"], .astryx-card[data-variant="green"], .astryx-card[data-variant="orange"], .astryx-card[data-variant="pink"], .astryx-card[data-variant="purple"], .astryx-card[data-variant="red"], .astryx-card[data-variant="teal"], .astryx-card[data-variant="yellow"]) *):not(:where(:is(.astryx-card[data-variant="blue"], .astryx-card[data-variant="cyan"], .astryx-card[data-variant="gray"], .astryx-card[data-variant="green"], .astryx-card[data-variant="orange"], .astryx-card[data-variant="pink"], .astryx-card[data-variant="purple"], .astryx-card[data-variant="red"], .astryx-card[data-variant="teal"], .astryx-card[data-variant="yellow"]) :is(.astryx-card[data-variant="default"], .astryx-card[data-variant="muted"], .astryx-clickable-card[data-variant="default"], .astryx-clickable-card[data-variant="muted"], .astryx-selectable-card[data-variant="default"], .astryx-selectable-card[data-variant="muted"], .astryx-section[data-variant="section"], .astryx-section[data-variant="muted"], .astryx-app-shell[data-variant="surface"], .astryx-app-shell[data-variant="section"], .astryx-app-shell-header[data-variant="surface"], .astryx-app-shell-sidenav[data-variant="surface"], .astryx-layout-panel, .astryx-layout-content, .astryx-code, .astryx-avatar, .astryx-avatar-group-overflow, .astryx-segmented-control-item[data-selected="selected"], .astryx-step-indicator[data-progress="not-started"], .astryx-banner-content, .astryx-input-group-text, .astryx-text-input, .astryx-text-area, .astryx-number-input, .astryx-date-input, .astryx-date-range-input, .astryx-date-time-input-date-segment, .astryx-date-time-input-time-segment, .astryx-time-input, .astryx-file-input, .astryx-typeahead, .astryx-tokenizer, .astryx-selector[data-variant="input"], .astryx-multi-selector[data-variant="input"], .astryx-selector-popup, .astryx-multi-selector-popup, .astryx-dropdown-menu, .astryx-dropdown-menu-radio, .astryx-context-menu, .astryx-popover, .astryx-hover-card, .astryx-dialog, .astryx-drawer, .astryx-bottom-sheet, .astryx-chat-composer-drawer) *)) {
-    --color-text-secondary: light-dark(#4a4732, #605f52);
+    --color-text-secondary: light-dark(#4a4732, #4b6058);
   }
 
   .astryx-tree-list-item[data-selected="selected"]:where(:is(.astryx-card[data-variant="blue"], .astryx-card[data-variant="cyan"], .astryx-card[data-variant="gray"], .astryx-card[data-variant="green"], .astryx-card[data-variant="orange"], .astryx-card[data-variant="pink"], .astryx-card[data-variant="purple"], .astryx-card[data-variant="red"], .astryx-card[data-variant="teal"], .astryx-card[data-variant="yellow"]) :is(.astryx-card[data-variant="default"], .astryx-card[data-variant="muted"], .astryx-clickable-card[data-variant="default"], .astryx-clickable-card[data-variant="muted"], .astryx-selectable-card[data-variant="default"], .astryx-selectable-card[data-variant="muted"], .astryx-section[data-variant="section"], .astryx-section[data-variant="muted"], .astryx-app-shell[data-variant="surface"], .astryx-app-shell[data-variant="section"], .astryx-app-shell-header[data-variant="surface"], .astryx-app-shell-sidenav[data-variant="surface"], .astryx-layout-panel, .astryx-layout-content, .astryx-code, .astryx-avatar, .astryx-avatar-group-overflow, .astryx-segmented-control-item[data-selected="selected"], .astryx-step-indicator[data-progress="not-started"], .astryx-banner-content, .astryx-input-group-text, .astryx-text-input, .astryx-text-area, .astryx-number-input, .astryx-date-input, .astryx-date-range-input, .astryx-date-time-input-date-segment, .astryx-date-time-input-time-segment, .astryx-time-input, .astryx-file-input, .astryx-typeahead, .astryx-tokenizer, .astryx-selector[data-variant="input"], .astryx-multi-selector[data-variant="input"], .astryx-selector-popup, .astryx-multi-selector-popup, .astryx-dropdown-menu, .astryx-dropdown-menu-radio, .astryx-context-menu, .astryx-popover, .astryx-hover-card, .astryx-dialog, .astryx-drawer, .astryx-bottom-sheet, .astryx-chat-composer-drawer) :is(.astryx-card[data-variant="blue"], .astryx-card[data-variant="cyan"], .astryx-card[data-variant="gray"], .astryx-card[data-variant="green"], .astryx-card[data-variant="orange"], .astryx-card[data-variant="pink"], .astryx-card[data-variant="purple"], .astryx-card[data-variant="red"], .astryx-card[data-variant="teal"], .astryx-card[data-variant="yellow"]) *):not(:where(:is(.astryx-card[data-variant="blue"], .astryx-card[data-variant="cyan"], .astryx-card[data-variant="gray"], .astryx-card[data-variant="green"], .astryx-card[data-variant="orange"], .astryx-card[data-variant="pink"], .astryx-card[data-variant="purple"], .astryx-card[data-variant="red"], .astryx-card[data-variant="teal"], .astryx-card[data-variant="yellow"]) :is(.astryx-card[data-variant="default"], .astryx-card[data-variant="muted"], .astryx-clickable-card[data-variant="default"], .astryx-clickable-card[data-variant="muted"], .astryx-selectable-card[data-variant="default"], .astryx-selectable-card[data-variant="muted"], .astryx-section[data-variant="section"], .astryx-section[data-variant="muted"], .astryx-app-shell[data-variant="surface"], .astryx-app-shell[data-variant="section"], .astryx-app-shell-header[data-variant="surface"], .astryx-app-shell-sidenav[data-variant="surface"], .astryx-layout-panel, .astryx-layout-content, .astryx-code, .astryx-avatar, .astryx-avatar-group-overflow, .astryx-segmented-control-item[data-selected="selected"], .astryx-step-indicator[data-progress="not-started"], .astryx-banner-content, .astryx-input-group-text, .astryx-text-input, .astryx-text-area, .astryx-number-input, .astryx-date-input, .astryx-date-range-input, .astryx-date-time-input-date-segment, .astryx-date-time-input-time-segment, .astryx-time-input, .astryx-file-input, .astryx-typeahead, .astryx-tokenizer, .astryx-selector[data-variant="input"], .astryx-multi-selector[data-variant="input"], .astryx-selector-popup, .astryx-multi-selector-popup, .astryx-dropdown-menu, .astryx-dropdown-menu-radio, .astryx-context-menu, .astryx-popover, .astryx-hover-card, .astryx-dialog, .astryx-drawer, .astryx-bottom-sheet, .astryx-chat-composer-drawer) :is(.astryx-card[data-variant="blue"], .astryx-card[data-variant="cyan"], .astryx-card[data-variant="gray"], .astryx-card[data-variant="green"], .astryx-card[data-variant="orange"], .astryx-card[data-variant="pink"], .astryx-card[data-variant="purple"], .astryx-card[data-variant="red"], .astryx-card[data-variant="teal"], .astryx-card[data-variant="yellow"]) :is(.astryx-card[data-variant="default"], .astryx-card[data-variant="muted"], .astryx-clickable-card[data-variant="default"], .astryx-clickable-card[data-variant="muted"], .astryx-selectable-card[data-variant="default"], .astryx-selectable-card[data-variant="muted"], .astryx-section[data-variant="section"], .astryx-section[data-variant="muted"], .astryx-app-shell[data-variant="surface"], .astryx-app-shell[data-variant="section"], .astryx-app-shell-header[data-variant="surface"], .astryx-app-shell-sidenav[data-variant="surface"], .astryx-layout-panel, .astryx-layout-content, .astryx-code, .astryx-avatar, .astryx-avatar-group-overflow, .astryx-segmented-control-item[data-selected="selected"], .astryx-step-indicator[data-progress="not-started"], .astryx-banner-content, .astryx-input-group-text, .astryx-text-input, .astryx-text-area, .astryx-number-input, .astryx-date-input, .astryx-date-range-input, .astryx-date-time-input-date-segment, .astryx-date-time-input-time-segment, .astryx-time-input, .astryx-file-input, .astryx-typeahead, .astryx-tokenizer, .astryx-selector[data-variant="input"], .astryx-multi-selector[data-variant="input"], .astryx-selector-popup, .astryx-multi-selector-popup, .astryx-dropdown-menu, .astryx-dropdown-menu-radio, .astryx-context-menu, .astryx-popover, .astryx-hover-card, .astryx-dialog, .astryx-drawer, .astryx-bottom-sheet, .astryx-chat-composer-drawer) *)) {
-    --color-text-secondary: light-dark(#4a4732, #605f52);
+    --color-text-secondary: light-dark(#4a4732, #4b6058);
   }
 
   .astryx-citation[data-variant="number"] {
@@ -459,11 +459,11 @@
   }
 
   .astryx-citation[data-variant="number"]:where(:is(.astryx-card[data-variant="blue"], .astryx-card[data-variant="cyan"], .astryx-card[data-variant="gray"], .astryx-card[data-variant="green"], .astryx-card[data-variant="orange"], .astryx-card[data-variant="pink"], .astryx-card[data-variant="purple"], .astryx-card[data-variant="red"], .astryx-card[data-variant="teal"], .astryx-card[data-variant="yellow"]) *):not(:where(:is(.astryx-card[data-variant="blue"], .astryx-card[data-variant="cyan"], .astryx-card[data-variant="gray"], .astryx-card[data-variant="green"], .astryx-card[data-variant="orange"], .astryx-card[data-variant="pink"], .astryx-card[data-variant="purple"], .astryx-card[data-variant="red"], .astryx-card[data-variant="teal"], .astryx-card[data-variant="yellow"]) :is(.astryx-card[data-variant="default"], .astryx-card[data-variant="muted"], .astryx-clickable-card[data-variant="default"], .astryx-clickable-card[data-variant="muted"], .astryx-selectable-card[data-variant="default"], .astryx-selectable-card[data-variant="muted"], .astryx-section[data-variant="section"], .astryx-section[data-variant="muted"], .astryx-app-shell[data-variant="surface"], .astryx-app-shell[data-variant="section"], .astryx-app-shell-header[data-variant="surface"], .astryx-app-shell-sidenav[data-variant="surface"], .astryx-layout-panel, .astryx-layout-content, .astryx-code, .astryx-avatar, .astryx-avatar-group-overflow, .astryx-segmented-control-item[data-selected="selected"], .astryx-step-indicator[data-progress="not-started"], .astryx-banner-content, .astryx-input-group-text, .astryx-text-input, .astryx-text-area, .astryx-number-input, .astryx-date-input, .astryx-date-range-input, .astryx-date-time-input-date-segment, .astryx-date-time-input-time-segment, .astryx-time-input, .astryx-file-input, .astryx-typeahead, .astryx-tokenizer, .astryx-selector[data-variant="input"], .astryx-multi-selector[data-variant="input"], .astryx-selector-popup, .astryx-multi-selector-popup, .astryx-dropdown-menu, .astryx-dropdown-menu-radio, .astryx-context-menu, .astryx-popover, .astryx-hover-card, .astryx-dialog, .astryx-drawer, .astryx-bottom-sheet, .astryx-chat-composer-drawer) *)) {
-    --color-text-secondary: light-dark(#4a4732, #605f52);
+    --color-text-secondary: light-dark(#4a4732, #4b6058);
   }
 
   .astryx-citation[data-variant="number"]:where(:is(.astryx-card[data-variant="blue"], .astryx-card[data-variant="cyan"], .astryx-card[data-variant="gray"], .astryx-card[data-variant="green"], .astryx-card[data-variant="orange"], .astryx-card[data-variant="pink"], .astryx-card[data-variant="purple"], .astryx-card[data-variant="red"], .astryx-card[data-variant="teal"], .astryx-card[data-variant="yellow"]) :is(.astryx-card[data-variant="default"], .astryx-card[data-variant="muted"], .astryx-clickable-card[data-variant="default"], .astryx-clickable-card[data-variant="muted"], .astryx-selectable-card[data-variant="default"], .astryx-selectable-card[data-variant="muted"], .astryx-section[data-variant="section"], .astryx-section[data-variant="muted"], .astryx-app-shell[data-variant="surface"], .astryx-app-shell[data-variant="section"], .astryx-app-shell-header[data-variant="surface"], .astryx-app-shell-sidenav[data-variant="surface"], .astryx-layout-panel, .astryx-layout-content, .astryx-code, .astryx-avatar, .astryx-avatar-group-overflow, .astryx-segmented-control-item[data-selected="selected"], .astryx-step-indicator[data-progress="not-started"], .astryx-banner-content, .astryx-input-group-text, .astryx-text-input, .astryx-text-area, .astryx-number-input, .astryx-date-input, .astryx-date-range-input, .astryx-date-time-input-date-segment, .astryx-date-time-input-time-segment, .astryx-time-input, .astryx-file-input, .astryx-typeahead, .astryx-tokenizer, .astryx-selector[data-variant="input"], .astryx-multi-selector[data-variant="input"], .astryx-selector-popup, .astryx-multi-selector-popup, .astryx-dropdown-menu, .astryx-dropdown-menu-radio, .astryx-context-menu, .astryx-popover, .astryx-hover-card, .astryx-dialog, .astryx-drawer, .astryx-bottom-sheet, .astryx-chat-composer-drawer) :is(.astryx-card[data-variant="blue"], .astryx-card[data-variant="cyan"], .astryx-card[data-variant="gray"], .astryx-card[data-variant="green"], .astryx-card[data-variant="orange"], .astryx-card[data-variant="pink"], .astryx-card[data-variant="purple"], .astryx-card[data-variant="red"], .astryx-card[data-variant="teal"], .astryx-card[data-variant="yellow"]) *):not(:where(:is(.astryx-card[data-variant="blue"], .astryx-card[data-variant="cyan"], .astryx-card[data-variant="gray"], .astryx-card[data-variant="green"], .astryx-card[data-variant="orange"], .astryx-card[data-variant="pink"], .astryx-card[data-variant="purple"], .astryx-card[data-variant="red"], .astryx-card[data-variant="teal"], .astryx-card[data-variant="yellow"]) :is(.astryx-card[data-variant="default"], .astryx-card[data-variant="muted"], .astryx-clickable-card[data-variant="default"], .astryx-clickable-card[data-variant="muted"], .astryx-selectable-card[data-variant="default"], .astryx-selectable-card[data-variant="muted"], .astryx-section[data-variant="section"], .astryx-section[data-variant="muted"], .astryx-app-shell[data-variant="surface"], .astryx-app-shell[data-variant="section"], .astryx-app-shell-header[data-variant="surface"], .astryx-app-shell-sidenav[data-variant="surface"], .astryx-layout-panel, .astryx-layout-content, .astryx-code, .astryx-avatar, .astryx-avatar-group-overflow, .astryx-segmented-control-item[data-selected="selected"], .astryx-step-indicator[data-progress="not-started"], .astryx-banner-content, .astryx-input-group-text, .astryx-text-input, .astryx-text-area, .astryx-number-input, .astryx-date-input, .astryx-date-range-input, .astryx-date-time-input-date-segment, .astryx-date-time-input-time-segment, .astryx-time-input, .astryx-file-input, .astryx-typeahead, .astryx-tokenizer, .astryx-selector[data-variant="input"], .astryx-multi-selector[data-variant="input"], .astryx-selector-popup, .astryx-multi-selector-popup, .astryx-dropdown-menu, .astryx-dropdown-menu-radio, .astryx-context-menu, .astryx-popover, .astryx-hover-card, .astryx-dialog, .astryx-drawer, .astryx-bottom-sheet, .astryx-chat-composer-drawer) :is(.astryx-card[data-variant="blue"], .astryx-card[data-variant="cyan"], .astryx-card[data-variant="gray"], .astryx-card[data-variant="green"], .astryx-card[data-variant="orange"], .astryx-card[data-variant="pink"], .astryx-card[data-variant="purple"], .astryx-card[data-variant="red"], .astryx-card[data-variant="teal"], .astryx-card[data-variant="yellow"]) :is(.astryx-card[data-variant="default"], .astryx-card[data-variant="muted"], .astryx-clickable-card[data-variant="default"], .astryx-clickable-card[data-variant="muted"], .astryx-selectable-card[data-variant="default"], .astryx-selectable-card[data-variant="muted"], .astryx-section[data-variant="section"], .astryx-section[data-variant="muted"], .astryx-app-shell[data-variant="surface"], .astryx-app-shell[data-variant="section"], .astryx-app-shell-header[data-variant="surface"], .astryx-app-shell-sidenav[data-variant="surface"], .astryx-layout-panel, .astryx-layout-content, .astryx-code, .astryx-avatar, .astryx-avatar-group-overflow, .astryx-segmented-control-item[data-selected="selected"], .astryx-step-indicator[data-progress="not-started"], .astryx-banner-content, .astryx-input-group-text, .astryx-text-input, .astryx-text-area, .astryx-number-input, .astryx-date-input, .astryx-date-range-input, .astryx-date-time-input-date-segment, .astryx-date-time-input-time-segment, .astryx-time-input, .astryx-file-input, .astryx-typeahead, .astryx-tokenizer, .astryx-selector[data-variant="input"], .astryx-multi-selector[data-variant="input"], .astryx-selector-popup, .astryx-multi-selector-popup, .astryx-dropdown-menu, .astryx-dropdown-menu-radio, .astryx-context-menu, .astryx-popover, .astryx-hover-card, .astryx-dialog, .astryx-drawer, .astryx-bottom-sheet, .astryx-chat-composer-drawer) *)) {
-    --color-text-secondary: light-dark(#4a4732, #605f52);
+    --color-text-secondary: light-dark(#4a4732, #4b6058);
   }
 
   .astryx-file-input[data-mode="dropzone"] {
@@ -471,22 +471,22 @@
   }
 
   .astryx-file-input {
-    --color-text-primary: light-dark(#1d1c11, #f3f2e2);
-    --color-text-secondary: light-dark(#605f52, #adac9e);
-    --color-text-accent: light-dark(#225bff, #8fb0ff);
+    --color-text-primary: light-dark(#10251f, #ecedee);
+    --color-text-secondary: light-dark(#4b6058, #a4a6ab);
+    --color-text-accent: light-dark(#137a52, #97b2d8);
   }
 
   .astryx-top-nav-heading {
-    color: light-dark(#225bff, #8fb0ff);
-    --color-text-primary: light-dark(#225bff, #8fb0ff);
+    color: light-dark(#137a52, #97b2d8);
+    --color-text-primary: light-dark(#137a52, #97b2d8);
   }
 
   .astryx-top-nav-item {
-    color: light-dark(#225bff, #8fb0ffcc);
+    color: light-dark(#137a52, #97b2d8cc);
   }
 
   .astryx-top-nav-item[data-selected="selected"] {
-    color: light-dark(#194ce8, #8fb0ff);
+    color: light-dark(#137a52, #97b2d8);
     background-color: transparent;
   }
 
@@ -515,27 +515,32 @@
   }
 
   .astryx-button[data-variant="secondary"] {
-    background-color: transparent;
+    background-color: light-dark(#e6f3eb, #151619);
     border-width: 1px;
     border-style: solid;
-    border-color: light-dark(#225bff, #8fb0ff);
-    color: light-dark(#225bff, #8fb0ff);
+    border-color: transparent;
+    color: light-dark(#10251f, #ecedee);
     padding-inline: calc(var(--spacing-3) - 1px);
   }
 
   @media (hover: hover) {
   .astryx-button[data-variant="secondary"]:hover:where(:not(:disabled,[aria-disabled="true"])) {
-    background-color: light-dark(#225bff14, #8fb0ff14);
+    background-color: light-dark(#137a5214, #97b2d814);
   }
   }
 
   .astryx-button[data-variant="ghost"] {
-    color: light-dark(#225bff, #8fb0ff);
+    color: light-dark(#137a52, #97b2d8);
   }
 
   .astryx-button[data-variant="destructive"] {
     background-color: light-dark(#ffd9cf, #ffb09b);
     color: light-dark(#3b0200, #6f1400);
+  }
+
+  .astryx-button[data-variant="primary"] {
+    background-color: light-dark(#10251f, #4e7bbc);
+    color: #ffffff;
   }
 
   .astryx-badge {
@@ -546,27 +551,27 @@
 
   .astryx-badge[data-variant="info"] {
     background-color: #4d82ff;
-    color: #1d1c11;
+    color: #10251f;
   }
 
   .astryx-badge[data-variant="neutral"] {
     background-color: #fdee8c;
-    color: #194ce8;
+    color: #137a52;
   }
 
   .astryx-badge[data-variant="success"] {
     background-color: #7bbf7a;
-    color: #1d1c11;
+    color: #10251f;
   }
 
   .astryx-badge[data-variant="warning"] {
     background-color: #dfcf5b;
-    color: #1d1c11;
+    color: #10251f;
   }
 
   .astryx-badge[data-variant="error"] {
     background-color: #e56241;
-    color: #1d1c11;
+    color: #10251f;
   }
 
   .astryx-banner[data-status="info"] {
@@ -604,95 +609,95 @@
   }
 
   .astryx-card[data-variant="info"] {
-    --color-text-primary: #1d1c11;
-    --color-text-secondary: #605f52;
+    --color-text-primary: #10251f;
+    --color-text-secondary: #4b6058;
   }
 
   .astryx-card[data-variant="success"] {
-    --color-text-primary: #1d1c11;
-    --color-text-secondary: #605f52;
+    --color-text-primary: #10251f;
+    --color-text-secondary: #4b6058;
   }
 
   .astryx-card[data-variant="warning"] {
-    --color-text-primary: #1d1c11;
-    --color-text-secondary: #605f52;
+    --color-text-primary: #10251f;
+    --color-text-secondary: #4b6058;
   }
 
   .astryx-card[data-variant="error"] {
-    --color-text-primary: #1d1c11;
-    --color-text-secondary: #605f52;
+    --color-text-primary: #10251f;
+    --color-text-secondary: #4b6058;
   }
 
   .astryx-card[data-variant="blue"] {
-    --color-text-accent: #194ce8;
-    --color-text-primary: #1d1c11;
-    --color-text-secondary: #605f52;
+    --color-text-accent: #137a52;
+    --color-text-primary: #10251f;
+    --color-text-secondary: #4b6058;
   }
 
   .astryx-card[data-variant="cyan"] {
-    --color-text-accent: #194ce8;
-    --color-text-primary: #1d1c11;
-    --color-text-secondary: #605f52;
+    --color-text-accent: #137a52;
+    --color-text-primary: #10251f;
+    --color-text-secondary: #4b6058;
   }
 
   .astryx-card[data-variant="gray"] {
-    --color-text-accent: #194ce8;
-    --color-text-primary: #1d1c11;
-    --color-text-secondary: #605f52;
+    --color-text-accent: #137a52;
+    --color-text-primary: #10251f;
+    --color-text-secondary: #4b6058;
   }
 
   .astryx-card[data-variant="green"] {
-    --color-text-accent: #194ce8;
-    --color-text-primary: #1d1c11;
-    --color-text-secondary: #605f52;
+    --color-text-accent: #137a52;
+    --color-text-primary: #10251f;
+    --color-text-secondary: #4b6058;
   }
 
   .astryx-card[data-variant="orange"] {
-    --color-text-accent: #194ce8;
-    --color-text-primary: #1d1c11;
-    --color-text-secondary: #605f52;
+    --color-text-accent: #137a52;
+    --color-text-primary: #10251f;
+    --color-text-secondary: #4b6058;
   }
 
   .astryx-card[data-variant="pink"] {
-    --color-text-accent: #194ce8;
-    --color-text-primary: #1d1c11;
-    --color-text-secondary: #605f52;
+    --color-text-accent: #137a52;
+    --color-text-primary: #10251f;
+    --color-text-secondary: #4b6058;
   }
 
   .astryx-card[data-variant="purple"] {
-    --color-text-accent: #194ce8;
-    --color-text-primary: #1d1c11;
-    --color-text-secondary: #605f52;
+    --color-text-accent: #137a52;
+    --color-text-primary: #10251f;
+    --color-text-secondary: #4b6058;
   }
 
   .astryx-card[data-variant="red"] {
-    --color-text-accent: #194ce8;
-    --color-text-primary: #1d1c11;
-    --color-text-secondary: #605f52;
+    --color-text-accent: #137a52;
+    --color-text-primary: #10251f;
+    --color-text-secondary: #4b6058;
   }
 
   .astryx-card[data-variant="teal"] {
-    --color-text-accent: #194ce8;
-    --color-text-primary: #1d1c11;
-    --color-text-secondary: #605f52;
+    --color-text-accent: #137a52;
+    --color-text-primary: #10251f;
+    --color-text-secondary: #4b6058;
   }
 
   .astryx-card[data-variant="yellow"] {
-    --color-text-accent: #194ce8;
-    --color-text-primary: #1d1c11;
-    --color-text-secondary: #605f52;
+    --color-text-accent: #137a52;
+    --color-text-primary: #10251f;
+    --color-text-secondary: #4b6058;
   }
 
   .astryx-card[data-variant="muted"] {
-    --color-text-primary: light-dark(#1d1c11, #f3f2e2);
-    --color-text-secondary: light-dark(#605f52, #adac9e);
-    --color-text-accent: light-dark(#225bff, #8fb0ff);
+    --color-text-primary: light-dark(#10251f, #ecedee);
+    --color-text-secondary: light-dark(#4b6058, #a4a6ab);
+    --color-text-accent: light-dark(#137a52, #97b2d8);
   }
 
   .astryx-card[data-variant="default"] {
-    --color-text-primary: light-dark(#1d1c11, #f3f2e2);
-    --color-text-secondary: light-dark(#605f52, #adac9e);
-    --color-text-accent: light-dark(#225bff, #8fb0ff);
+    --color-text-primary: light-dark(#10251f, #ecedee);
+    --color-text-secondary: light-dark(#4b6058, #a4a6ab);
+    --color-text-accent: light-dark(#137a52, #97b2d8);
   }
 
   .astryx-section {
@@ -700,19 +705,19 @@
   }
 
   .astryx-section[data-variant="section"] {
-    --color-text-primary: light-dark(#1d1c11, #f3f2e2);
-    --color-text-secondary: light-dark(#605f52, #adac9e);
-    --color-text-accent: light-dark(#225bff, #8fb0ff);
+    --color-text-primary: light-dark(#10251f, #ecedee);
+    --color-text-secondary: light-dark(#4b6058, #a4a6ab);
+    --color-text-accent: light-dark(#137a52, #97b2d8);
   }
 
   .astryx-section[data-variant="muted"] {
-    --color-text-primary: light-dark(#1d1c11, #f3f2e2);
-    --color-text-secondary: light-dark(#605f52, #adac9e);
-    --color-text-accent: light-dark(#225bff, #8fb0ff);
+    --color-text-primary: light-dark(#10251f, #ecedee);
+    --color-text-secondary: light-dark(#4b6058, #a4a6ab);
+    --color-text-accent: light-dark(#137a52, #97b2d8);
   }
 
   .astryx-progress-bar-track {
-    background-color: light-dark(#e5e3d4, #2b2c31);
+    background-color: light-dark(#d8e7de, #2b2c31);
   }
 
   .astryx-progress-bar-fill[data-variant="success"] {
@@ -749,23 +754,23 @@
 
   .astryx-field-status[data-type="success"] {
     background-color: #7bbf7a;
-    color: #1d1c11;
+    color: #10251f;
   }
 
   .astryx-field-status[data-type="warning"] {
     background-color: #dfcf5b;
-    color: #1d1c11;
+    color: #10251f;
   }
 
   .astryx-field-status[data-type="error"] {
     background-color: #e56241;
-    color: #1d1c11;
+    color: #10251f;
   }
 
   .astryx-text-input {
-    --color-text-primary: light-dark(#1d1c11, #f3f2e2);
-    --color-text-secondary: light-dark(#605f52, #adac9e);
-    --color-text-accent: light-dark(#225bff, #8fb0ff);
+    --color-text-primary: light-dark(#10251f, #ecedee);
+    --color-text-secondary: light-dark(#4b6058, #a4a6ab);
+    --color-text-accent: light-dark(#137a52, #97b2d8);
     padding-block: var(--spacing-2);
     padding-inline: var(--spacing-3);
   }
@@ -786,9 +791,9 @@
   }
 
   .astryx-text-area {
-    --color-text-primary: light-dark(#1d1c11, #f3f2e2);
-    --color-text-secondary: light-dark(#605f52, #adac9e);
-    --color-text-accent: light-dark(#225bff, #8fb0ff);
+    --color-text-primary: light-dark(#10251f, #ecedee);
+    --color-text-secondary: light-dark(#4b6058, #a4a6ab);
+    --color-text-accent: light-dark(#137a52, #97b2d8);
     padding-block: var(--spacing-2);
     --_textarea-inline-padding: var(--spacing-3);
   }
@@ -809,9 +814,9 @@
   }
 
   .astryx-number-input {
-    --color-text-primary: light-dark(#1d1c11, #f3f2e2);
-    --color-text-secondary: light-dark(#605f52, #adac9e);
-    --color-text-accent: light-dark(#225bff, #8fb0ff);
+    --color-text-primary: light-dark(#10251f, #ecedee);
+    --color-text-secondary: light-dark(#4b6058, #a4a6ab);
+    --color-text-accent: light-dark(#137a52, #97b2d8);
     --astryx-number-input-padding-inline: var(--spacing-3);
     --astryx-number-input-padding-block-start: var(--spacing-2);
     --astryx-number-input-padding-block-end: var(--spacing-2);
@@ -833,9 +838,9 @@
   }
 
   .astryx-date-input {
-    --color-text-primary: light-dark(#1d1c11, #f3f2e2);
-    --color-text-secondary: light-dark(#605f52, #adac9e);
-    --color-text-accent: light-dark(#225bff, #8fb0ff);
+    --color-text-primary: light-dark(#10251f, #ecedee);
+    --color-text-secondary: light-dark(#4b6058, #a4a6ab);
+    --color-text-accent: light-dark(#137a52, #97b2d8);
     padding-block: var(--spacing-2);
     padding-inline: var(--spacing-3);
   }
@@ -856,9 +861,9 @@
   }
 
   .astryx-time-input {
-    --color-text-primary: light-dark(#1d1c11, #f3f2e2);
-    --color-text-secondary: light-dark(#605f52, #adac9e);
-    --color-text-accent: light-dark(#225bff, #8fb0ff);
+    --color-text-primary: light-dark(#10251f, #ecedee);
+    --color-text-secondary: light-dark(#4b6058, #a4a6ab);
+    --color-text-accent: light-dark(#137a52, #97b2d8);
     padding-block: var(--spacing-2);
     padding-inline: var(--spacing-3);
   }
@@ -902,20 +907,20 @@
     background-color: transparent;
     border-width: 1.5px;
     border-style: solid;
-    border-color: light-dark(#225bff, #8fb0ff);
-    color: light-dark(#225bff, #8fb0ff);
+    border-color: light-dark(#137a52, #97b2d8);
+    color: light-dark(#137a52, #97b2d8);
   }
 
   @media (hover: hover) {
   .astryx-selector[data-variant="secondary"]:hover:not([data-disabled], [data-readonly], .astryx-input-group *):where(:not(:disabled,[aria-disabled="true"])) {
-    background-color: light-dark(#225bff14, #8fb0ff14);
+    background-color: light-dark(#137a5214, #97b2d814);
   }
   }
 
   .astryx-selector[data-variant="input"] {
-    --color-text-primary: light-dark(#1d1c11, #f3f2e2);
-    --color-text-secondary: light-dark(#605f52, #adac9e);
-    --color-text-accent: light-dark(#225bff, #8fb0ff);
+    --color-text-primary: light-dark(#10251f, #ecedee);
+    --color-text-secondary: light-dark(#4b6058, #a4a6ab);
+    --color-text-accent: light-dark(#137a52, #97b2d8);
   }
 
   .astryx-multi-selector {
@@ -942,40 +947,40 @@
     background-color: transparent;
     border-width: 1.5px;
     border-style: solid;
-    border-color: light-dark(#225bff, #8fb0ff);
-    color: light-dark(#225bff, #8fb0ff);
+    border-color: light-dark(#137a52, #97b2d8);
+    color: light-dark(#137a52, #97b2d8);
   }
 
   @media (hover: hover) {
   .astryx-multi-selector[data-variant="secondary"]:hover:not([data-disabled], [data-readonly], .astryx-input-group *):where(:not(:disabled,[aria-disabled="true"])) {
-    background-color: light-dark(#225bff14, #8fb0ff14);
+    background-color: light-dark(#137a5214, #97b2d814);
   }
   }
 
   .astryx-multi-selector[data-variant="input"] {
-    --color-text-primary: light-dark(#1d1c11, #f3f2e2);
-    --color-text-secondary: light-dark(#605f52, #adac9e);
-    --color-text-accent: light-dark(#225bff, #8fb0ff);
+    --color-text-primary: light-dark(#10251f, #ecedee);
+    --color-text-secondary: light-dark(#4b6058, #a4a6ab);
+    --color-text-accent: light-dark(#137a52, #97b2d8);
   }
 
   .astryx-complex-selector[data-variant="secondary"] {
     background-color: transparent;
     border-width: 1.5px;
     border-style: solid;
-    border-color: light-dark(#225bff, #8fb0ff);
-    color: light-dark(#225bff, #8fb0ff);
+    border-color: light-dark(#137a52, #97b2d8);
+    color: light-dark(#137a52, #97b2d8);
   }
 
   @media (hover: hover) {
   .astryx-complex-selector[data-variant="secondary"]:hover:not(:has(> :is(:disabled, [aria-disabled="true"]))) {
-    background-color: light-dark(#225bff14, #8fb0ff14);
+    background-color: light-dark(#137a5214, #97b2d814);
   }
   }
 
   .astryx-typeahead {
-    --color-text-primary: light-dark(#1d1c11, #f3f2e2);
-    --color-text-secondary: light-dark(#605f52, #adac9e);
-    --color-text-accent: light-dark(#225bff, #8fb0ff);
+    --color-text-primary: light-dark(#10251f, #ecedee);
+    --color-text-secondary: light-dark(#4b6058, #a4a6ab);
+    --color-text-accent: light-dark(#137a52, #97b2d8);
     padding-block: var(--spacing-2);
     padding-inline: var(--spacing-3);
   }
@@ -996,9 +1001,9 @@
   }
 
   .astryx-tokenizer {
-    --color-text-primary: light-dark(#1d1c11, #f3f2e2);
-    --color-text-secondary: light-dark(#605f52, #adac9e);
-    --color-text-accent: light-dark(#225bff, #8fb0ff);
+    --color-text-primary: light-dark(#10251f, #ecedee);
+    --color-text-secondary: light-dark(#4b6058, #a4a6ab);
+    --color-text-accent: light-dark(#137a52, #97b2d8);
     padding-block: var(--spacing-2);
     padding-inline: var(--spacing-3);
   }
@@ -1019,196 +1024,196 @@
   }
 
   .astryx-clickable-card[data-variant="default"] {
-    --color-text-primary: light-dark(#1d1c11, #f3f2e2);
-    --color-text-secondary: light-dark(#605f52, #adac9e);
-    --color-text-accent: light-dark(#225bff, #8fb0ff);
+    --color-text-primary: light-dark(#10251f, #ecedee);
+    --color-text-secondary: light-dark(#4b6058, #a4a6ab);
+    --color-text-accent: light-dark(#137a52, #97b2d8);
   }
 
   .astryx-clickable-card[data-variant="muted"] {
-    --color-text-primary: light-dark(#1d1c11, #f3f2e2);
-    --color-text-secondary: light-dark(#605f52, #adac9e);
-    --color-text-accent: light-dark(#225bff, #8fb0ff);
+    --color-text-primary: light-dark(#10251f, #ecedee);
+    --color-text-secondary: light-dark(#4b6058, #a4a6ab);
+    --color-text-accent: light-dark(#137a52, #97b2d8);
   }
 
   .astryx-selectable-card[data-variant="default"] {
-    --color-text-primary: light-dark(#1d1c11, #f3f2e2);
-    --color-text-secondary: light-dark(#605f52, #adac9e);
-    --color-text-accent: light-dark(#225bff, #8fb0ff);
+    --color-text-primary: light-dark(#10251f, #ecedee);
+    --color-text-secondary: light-dark(#4b6058, #a4a6ab);
+    --color-text-accent: light-dark(#137a52, #97b2d8);
   }
 
   .astryx-selectable-card[data-variant="muted"] {
-    --color-text-primary: light-dark(#1d1c11, #f3f2e2);
-    --color-text-secondary: light-dark(#605f52, #adac9e);
-    --color-text-accent: light-dark(#225bff, #8fb0ff);
+    --color-text-primary: light-dark(#10251f, #ecedee);
+    --color-text-secondary: light-dark(#4b6058, #a4a6ab);
+    --color-text-accent: light-dark(#137a52, #97b2d8);
   }
 
   .astryx-app-shell[data-variant="surface"] {
-    --color-text-primary: light-dark(#1d1c11, #f3f2e2);
-    --color-text-secondary: light-dark(#605f52, #adac9e);
-    --color-text-accent: light-dark(#225bff, #8fb0ff);
+    --color-text-primary: light-dark(#10251f, #ecedee);
+    --color-text-secondary: light-dark(#4b6058, #a4a6ab);
+    --color-text-accent: light-dark(#137a52, #97b2d8);
   }
 
   .astryx-app-shell[data-variant="section"] {
-    --color-text-primary: light-dark(#1d1c11, #f3f2e2);
-    --color-text-secondary: light-dark(#605f52, #adac9e);
-    --color-text-accent: light-dark(#225bff, #8fb0ff);
+    --color-text-primary: light-dark(#10251f, #ecedee);
+    --color-text-secondary: light-dark(#4b6058, #a4a6ab);
+    --color-text-accent: light-dark(#137a52, #97b2d8);
   }
 
   .astryx-app-shell-header[data-variant="surface"] {
-    --color-text-primary: light-dark(#1d1c11, #f3f2e2);
-    --color-text-secondary: light-dark(#605f52, #adac9e);
-    --color-text-accent: light-dark(#225bff, #8fb0ff);
+    --color-text-primary: light-dark(#10251f, #ecedee);
+    --color-text-secondary: light-dark(#4b6058, #a4a6ab);
+    --color-text-accent: light-dark(#137a52, #97b2d8);
   }
 
   .astryx-app-shell-sidenav[data-variant="surface"] {
-    --color-text-primary: light-dark(#1d1c11, #f3f2e2);
-    --color-text-secondary: light-dark(#605f52, #adac9e);
-    --color-text-accent: light-dark(#225bff, #8fb0ff);
+    --color-text-primary: light-dark(#10251f, #ecedee);
+    --color-text-secondary: light-dark(#4b6058, #a4a6ab);
+    --color-text-accent: light-dark(#137a52, #97b2d8);
   }
 
   .astryx-layout-panel {
-    --color-text-primary: light-dark(#1d1c11, #f3f2e2);
-    --color-text-secondary: light-dark(#605f52, #adac9e);
-    --color-text-accent: light-dark(#225bff, #8fb0ff);
+    --color-text-primary: light-dark(#10251f, #ecedee);
+    --color-text-secondary: light-dark(#4b6058, #a4a6ab);
+    --color-text-accent: light-dark(#137a52, #97b2d8);
   }
 
   .astryx-layout-content {
-    --color-text-primary: light-dark(#1d1c11, #f3f2e2);
-    --color-text-secondary: light-dark(#605f52, #adac9e);
-    --color-text-accent: light-dark(#225bff, #8fb0ff);
+    --color-text-primary: light-dark(#10251f, #ecedee);
+    --color-text-secondary: light-dark(#4b6058, #a4a6ab);
+    --color-text-accent: light-dark(#137a52, #97b2d8);
   }
 
   .astryx-code {
-    --color-text-primary: light-dark(#1d1c11, #f3f2e2);
-    --color-text-secondary: light-dark(#605f52, #adac9e);
-    --color-text-accent: light-dark(#225bff, #8fb0ff);
+    --color-text-primary: light-dark(#10251f, #ecedee);
+    --color-text-secondary: light-dark(#4b6058, #a4a6ab);
+    --color-text-accent: light-dark(#137a52, #97b2d8);
   }
 
   .astryx-avatar {
-    --color-text-primary: light-dark(#1d1c11, #f3f2e2);
-    --color-text-secondary: light-dark(#605f52, #adac9e);
-    --color-text-accent: light-dark(#225bff, #8fb0ff);
+    --color-text-primary: light-dark(#10251f, #ecedee);
+    --color-text-secondary: light-dark(#4b6058, #a4a6ab);
+    --color-text-accent: light-dark(#137a52, #97b2d8);
   }
 
   .astryx-avatar-group-overflow {
-    --color-text-primary: light-dark(#1d1c11, #f3f2e2);
-    --color-text-secondary: light-dark(#605f52, #adac9e);
-    --color-text-accent: light-dark(#225bff, #8fb0ff);
+    --color-text-primary: light-dark(#10251f, #ecedee);
+    --color-text-secondary: light-dark(#4b6058, #a4a6ab);
+    --color-text-accent: light-dark(#137a52, #97b2d8);
   }
 
   .astryx-segmented-control-item[data-selected="selected"] {
-    --color-text-primary: light-dark(#1d1c11, #f3f2e2);
-    --color-text-secondary: light-dark(#605f52, #adac9e);
-    --color-text-accent: light-dark(#225bff, #8fb0ff);
+    --color-text-primary: light-dark(#10251f, #ecedee);
+    --color-text-secondary: light-dark(#4b6058, #a4a6ab);
+    --color-text-accent: light-dark(#137a52, #97b2d8);
   }
 
   .astryx-step-indicator[data-progress="not-started"] {
-    --color-text-primary: light-dark(#1d1c11, #f3f2e2);
-    --color-text-secondary: light-dark(#605f52, #adac9e);
-    --color-text-accent: light-dark(#225bff, #8fb0ff);
+    --color-text-primary: light-dark(#10251f, #ecedee);
+    --color-text-secondary: light-dark(#4b6058, #a4a6ab);
+    --color-text-accent: light-dark(#137a52, #97b2d8);
   }
 
   .astryx-table-row[data-striped="striped"]:nth-child(even of :not([data-expansion-panel])) {
-    --color-text-primary: light-dark(#1d1c11, #f3f2e2);
-    --color-text-secondary: light-dark(#605f52, #adac9e);
-    --color-text-accent: light-dark(#225bff, #8fb0ff);
+    --color-text-primary: light-dark(#10251f, #ecedee);
+    --color-text-secondary: light-dark(#4b6058, #a4a6ab);
+    --color-text-accent: light-dark(#137a52, #97b2d8);
     color: var(--color-text-primary);
   }
 
   .astryx-banner-content {
-    --color-text-primary: light-dark(#1d1c11, #f3f2e2);
-    --color-text-secondary: light-dark(#605f52, #adac9e);
-    --color-text-accent: light-dark(#225bff, #8fb0ff);
+    --color-text-primary: light-dark(#10251f, #ecedee);
+    --color-text-secondary: light-dark(#4b6058, #a4a6ab);
+    --color-text-accent: light-dark(#137a52, #97b2d8);
   }
 
   .astryx-input-group-text {
-    --color-text-primary: light-dark(#1d1c11, #f3f2e2);
-    --color-text-secondary: light-dark(#605f52, #adac9e);
-    --color-text-accent: light-dark(#225bff, #8fb0ff);
+    --color-text-primary: light-dark(#10251f, #ecedee);
+    --color-text-secondary: light-dark(#4b6058, #a4a6ab);
+    --color-text-accent: light-dark(#137a52, #97b2d8);
   }
 
   .astryx-date-range-input {
-    --color-text-primary: light-dark(#1d1c11, #f3f2e2);
-    --color-text-secondary: light-dark(#605f52, #adac9e);
-    --color-text-accent: light-dark(#225bff, #8fb0ff);
+    --color-text-primary: light-dark(#10251f, #ecedee);
+    --color-text-secondary: light-dark(#4b6058, #a4a6ab);
+    --color-text-accent: light-dark(#137a52, #97b2d8);
   }
 
   .astryx-date-time-input-date-segment {
-    --color-text-primary: light-dark(#1d1c11, #f3f2e2);
-    --color-text-secondary: light-dark(#605f52, #adac9e);
-    --color-text-accent: light-dark(#225bff, #8fb0ff);
+    --color-text-primary: light-dark(#10251f, #ecedee);
+    --color-text-secondary: light-dark(#4b6058, #a4a6ab);
+    --color-text-accent: light-dark(#137a52, #97b2d8);
   }
 
   .astryx-date-time-input-time-segment {
-    --color-text-primary: light-dark(#1d1c11, #f3f2e2);
-    --color-text-secondary: light-dark(#605f52, #adac9e);
-    --color-text-accent: light-dark(#225bff, #8fb0ff);
+    --color-text-primary: light-dark(#10251f, #ecedee);
+    --color-text-secondary: light-dark(#4b6058, #a4a6ab);
+    --color-text-accent: light-dark(#137a52, #97b2d8);
   }
 
   .astryx-selector-popup {
-    --color-text-primary: light-dark(#1d1c11, #f3f2e2);
-    --color-text-secondary: light-dark(#605f52, #adac9e);
-    --color-text-accent: light-dark(#225bff, #8fb0ff);
+    --color-text-primary: light-dark(#10251f, #ecedee);
+    --color-text-secondary: light-dark(#4b6058, #a4a6ab);
+    --color-text-accent: light-dark(#137a52, #97b2d8);
   }
 
   .astryx-multi-selector-popup {
-    --color-text-primary: light-dark(#1d1c11, #f3f2e2);
-    --color-text-secondary: light-dark(#605f52, #adac9e);
-    --color-text-accent: light-dark(#225bff, #8fb0ff);
+    --color-text-primary: light-dark(#10251f, #ecedee);
+    --color-text-secondary: light-dark(#4b6058, #a4a6ab);
+    --color-text-accent: light-dark(#137a52, #97b2d8);
   }
 
   .astryx-dropdown-menu {
-    --color-text-primary: light-dark(#1d1c11, #f3f2e2);
-    --color-text-secondary: light-dark(#605f52, #adac9e);
-    --color-text-accent: light-dark(#225bff, #8fb0ff);
+    --color-text-primary: light-dark(#10251f, #ecedee);
+    --color-text-secondary: light-dark(#4b6058, #a4a6ab);
+    --color-text-accent: light-dark(#137a52, #97b2d8);
   }
 
   .astryx-dropdown-menu-radio {
-    --color-text-primary: light-dark(#1d1c11, #f3f2e2);
-    --color-text-secondary: light-dark(#605f52, #adac9e);
-    --color-text-accent: light-dark(#225bff, #8fb0ff);
+    --color-text-primary: light-dark(#10251f, #ecedee);
+    --color-text-secondary: light-dark(#4b6058, #a4a6ab);
+    --color-text-accent: light-dark(#137a52, #97b2d8);
   }
 
   .astryx-context-menu {
-    --color-text-primary: light-dark(#1d1c11, #f3f2e2);
-    --color-text-secondary: light-dark(#605f52, #adac9e);
-    --color-text-accent: light-dark(#225bff, #8fb0ff);
+    --color-text-primary: light-dark(#10251f, #ecedee);
+    --color-text-secondary: light-dark(#4b6058, #a4a6ab);
+    --color-text-accent: light-dark(#137a52, #97b2d8);
   }
 
   .astryx-popover {
-    --color-text-primary: light-dark(#1d1c11, #f3f2e2);
-    --color-text-secondary: light-dark(#605f52, #adac9e);
-    --color-text-accent: light-dark(#225bff, #8fb0ff);
+    --color-text-primary: light-dark(#10251f, #ecedee);
+    --color-text-secondary: light-dark(#4b6058, #a4a6ab);
+    --color-text-accent: light-dark(#137a52, #97b2d8);
   }
 
   .astryx-hover-card {
-    --color-text-primary: light-dark(#1d1c11, #f3f2e2);
-    --color-text-secondary: light-dark(#605f52, #adac9e);
-    --color-text-accent: light-dark(#225bff, #8fb0ff);
+    --color-text-primary: light-dark(#10251f, #ecedee);
+    --color-text-secondary: light-dark(#4b6058, #a4a6ab);
+    --color-text-accent: light-dark(#137a52, #97b2d8);
   }
 
   .astryx-dialog {
-    --color-text-primary: light-dark(#1d1c11, #f3f2e2);
-    --color-text-secondary: light-dark(#605f52, #adac9e);
-    --color-text-accent: light-dark(#225bff, #8fb0ff);
+    --color-text-primary: light-dark(#10251f, #ecedee);
+    --color-text-secondary: light-dark(#4b6058, #a4a6ab);
+    --color-text-accent: light-dark(#137a52, #97b2d8);
   }
 
   .astryx-drawer {
-    --color-text-primary: light-dark(#1d1c11, #f3f2e2);
-    --color-text-secondary: light-dark(#605f52, #adac9e);
-    --color-text-accent: light-dark(#225bff, #8fb0ff);
+    --color-text-primary: light-dark(#10251f, #ecedee);
+    --color-text-secondary: light-dark(#4b6058, #a4a6ab);
+    --color-text-accent: light-dark(#137a52, #97b2d8);
   }
 
   .astryx-bottom-sheet {
-    --color-text-primary: light-dark(#1d1c11, #f3f2e2);
-    --color-text-secondary: light-dark(#605f52, #adac9e);
-    --color-text-accent: light-dark(#225bff, #8fb0ff);
+    --color-text-primary: light-dark(#10251f, #ecedee);
+    --color-text-secondary: light-dark(#4b6058, #a4a6ab);
+    --color-text-accent: light-dark(#137a52, #97b2d8);
   }
 
   .astryx-chat-composer-drawer {
-    --color-text-primary: light-dark(#1d1c11, #f3f2e2);
-    --color-text-secondary: light-dark(#605f52, #adac9e);
-    --color-text-accent: light-dark(#225bff, #8fb0ff);
+    --color-text-primary: light-dark(#10251f, #ecedee);
+    --color-text-secondary: light-dark(#4b6058, #a4a6ab);
+    --color-text-accent: light-dark(#137a52, #97b2d8);
   }
 
   .astryx-text[data-color="primary"] { color: var(--color-text-primary); }
@@ -1350,34 +1355,34 @@
   [data-astryx-media="dark"], [data-astryx-media="light"] {
     --color-syntax-keyword: light-dark(#52237b, #ddb9f6);
     --color-syntax-string: light-dark(#004a05, #a8d4a6);
-    --color-syntax-comment: light-dark(#605f52, #adac9e);
+    --color-syntax-comment: light-dark(#4b6058, #a4a6ab);
     --color-syntax-number: light-dark(#622e00, #f2bd81);
     --color-syntax-function: light-dark(#203a6c, #bdc5eb);
     --color-syntax-type: light-dark(#52237b, #ddb9f6);
-    --color-syntax-variable: light-dark(#605f52, #adac9e);
-    --color-syntax-operator: light-dark(#605f52, #adac9e);
+    --color-syntax-variable: light-dark(#4b6058, #a4a6ab);
+    --color-syntax-operator: light-dark(#4b6058, #a4a6ab);
     --color-syntax-constant: light-dark(#622e00, #f2bd81);
     --color-syntax-tag: light-dark(#6f1400, #ffb09b);
     --color-syntax-attribute: light-dark(#443c00, #bcae4e);
     --color-syntax-property: light-dark(#00482d, #94d3bb);
-    --color-syntax-punctuation: light-dark(#605f52, #adac9e);
+    --color-syntax-punctuation: light-dark(#4b6058, #a4a6ab);
     --color-syntax-background: light-dark(#fdfbe4, #131107);
     --color-syntax-added: color-mix(in srgb, var(--color-success-muted) 25%, transparent);
     --color-syntax-removed: color-mix(in srgb, var(--color-error-muted) 25%, transparent);
     --color-syntax-added-marker: var(--color-syntax-punctuation);
     --color-syntax-removed-marker: var(--color-syntax-punctuation);
-    --color-accent-muted: light-dark(#1f57ff26, #8fb0ff33);
-    --color-neutral: light-dark(#1b1b170f, #ffffff17);
-    --color-background-surface: light-dark(#ffffff, #111113);
-    --color-background-body: light-dark(#f8f8f4, #090a0b);
-    --color-overlay: light-dark(#1d1c1180, #261a13cc);
-    --color-overlay-hover: light-dark(#1b1b170d, #ffffff0d);
-    --color-overlay-pressed: light-dark(#1b1b171a, #ffffff1a);
-    --color-background-muted: light-dark(#f2f1ea, #222327);
-    --color-text-secondary: light-dark(#5f5e55, #a4a6ab);
-    --color-text-disabled: light-dark(#adac9e, #605f52);
-    --color-text-accent: light-dark(#1f57ff, #8fb0ff);
-    --color-on-accent: light-dark(#ffffff, #08102a);
+    --color-accent-muted: light-dark(#137a521f, #97b2d833);
+    --color-neutral: light-dark(#10251f0f, #ffffff17);
+    --color-background-surface: light-dark(#f4faf6, #111113);
+    --color-background-body: light-dark(#f4faf6, #090a0b);
+    --color-overlay: light-dark(#10251f80, #261a13cc);
+    --color-overlay-hover: light-dark(#10251f0d, #ffffff0d);
+    --color-overlay-pressed: light-dark(#10251f1a, #ffffff1a);
+    --color-background-muted: light-dark(#e6f3eb, #222327);
+    --color-text-secondary: light-dark(#4b6058, #a4a6ab);
+    --color-text-disabled: light-dark(#a4a6ab, #4b6058);
+    --color-text-accent: light-dark(#137a52, #97b2d8);
+    --color-on-accent: light-dark(#ffffff, #04120a);
     --color-on-success: light-dark(#b6e3b4, #013004);
     --color-on-error: light-dark(#ffece7, #4c0700);
     --color-on-warning: light-dark(#fff7c0, #2c2600);
@@ -1391,23 +1396,23 @@
     --color-on-success-muted: light-dark(#004a05, #a8d4a6);
     --color-on-warning-muted: light-dark(#443c00, #eedf75);
     --color-on-error-muted: light-dark(#6f1400, #ffd9cf);
-    --color-icon-accent: light-dark(#1f57ff, #8fb0ff);
-    --color-icon-secondary: light-dark(#5f5e55, #a4a6ab);
-    --color-icon-disabled: light-dark(#adac9e, #605f52);
+    --color-icon-accent: light-dark(#137a52, #97b2d8);
+    --color-icon-secondary: light-dark(#4b6058, #a4a6ab);
+    --color-icon-disabled: light-dark(#a4a6ab, #4b6058);
     --color-background-card: light-dark(#ffffff, #17181b);
     --color-background-popover: light-dark(#ffffff, #1d1e22);
-    --color-background-inverted: light-dark(#1b1b17, #ecedee);
+    --color-background-inverted: light-dark(#10251f, #ecedee);
     --color-error: light-dark(#821b00, #ffc5b5);
     --color-error-muted: light-dark(#821b0033, #ffc5b540);
     --color-warning: light-dark(#514700, #cdbe59);
     --color-warning-muted: light-dark(#51470033, #cdbe5940);
     --color-success: light-dark(#004a05, #83bc82);
     --color-success-muted: light-dark(#004a0533, #83bc8240);
-    --color-border: light-dark(#e4e2d8, #ffffff17);
-    --color-border-emphasized: light-dark(#cbc8bb, #ffffff3d);
-    --color-border-control: light-dark(#87857a, #ffffff66);
+    --color-border: light-dark(#d8e7de, #ffffff17);
+    --color-border-emphasized: light-dark(#bdd4c6, #ffffff3d);
+    --color-border-control: light-dark(#6b8379, #ffffff8c);
     --color-skeleton: light-dark(#e5e3d4, #49473b);
-    --color-shadow: light-dark(#1d1c111a, #0000004d);
+    --color-shadow: light-dark(#10251f1a, #0000004d);
     --color-tint-hover: light-dark(#000000, #ffffff);
     --color-background-blue: light-dark(#dbe1ff, #dbe1ff);
     --color-border-blue: light-dark(#bdc5eb, #bdc5eb);
@@ -1417,7 +1422,7 @@
     --color-border-cyan: light-dark(#8dd2d3, #8dd2d3);
     --color-icon-cyan: light-dark(#004649, #004649);
     --color-text-cyan: light-dark(#004649, #004649);
-    --color-background-gray: light-dark(#f0edd4, #3a3b40);
+    --color-background-gray: light-dark(#d8e7de, #3a3b40);
     --color-border-gray: light-dark(#d6d3b8, #d6d3b8);
     --color-icon-gray: light-dark(#4a4732, #dcdde0);
     --color-text-gray: light-dark(#4a4732, #dcdde0);
@@ -1449,7 +1454,7 @@
     --color-border-yellow: light-dark(#bfae35, #bcae4e);
     --color-icon-yellow: light-dark(#443c00, #443c00);
     --color-text-yellow: light-dark(#443c00, #443c00);
-    --color-on-info: light-dark(#FFFFFF, #1D1C11);
+    --color-on-info: light-dark(#FFFFFF, #10251f);
     --color-icon-info: var(--color-text-info);
     --color-icon-success: var(--color-text-success);
     --color-icon-warning: var(--color-text-warning);
