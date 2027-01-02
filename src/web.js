@@ -5,8 +5,9 @@
 //   3. the answer is kept for an hour in the Cache API (free, no database, no KV), so a repeated question costs nothing.
 // Serverless and free-plan friendly. The one database it reads is our own index of pages (pages.js), when `db` is given.
 
-import { topicWords } from './words.js';
+import { HOW, subjectWords, topicWords } from './words.js';
 import { lookupProducts } from './ranker.js';
+import { isPeoples, isSiteOf } from './site-of.js';
 import { nearPages, withNear } from './meaning.js';
 import { findPages } from './pages.js';
 import { isBlocked, isOurs, isTrusted, readRules, trustedFirst } from './gate.js';
@@ -219,6 +220,9 @@ const PRIOR = { searxng: 0.5, wikipedia: 0.3, github: 0.1, stackoverflow: 0.1, h
 // So is our own index: it looked in the whole text for every word (`words`), and a snippet shows only a part. It gets no better place (docs/adr/0008).
 const TRUSTED = new Set(['searxng', 'duckduckgo', 'ranker', 'flisk']);
 
+/** A product that the question names (ranker.js). */
+const isProduct = (r) => r.source === 'ranker';
+
 const tokens = (s) => String(s ?? '').toLowerCase().match(/[\p{L}\p{N}]{2,}/gu) || [];
 
 // Share of the question's topic words (generic ones like "best", "near", "how" do not count) that a result has.
@@ -231,18 +235,37 @@ export const covers = (q, r) => coverage(q, new Set(tokens(`${r.title} ${r.snipp
 // The product's own site answers an install or setup question best. A host with a query word as a whole label (docs.kiro.dev
 // for "kiro", github.com/kirodotdev is not one) counts as the brand's own; on a docs-style host or path, and when the
 // question asks to install or set something up, it counts more. kiro7.com is not kiro: whole labels only.
-const HOW = new Set('install installation setup configure download docs documentation guide tutorial cli'.split(' '));
 export function official(query, url) {
   let u;
   try { u = new URL(url); } catch { return 1; }
-  const words = topicWords(query).filter((w) => w.length >= 3 && !HOW.has(w));
+  const words = subjectWords(query).filter((w) => w.length >= 3);
   const labels = u.hostname.toLowerCase().replace(/^www\./, '').split('.');
-  const own = words.some((w) => labels.includes(w));
-  if (!own) return 1;
+  if (!words.some((w) => labels.includes(w) || isSiteOf(w, url)) || isPeoples(url)) return 1;
   const wantsDocs = tokens(query).some((w) => HOW.has(w));
   const isDocs = labels[0] === 'docs' || /^\/(docs?|documentation|guide|install)/i.test(u.pathname);
   return wantsDocs && isDocs ? 3 : wantsDocs ? 1.8 : 1.5;
 }
+
+// A page on the site of a product that the question names ("stripe webhook signature" -> docs.stripe.com). Most words are also the name of some
+// company ("indian visa requirements"). So the page has every word of the question, or the ranker knows the product (`known`: the sites of
+// those it found) and the page has most of them.
+const isOwnPage = (q, r, known) => {
+  const names = subjectWords(q).filter((w) => w.length >= 3 && isSiteOf(w, r.url));
+  return names.length > 0 && (covers(q, { ...r, snippet: `${r.snippet} ${names.join(' ')}` }) === 1 || (relevant(q, r) && known.some((url) => names.some((w) => isSiteOf(w, url)))));
+};
+const isHome = (url) => { try { return new URL(url).pathname === '/'; } catch { return false; } };
+// Places in the top group: a page of the product's own site about the question, the product's home page, other trusted pages, its code.
+// A question that is only the name wants the home page.
+function firstPlace(q, r, isOwn) {
+  const isCode = r.source === 'ranker' && /^https:\/\/github\.com\//.test(r.url);
+  if (isCode || (!isOwn && r.source !== 'ranker')) return isCode ? 3 : 2;
+  const justName = subjectWords(q).length <= 1;
+  return (r.source === 'ranker' || isHome(r.url)) === justName ? 0 : 1;
+}
+
+// Anybody can put up a repository with the words of a question in its name. Few stars: nobody has said yet that it is good.
+const FEW_STARS = 100;
+const unproven = (d) => d.source === 'github' && Number(/^(\d+) stars/.exec(d.snippet)?.[1] ?? FEW_STARS) < FEW_STARS;
 
 // docs.kiro.dev says "kiro" even when its title and snippet do not.
 const hostLabels = (url) => { try { return new URL(url).hostname.replace(/^www\./, '').split('.').slice(0, -1).join(' '); } catch { return ''; } };
@@ -280,16 +303,16 @@ export function bm25Rank(query, docs) {
       // answer: scale by the share of the question's words it covers.
       const have = new Set(bags[i]);
       // A ranker product matched by its exact name already covers the question's topic: its coverage is 1.
-      const cover = d.source === 'ranker' ? 1 : coverage(query, have);
-      return { ...d, score: score ? (score + (PRIOR[d.source] || 0)) * cover * official(query, d.url) : 0 };
+      const cover = isProduct(d) ? 1 : coverage(query, have);
+      return { ...d, score: score ? (score + (PRIOR[d.source] || 0)) * cover * official(query, d.url) * (unproven(d) ? 0.5 : 1) : 0 };
     })
     .filter((d) => d.score > 0)
     .map((d, _, all) => {
       // The brand word ("kiro") is in every candidate, so bm25 gives it almost nothing and the other word ("install") decides:
       // small repos that say "install" beat Kiro's own site. A ranker product is named by the question itself, so it goes
       // above every other result; among products, their own scores keep the order (the homepage before the repo).
-      if (d.source !== 'ranker') return d;
-      const best = Math.max(...all.filter((x) => x.source !== 'ranker').map((x) => x.score), 0);
+      if (!isProduct(d)) return d;
+      const best = Math.max(...all.filter((x) => !isProduct(x)).map((x) => x.score), 0);
       return { ...d, score: best + d.score };
     })
     .sort((x, y) => y.score - x.score);
@@ -312,6 +335,35 @@ export function inTurns(query, ranked) {
   return [...now, ...later];
 }
 
+// Six repositories with the words in their names left no room for what the web index had found. So these sources get three places at first too.
+const REPOS_AND_STORIES = new Set(['github', 'hackernews']);
+function fewOfEach(ranked) {
+  const taken = new Map();
+  const [now, later] = [[], []];
+  for (const d of ranked) {
+    const n = (taken.get(d.source) || 0) + 1;
+    taken.set(d.source, n);
+    (REPOS_AND_STORIES.has(d.source) && n > PLACES ? later : now).push(d);
+  }
+  return [...now, ...later];
+}
+
+/** The pages that were found, best first. `hasWeb`: a general web index was asked too. */
+export function putInOrder(q, merged, hasWeb = true) {
+  // Trusted places first, the rest below (docs/adr/0010). A page of a trusted place that is about something else gets no better place for it.
+  // A product that is named in the question stays first, as before.
+  // `trusted` is for a page that fits: an AI answer is written from those alone (bestSources), so a weak page must not count there either.
+  const fits = (r) => r.recommended || (isTrusted(r.url) && !isOurs(r.url) && !r.matchesOnly && relevant(q, r));
+  const known = merged.filter(isProduct).map((r) => r.url);
+  const ownPage = (r) => !r.matchesOnly && isOwnPage(q, r, known);
+  const own = (r) => isProduct(r) || ownPage(r);
+  const inOrder = bm25Rank(q, merged).map((r) => (fits(r) ? { ...r, trusted: true } : r));
+  const top = (r) => (r.trusted || own(r) ? firstPlace(q, r, ownPage(r)) : 4);
+  const scored = trustedFirst(inOrder.sort((x, y) => top(x) - top(y)), (r) => r.trusted || own(r));
+  const byScore = hasWeb ? fewOfEach(scored) : inTurns(q, scored);
+  return [...byScore.filter((r) => !r.matchesOnly), ...byScore.filter((r) => r.matchesOnly)];
+}
+
 // "https://www.x.com/a/?utm=1#top" and "http://x.com/a" are the same page.
 const sameUrl = (u) => String(u).toLowerCase().replace(/^https?:\/\/(www\.)?/, '').replace(/[?#].*$/, '').replace(/\/+$/, '');
 
@@ -320,7 +372,7 @@ const CACHE_SECONDS = 3600;
 const NEAR_MS = 1500;
 // Other sources, sites or another number of results is another answer. They are a part of the key of their own, so no question can be
 // written that is kept as an answer of the API.
-const cacheKey = (q, { only, sites, notSites, limit = MAX_RESULTS, extracts } = {}) => new Request(`https://search.flisk.si/cache/web/v11?q=${encodeURIComponent(q.toLowerCase())}${only || sites?.length || notSites?.length || limit !== MAX_RESULTS || extracts ? `&for=${encodeURIComponent(JSON.stringify([only, limit, sites, notSites, ...(extracts ? ['extracts'] : [])]))}` : ''}`);
+const cacheKey = (q, { only, sites, notSites, limit = MAX_RESULTS, extracts } = {}) => new Request(`https://search.flisk.si/cache/web/v12?q=${encodeURIComponent(q.toLowerCase())}${only || sites?.length || notSites?.length || limit !== MAX_RESULTS || extracts ? `&for=${encodeURIComponent(JSON.stringify([only, limit, sites, notSites, ...(extracts ? ['extracts'] : [])]))}` : ''}`);
 
 // The API can ask for pages of some sites only, or for none of some (docs/adr/0007). "example.com" is also its subdomains.
 export const onSites = (url, sites) => { try { const h = new URL(url).hostname.toLowerCase(); return sites.some((s) => h === s || h.endsWith(`.${s}`)); } catch { return false; } };
@@ -471,7 +523,7 @@ async function searchExact(query, { fetch = globalThis.fetch, only = null, cache
   const run = (n, text, tag) => SOURCES[n](text, heard(tag, timed(n === 'searxng' ? SEARX_TIMEOUT_MS : TIMEOUT_MS)), searx, cache, { db, isWanted: isLimited ? isWanted : undefined }).then((rs) => {
     // Full search engines (our SearXNG, DuckDuckGo) already rank by relevance: a good result for "pizza in Maribor" need not name both words
     // in its title and snippet. Sources that answer with their closest page (Wikipedia, GitHub...) still must.
-    const good = rs.filter((x) => x.url && x.title && isWanted(x.url) && (TRUSTED.has(n) || relevant(q, x))).map((x) => ({ ...x, source: n }));
+    const good = rs.filter((x) => x.url && x.title && isWanted(x.url) && (TRUSTED.has(n) || relevant(q, x))).map((x) => ({ ...x, source: x.byChance ? 'github' : n }));
     report[tag] = strict && !rs.length && refused.has(tag) && !answered.has(tag) ? { error: `answered ${refused.get(tag)}` } : { returned: rs.length, kept: good.length };
     return good;
   }).catch((e) => { report[tag] = { error: String(e?.name || e).slice(0, 60) }; return []; });
@@ -490,19 +542,13 @@ async function searchExact(query, { fetch = globalThis.fetch, only = null, cache
   const hasWeb = names.includes('searxng') || names.includes('duckduckgo');
   // The same page from two sources keeps the copy of the more trusted one: SearXNG's kiro.dev used to hide the ranker's.
   // A copy that matches the whole question goes before one marked matchesOnly.
-  const merged = live.flat().filter((r) => !isBlocked(r.url)).sort((x, y) => Boolean(x.matchesOnly) - Boolean(y.matchesOnly) || (PRIOR[y.source] || 0) - (PRIOR[x.source] || 0)).filter((r) => (TRUSTED.has(r.source) ? !many || r.words || covers(q, r) > 0 : relevant(q, r) && titled(q, r) && (!CLOSEST_PAGE.has(r.source) || covers(q, r) >= (many ? (hasWeb ? 0.8 : 0.6) : 1)))).filter((r) => {
+  const merged = live.flat().filter((r) => !isBlocked(r.url)).sort((x, y) => Boolean(x.matchesOnly) - Boolean(y.matchesOnly) || (PRIOR[y.source] || 0) - (PRIOR[x.source] || 0)).filter((r) => (r.byChance ? relevant(q, r) || tokens(r.title).at(-1) === subjectWords(q)[0] : TRUSTED.has(r.source) ? !many || r.words || covers(q, r) > 0 : relevant(q, r) && titled(q, r) && (!CLOSEST_PAGE.has(r.source) || covers(q, r) >= (many ? (hasWeb ? 0.8 : 0.6) : 1)))).filter((r) => {
     const k = sameUrl(r.url);
     if (seen.has(k)) return false;
     seen.add(k);
     return true;
   });
-  // Trusted places first, the rest below (docs/adr/0010). A page of a trusted place that is about something else gets no better place for it.
-  // A product that is named in the question stays first, as before.
-  // `trusted` is for a page that fits: an AI answer is written from those alone (bestSources), so a weak page must not count there either.
-  const fits = (r) => r.recommended || (isTrusted(r.url) && !isOurs(r.url) && !r.matchesOnly && relevant(q, r));
-  const scored = trustedFirst(bm25Rank(q, merged).map((r) => (fits(r) ? { ...r, trusted: true } : r)), (r) => r.trusted || r.source === 'ranker');
-  const byScore = hasWeb ? scored : inTurns(q, scored);
-  const ranked = [...byScore.filter((r) => !r.matchesOnly), ...byScore.filter((r) => r.matchesOnly)].slice(0, limit);
+  const ranked = putInOrder(q, merged, hasWeb).slice(0, limit);
   const anyError = Object.values(report).some((r) => r.error);
   // An outage is no source answering at all. One that answers with nothing has still answered.
   if (!ranked.length) {
